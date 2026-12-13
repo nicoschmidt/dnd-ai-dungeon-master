@@ -1,6 +1,6 @@
 # ADR-0008: A model transcribes the pages, a model structures the transcription, a human corrects both
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-13
 - **Deciders:** Maintainer
 - **Supersedes:** —
@@ -167,7 +167,8 @@ follow-up.
   maintainer's own use. If the pipeline ever runs unattended, the credential
   question of [ADR-0007](0007-model-credentials.md) is asked again.
 - Revisit when a whole book is ingested: if the interactive procedure has
-  become a routine, it is time for a script.
+  become a routine, it is time for a script. The idea of transcribing with a
+  headless script is captured in #92.
 
 ## Follow-up
 
