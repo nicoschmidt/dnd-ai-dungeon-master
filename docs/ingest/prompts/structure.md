@@ -43,8 +43,9 @@ describes them:
    secret becomes the secret's `on_discovery`.
 3. **Structure what the format has a field for.** Ways between areas become
    `connections`, ways to other places `exits`, checks `check`, fights
-   `encounters` with `opponents`, numbers for party sizes `scaling`, treasure
-   `treasure`, and a bold creature name a reference to its monster.
+   `encounters` with `opponents`, a number of opponents "per character" a
+   per-character `count`, a table of numbers for party sizes `scaling`,
+   treasure `treasure`, and a bold creature name a reference to its monster.
 4. **Everything else stays prose.** Write it in `gm_notes` in the book's
    language and wording. Do not squeeze it into a field that means something
    else, and do not invent a field. List it in your report.

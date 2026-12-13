@@ -36,6 +36,7 @@ from .models import (
     Monster,
     Npc,
     NpcGiver,
+    PerCharacter,
     Quest,
     RandomTable,
     Rule,
@@ -466,16 +467,27 @@ class _Checker:
 
     def _encounters(self, entry: Entry, encounters: tuple[Encounter, ...], where: str) -> None:
         for e, encounter in enumerate(encounters):
-            for o, opponent in enumerate(encounter.opponents):
-                self._ref(entry, opponent.monster, "monster", f"{where}[{e}].opponents[{o}].monster")
-            for s, scaling in enumerate(encounter.scaling):
-                for o, opponent in enumerate(scaling.opponents):
-                    self._ref(
-                        entry,
-                        opponent.monster,
-                        "monster",
-                        f"{where}[{e}].scaling[{s}].opponents[{o}].monster",
-                    )
+            lists = [(f"{where}[{e}].opponents", encounter.opponents)]
+            lists += [
+                (f"{where}[{e}].scaling[{s}].opponents", scaling.opponents)
+                for s, scaling in enumerate(encounter.scaling)
+            ]
+            for at, opponents in lists:
+                for o, opponent in enumerate(opponents):
+                    self._ref(entry, opponent.monster, "monster", f"{at}[{o}].monster")
+                    if isinstance(opponent.count, PerCharacter) and self._declares_before("1.1"):
+                        self.add(
+                            entry.file,
+                            f"{at}[{o}].count: a count per character needs schema_version 1.1",
+                        )
+
+    def _declares_before(self, version: str) -> bool:
+        """Whether the manifest declares a schema version older than ``version``."""
+        manifest = self.package.manifest
+        if manifest is None:
+            return False
+        declared = tuple(int(part) for part in manifest.model.schema_version.split("."))
+        return declared < tuple(int(part) for part in version.split("."))
 
     def _quest(self, entry: Entry[Quest]) -> None:
         quest = entry.model

@@ -13,8 +13,10 @@ from pathlib import Path
 
 import pytest
 from jsonschema import Draft202012Validator
+from pydantic import ValidationError
 
 from dungeon_master.adventure import schema
+from dungeon_master.adventure.models import Encounter, Opponent, PerCharacter
 from dungeon_master.adventure.package import load_package, validate_package
 from dungeon_master.adventure.validate import main
 
@@ -45,7 +47,7 @@ def findings(package: Path) -> list[str]:
 
 def test_the_example_package_is_valid(capsys) -> None:
     assert main([str(EXAMPLE)]) == 0
-    assert "a valid adventure package (schema 1.0)" in capsys.readouterr().out
+    assert "a valid adventure package (schema 1.1)" in capsys.readouterr().out
 
 
 def test_the_example_package_holds_every_kind_of_entity() -> None:
@@ -152,7 +154,7 @@ def test_only_read_aloud_and_handout_text_may_reach_the_table() -> None:
     [
         ("2.0", "schema_version 2.0 has major version 2; this loader reads 1.x only"),
         ("0.9", "schema_version 0.9 has major version 0; this loader reads 1.x only"),
-        ("1.1", "schema_version 1.1 is newer than this loader's 1.0; update the engine"),
+        ("1.2", "schema_version 1.2 is newer than this loader's 1.1; update the engine"),
         ("one", "schema_version is missing or not MAJOR.MINOR"),
     ],
 )
@@ -483,3 +485,97 @@ def test_the_command_is_installed_as_validate_adventure() -> None:
     assert project["project"]["scripts"]["validate-adventure"] == (
         "dungeon_master.adventure.validate:main"
     )
+
+
+# Opponent counts (schema 1.1, #95).
+
+
+def opponent(count: object) -> Opponent:
+    return Opponent.model_validate({"monster": "mill-rat", "count": count})
+
+
+@pytest.mark.parametrize(
+    ("count", "party_size", "expected"),
+    [
+        (2, 4, 2),
+        ("1d4+1", 4, "1d4+1"),
+        ({"per_character": 1}, 4, 4),
+        ({"per_character": 2}, 3, 6),
+        ({"per_character": 1, "plus": 1}, 4, 5),
+        ({"per_character": 1, "plus": 1, "max": 5}, 3, 4),
+        ({"per_character": 1, "plus": 1, "max": 5}, 6, 5),
+        ({}, 1, 1),
+    ],
+)
+def test_the_number_of_opponents_for_a_party(count: object, party_size: int, expected: object) -> None:
+    assert opponent(count).count_for(party_size) == expected
+
+
+def test_a_party_has_at_least_one_character() -> None:
+    with pytest.raises(ValueError, match="at least one character"):
+        opponent(2).count_for(0)
+
+
+@pytest.mark.parametrize(
+    "count",
+    [{"per_character": 0}, {"plus": -1}, {"max": 0}, {"each": 1}, 0, "2d"],
+)
+def test_a_count_that_means_nothing_is_refused(count: object) -> None:
+    with pytest.raises(ValidationError):
+        opponent(count)
+
+
+def encounter_with_scaling() -> Encounter:
+    return Encounter.model_validate(
+        {
+            "id": "rats",
+            "opponents": [{"monster": "mill-rat", "count": {"per_character": 1, "max": 5}}],
+            "scaling": [
+                {"party_size": {"max": 2}, "opponents": [{"monster": "mill-rat", "count": 1}]},
+                {"party_size": {"min": 7}, "opponents": [{"monster": "villager"}]},
+            ],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("party_size", "expected"),
+    [(1, [("mill-rat", 1)]), (2, [("mill-rat", 1)]), (3, [("mill-rat", 3)]), (6, [("mill-rat", 5)]), (7, [("villager", 1)])],
+)
+def test_scaling_picks_the_opponents_and_their_counts_count_the_same_party(
+    party_size: int, expected: list[tuple[str, int]]
+) -> None:
+    encounter = encounter_with_scaling()
+    opponents = encounter.opponents_for(party_size)
+    assert [(o.monster, o.count_for(party_size)) for o in opponents] == expected
+
+
+def test_the_example_package_has_a_count_per_character(package: Path) -> None:
+    location = load_package(package).package.of("location")
+    counts = [
+        o.count
+        for entry in location
+        if entry.model.travel
+        for encounter in entry.model.travel.encounters
+        for o in encounter.opponents
+    ]
+    assert PerCharacter(per_character=1, plus=1, max=5) in counts
+
+
+def test_a_1_0_package_loads_and_validates_unchanged(package: Path) -> None:
+    def fixed_count(data: dict) -> None:
+        data["travel"]["encounters"][0]["opponents"][0]["count"] = 2
+
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.0"))
+    edit(package, "locations/old-mill.json", fixed_count)
+
+    assert findings(package) == []
+
+
+def test_a_count_per_character_in_a_1_0_package_is_a_finding(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.0"))
+
+    assert findings(package) == [
+        "locations/old-mill.json: travel.encounters[0].opponents[0].count: "
+        "a count per character needs schema_version 1.1"
+    ]

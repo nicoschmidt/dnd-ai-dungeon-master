@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Adventure package 1.0, locations/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "$comment": "Adventure package 1.1, locations/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
   "description": "A settlement, a site, a stretch of wilderness or a dungeon, with its areas.",
   "$defs": {
     "Area": {
@@ -441,9 +441,13 @@
               "description": "English dice notation: 2d6+1.",
               "pattern": "^[1-9][0-9]*d[1-9][0-9]*([+-][0-9]+)?$",
               "type": "string"
+            },
+            {
+              "$ref": "#/$defs/PerCharacter"
             }
           ],
           "default": 1,
+          "description": "A number, a dice expression rolled when the encounter starts, or a number per character (since 1.1).",
           "title": "Count"
         }
       },
@@ -484,6 +488,42 @@
         }
       },
       "title": "PartySize",
+      "type": "object"
+    },
+    "PerCharacter": {
+      "additionalProperties": false,
+      "description": "A number of opponents that grows with the party, as a book states it.\n\nper_character opponents for each character, plus plus, at most max: \"one per\ncharacter plus one, at most five\" is 1, 1 and 5. Since schema 1.1.",
+      "properties": {
+        "per_character": {
+          "default": 1,
+          "description": "Opponents for each character.",
+          "minimum": 1,
+          "title": "Per Character",
+          "type": "integer"
+        },
+        "plus": {
+          "default": 0,
+          "description": "Opponents added to that.",
+          "minimum": 0,
+          "title": "Plus",
+          "type": "integer"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The most there are, however large the party.",
+          "title": "Max"
+        }
+      },
+      "title": "PerCharacter",
       "type": "object"
     },
     "Point": {

@@ -115,7 +115,7 @@ what changed.
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "id": "the-old-mill",
   "title": "The Old Mill",
   "language": "en",
@@ -131,8 +131,17 @@ what changed.
 }
 ```
 
-`schema_version` is `MAJOR.MINOR`. The loader refuses another major and accepts
-any minor up to its own; a minor version only adds optional fields.
+`schema_version` is `MAJOR.MINOR`, currently `1.1`. The loader refuses another
+major and accepts any minor up to its own. A minor version only adds: optional
+fields, or a new shape of a field that files of an earlier minor version cannot
+contain. Either way a file of an earlier minor keeps its meaning. A package
+declares the minor whose additions it uses, and the package checks hold it to
+that.
+
+| Version | Adds |
+| --- | --- |
+| 1.0 | the format |
+| 1.1 | an opponent's `count` per character |
 
 ### Location — `locations/<id>.json`
 
@@ -157,7 +166,15 @@ are both areas.
   ],
   "travel": {
     "gm_notes": ["Half a day along the creek."],
-    "encounters": []
+    "encounters": [
+      {
+        "id": "rats-on-the-path",
+        "trigger": ["Only if the party travels after dark."],
+        "opponents": [
+          { "monster": "mill-rat", "count": { "per_character": 1, "plus": 1, "max": 5 } }
+        ]
+      }
+    ]
   },
   "arrival": {
     "read_aloud": [ { "id": "arrival", "text": ["The mill wheel stands still ..."] } ],
@@ -214,9 +231,23 @@ are both areas.
   secret is discovered.
 - An encounter is a named unit the agent starts through a tool. Its `trigger`
   is prose: when it happens is the dungeon master's judgement, and v1 has no
-  condition language. `count` is an integer or a dice expression. `scaling`,
-  when present, replaces `opponents` for the first entry whose `party_size`
-  (`min` and/or `max`) matches.
+  condition language.
+- An opponent's `count` takes one of three shapes:
+  - a number: `2`;
+  - a dice expression, rolled when the encounter starts: `"1d4+1"`;
+  - since 1.1, a number per character:
+    `{ "per_character": 1, "plus": 1, "max": 5 }` is "one per character plus
+    one, at most five". `per_character` defaults to 1 and `plus` to 0, and
+    without `max` there is no limit.
+- `scaling`, when present, replaces `opponents` for the first entry whose
+  `party_size` (`min` and/or `max`) matches the party at the table.
+- **When an encounter has both**, `scaling` applies first: it picks the list of
+  opponents for the party's size. Then each count in that list is worked out
+  for the same party, so a per-character count inside a scaling entry counts
+  the characters too. Use the shape the book uses: a rule ("one per
+  character") is a per-character count; a table of party sizes is `scaling`.
+  `Encounter.opponents_for` and `Opponent.count_for` in
+  `dungeon_master.adventure.models` do this.
 - Encounters live where they happen: in an area or in `travel`.
 
 ### Quest — `quests/<id>.json`
@@ -419,7 +450,9 @@ content repository calls in its own CI:
 2. **Package checks** in code, which JSON Schema cannot express: every file
    name equals its id; every reference resolves; every asset entry's file
    exists; a table's rows cover every result of its die exactly once; quest
-   `after` lists have no cycle; `schema_version` has a major the loader reads.
+   `after` lists have no cycle; `schema_version` has a major the loader reads,
+   and is not older than the additions the package uses (a count per character
+   needs 1.1).
 
 `schema_version` is checked first. A package of a version the loader does not
 read gets that one finding and nothing else, because the rest would be noise.
