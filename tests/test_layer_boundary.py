@@ -1,8 +1,9 @@
 """ADR-0005, commitment 4: no web framework or Agent SDK below the API layer.
 
-The rules core, session state, the table's event contract, the tool layer and
-the adventure port must import neither a web framework nor the Claude Agent
-SDK. Nor may they import the API or orchestration packages, which would bring
+The rules core, session state, the table's event contract, the tool layer, the
+adventure port and the ingest tools must import neither a web framework nor the
+Claude Agent SDK. The ingest tools are deterministic by ADR-0008: their model
+steps run in a session, never in their code. Nor may they import the API or orchestration packages, which would bring
 either in by the back door. The check reads the source with `ast` rather than
 importing it, so it names the file and line of every offending import and is
 not fooled by a module that merely mentions one.
@@ -21,6 +22,7 @@ GUARDED_PACKAGES = (
     "dungeon_master.events",
     "dungeon_master.tools",
     "dungeon_master.adventure",
+    "dungeon_master.ingest",
 )
 
 FORBIDDEN = (

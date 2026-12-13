@@ -189,6 +189,10 @@ CI ([adventure-package.md](docs/adventure-package.md#validation)):
 .venv/bin/validate-adventure tests/fixtures/the-old-mill
 ```
 
+The ingest tools (`ingest-crop`, `ingest-recognise`, `ingest-compare`) are
+installed with the `ingest` extra and described in
+[docs/ingest/](docs/ingest/README.md#the-tools).
+
 ## Code layout
 
 The backend package is layered as
@@ -204,8 +208,9 @@ per component of the [architecture](docs/architecture.md):
 | `dungeon_master.rules` | Rules core | neither a web framework nor the SDK |
 | `dungeon_master.session` | Session state | neither a web framework nor the SDK |
 | `dungeon_master.adventure` | AdventureRepository port, content models | rules core — neither a web framework nor the SDK |
+| `dungeon_master.ingest` | The ingest tools: crops, text recognition, comparison ([docs/ingest/](docs/ingest/README.md)) | neither a web framework nor the SDK: no model calls |
 
-The last five rows are enforced, not merely intended:
+The last six rows are enforced, not merely intended:
 `tests/test_layer_boundary.py` fails on any such import, and CI runs it on
 every pull request.
 

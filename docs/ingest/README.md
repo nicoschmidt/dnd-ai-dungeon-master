@@ -52,6 +52,10 @@ hard rules hold there too. It reads this procedure from the checkout beside it,
    A unit references only units before it, so each unit validates when it is
    added. Where two locations reference each other, the second one added
    resolves the first one's open finding.
+4. **The tools.** In the content repository's virtual environment, install
+   the engine with its ingest extra, from the checkout beside it:
+   `pip install -e '../dnd-ai-dungeon-master[ingest]'`. That provides
+   `validate-adventure` and the three ingest commands ([below](#the-tools)).
 
 ## For each unit
 
@@ -71,16 +75,21 @@ Where a passage is hard to read, especially near the binding, it reads a crop
 of that passage. It marks with `<!-- unsure: … -->` what it still cannot
 read.
 
-Crops are made with `ingest-crop` (#94) into a temporary folder: the two
-columns of a page, or a box given in fractions of the page.
+Crops are made with `ingest-crop` into a temporary folder: the two columns
+of a page, or a box given in fractions of the page from its top left:
+
+```bash
+ingest-crop <scans> --page 16 --offset 2 --columns
+ingest-crop <scans> --page 16 --offset 2 --box 0.05 0.40 0.45 0.20
+```
 
 ### 3. Cross-check against text recognition
 
-A second, independent reading of the same page, on macOS only (#94):
+A second, independent reading of the same page, on macOS only:
 
 ```bash
-ingest-recognise <scan> > /tmp/<page>.txt
-ingest-compare sources/<adventure-id>/pages/<page>.md /tmp/<page>.txt
+ingest-recognise <scans> --page 16 --offset 2 --language de-DE > "$TMPDIR/016.tsv"
+ingest-compare sources/<adventure-id>/pages/016.md "$TMPDIR/016.tsv"
 ```
 
 `ingest-compare` lists every word where the two readings disagree, and every
@@ -154,6 +163,26 @@ request. The pull request lists:
 
 The content repository's CI runs `validate-adventure` on every package
 (nicoschmidt/dnd-ai-dungeon-master-content#3).
+
+## The tools
+
+Three commands, none of which calls a model and none of which writes into a
+repository. Each takes either one page image or a folder of scans with
+`--page` (the printed page) and `--offset` (scan number minus printed page).
+In a folder, the scan of a page is the image whose file name ends in the
+number `page + offset`, such as `Scan-18.jpg`.
+
+| Command | Does | Exit status |
+| --- | --- | --- |
+| `ingest-crop` | Writes PNG crops: `--columns` for both columns, each reaching a little past the middle, or `--box X Y W H`. They go to `--out`, which must be outside every repository, or by default to a new temporary folder. It prints the files written. | 0 written, 2 refused |
+| `ingest-recognise` | Reads the page with Apple's Vision framework and prints one line per recognised line, in reading order: `x`, `y`, `w`, `h` and the text, tab separated, as fractions of the page from its top left. Reading order is down the left column, then down the right; a line spanning both columns starts a new band. `--language` repeats, and without it the language is detected. The first run compiles a small Swift program into `~/Library/Caches/dnd-ai-dungeon-master/`, which takes about half a minute; after that, a page takes about a second. | 0 read, 2 failed, 3 not on macOS |
+| `ingest-compare` | Compares a transcription with `ingest-recognise` output, or with plain text, word by word. Markup, comments and punctuation are ignored, and a recognised word hyphenated at a line end is joined. It lists each difference with its line in the transcription, then the count. | 0 no difference, 1 differences, 2 a file cannot be read |
+
+Running heads, page numbers and footers appear in the recognition but not in
+the transcription, so they show up as "only in the recognition" at the start
+or end. That is expected. So is a word with a real hyphen that the print
+breaks at that hyphen, such as `half-` and `empty` on the next line: the
+recognition joins it like a soft hyphen, and the comparison lists it.
 
 ## When the format changes
 
