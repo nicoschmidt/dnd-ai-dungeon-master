@@ -46,8 +46,9 @@ flowchart TD
     end
 
     subgraph offline["Offline, run once per adventure"]
-        book["Scanned book"] --> pipeline["Ingest pipeline<br/>(public repo, no content)"]
-        pipeline --> content
+        book["Scanned book<br/>(outside every repo)"] --> pipeline["Ingest procedure + tools<br/>(public repo, no content)"]
+        pipeline --> sources[("Page transcriptions<br/>sources/ in the private repo")]
+        sources --> content
     end
 
     players <--> client
@@ -170,10 +171,31 @@ Assets never reach the client as static files. They are served by an
 endpoint that checks the current reveal state first, so a map the party has
 not found cannot be fetched by guessing a URL.
 
-**Ingest pipeline.** A separate offline tool in this repository. It turns a
-prepared source into an adventure package that validates against the
-schemas in `schemas/adventure/`. It contains no adventure material, and its
-test fixtures must be original or SRD content.
+**Ingest pipeline.** Offline, run by the maintainer in a Claude Code session
+in the content repository, following a procedure kept in this repository
+([ADR-0008](adr/0008-ingest-pipeline.md)). It has two model steps with a human
+check after each:
+
+1. **Transcription.** A model reads each page image and writes one Markdown
+   file per book page, `sources/<adventure-id>/pages/<page>.md` in the content
+   repository, in a convention this repository documents: read-aloud boxes and
+   dungeon master sidebars become fenced blocks, so visibility comes from the
+   book's typography. Local text recognition (Apple's Vision framework, macOS
+   only) reads the same page a second time; the diff of the two readings is
+   where the maintainer proofreads first. The transcription is the corrected
+   layer and the input of every later step; raw recognition output is not
+   kept.
+2. **Structuring.** A model turns the transcription of one unit into package
+   files, in reference order — the bestiary and the items first, then each
+   location with its areas, quests and handouts — and `validate-adventure`
+   checks each unit as it is added. The maintainer reviews the diff.
+
+The scans stay outside every repository. What lives here is the procedure, the
+transcription convention, the prompts and small deterministic tools — page
+images and crops, the recognition cross-check, the diff of two readings — with
+original examples only. The model steps run on the maintainer's subscription
+for the maintainer's own use; an unattended run would ask the credential
+question of [ADR-0007](adr/0007-model-credentials.md) again.
 
 ## Decisions
 
@@ -186,6 +208,7 @@ test fixtures must be original or SRD content.
 | Concrete web stack | [ADR-0005](adr/0005-concrete-web-stack.md) | accepted |
 | Game master view and session journal | [ADR-0006](adr/0006-game-master-view-and-session-journal.md) | accepted |
 | Model credentials: subscription or API key | [ADR-0007](adr/0007-model-credentials.md) | accepted |
+| Ingest pipeline: transcribe, structure, correct | [ADR-0008](adr/0008-ingest-pipeline.md) | accepted |
 
 ## Open
 
