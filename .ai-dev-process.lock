@@ -2,7 +2,7 @@
 # Every file below is changed upstream, never in this repository.
 version 0.4.0
 source https://github.com/nicoschmidt/ai-dev-process
-role single
+role home
 0b5767531cfbe1e12eaff5261b0f87627eb0a5a3d8817db3d896a76f70cf5b71 .claude/rules/process/decisions.md
 9b7b214b86ce5e1050a5e6059061ae71971f0070a5dff23e43aa586c81678817 .claude/rules/process/discipline.md
 39724f3505510e097bbbf478bd1a3aa6dad6920248a542c482d2b8f2815cf581 .claude/rules/process/environments.md

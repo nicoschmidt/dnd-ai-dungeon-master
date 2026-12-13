@@ -60,9 +60,20 @@ genuinely bad afternoon, which is why the rule exists.
 | Branch types | feat, fix, docs, chore |
 | Process repository | nicoschmidt/ai-dev-process |
 
-This repository is the whole project: it is its own home repository, with no
-members. `.ai-dev-process.conf` says so, where the scripts read it. Iterations
-are milestones (`.claude/rules/process/iterations.md`).
+This repository is the project's home: the vision, the ADRs, the iterations
+and the engine. It has one member, `nicoschmidt/dnd-ai-dungeon-master-content`,
+a **private** repository that holds the adventure packages (ADR-0003), checked
+out beside this one in the project folder. `.ai-dev-process.conf` names both,
+where the scripts read them. Iterations are milestones
+(`.claude/rules/process/iterations.md`), with the same title in the member
+wherever it has issues in one.
+
+Nothing moves from the member into this repository: no file, no excerpt, no
+summary of its content, not in a commit message, an issue, a pull request or a
+review comment. An issue there is referred to here by its number only, such as
+`nicoschmidt/dnd-ai-dungeon-master-content#1`
+(`.claude/rules/process/repositories.md`). The member's name is generic and
+stays so: it is visible here, so it is never renamed after an adventure.
 
 ## Definition of done additions
 
