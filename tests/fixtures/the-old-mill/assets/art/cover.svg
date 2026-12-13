@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+  <title>The Old Mill (placeholder cover, original work)</title>
+  <rect width="300" height="400" fill="#2f3b2f"/>
+  <circle cx="150" cy="220" r="80" fill="none" stroke="#e8dcb5" stroke-width="8"/>
+  <path d="M 150 140 L 150 300 M 70 220 L 230 220 M 93 163 L 207 277 M 207 163 L 93 277" stroke="#e8dcb5" stroke-width="5"/>
+  <text x="150" y="80" text-anchor="middle" font-family="serif" font-size="32" fill="#e8dcb5">The Old Mill</text>
+</svg>

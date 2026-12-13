@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Adventure package 1.0, items/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "$defs": {
+    "Source": {
+      "additionalProperties": false,
+      "description": "Where in the source this came from. Never shown at the table.",
+      "properties": {
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pages"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Source"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "kind": {
+      "description": "weapon, armour, potion, wondrous, gear ...",
+      "minLength": 1,
+      "title": "Kind",
+      "type": "string"
+    },
+    "rarity": {
+      "anyOf": [
+        {
+          "enum": [
+            "common",
+            "uncommon",
+            "rare",
+            "very-rare",
+            "legendary",
+            "artifact"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rarity"
+    },
+    "attunement": {
+      "default": false,
+      "title": "Attunement",
+      "type": "boolean"
+    },
+    "description": {
+      "default": [],
+      "items": {
+        "description": "One Markdown paragraph.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Description",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "kind"
+  ],
+  "title": "Item",
+  "type": "object"
+}

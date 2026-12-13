@@ -1,37 +1,74 @@
 {
   "id": "ogre",
   "name": "Ogre",
+  "source": {
+    "pages": [312]
+  },
+  "size": "large",
+  "type": "giant",
+  "alignment": "chaotic evil",
   "armour_class": 11,
   "hit_points": 68,
-  "dexterity_modifier": -1,
-  "saving_throws": {
-    "strength": 4,
-    "dexterity": -1,
-    "constitution": 3,
-    "intelligence": -3,
-    "wisdom": -2,
-    "charisma": -2
+  "hit_dice": "8d10+24",
+  "speed_m": {
+    "walk": 12
   },
-  "attacks": [
+  "ability_scores": {
+    "strength": 19,
+    "dexterity": 8,
+    "constitution": 16,
+    "intelligence": 5,
+    "wisdom": 7,
+    "charisma": 7
+  },
+  "saving_throws": {},
+  "skills": {},
+  "resistances": [],
+  "vulnerabilities": [],
+  "immunities": [],
+  "condition_immunities": [],
+  "senses": {
+    "darkvision_m": 18,
+    "passive_perception": 8
+  },
+  "languages": ["Common", "Giant"],
+  "challenge": {
+    "rating": "2",
+    "xp": 450
+  },
+  "traits": [],
+  "attacks_per_turn": 1,
+  "actions": [
     {
       "name": "Greatclub",
-      "attack_bonus": 6,
-      "damage_dice": 2,
-      "damage_die": 8,
-      "damage_modifier": 4,
-      "damage_type": "bludgeoning"
+      "text": ["Melee Attack Roll: +6, reach 1.5 m. Hit: 13 (2d8 + 4) Bludgeoning damage."],
+      "attack": {
+        "attack_bonus": 6,
+        "reach_m": 1.5,
+        "damage_dice": 2,
+        "damage_die": 8,
+        "damage_modifier": 4,
+        "damage_type": "bludgeoning"
+      }
     },
     {
       "name": "Javelin",
-      "attack_bonus": 6,
-      "damage_dice": 2,
-      "damage_die": 6,
-      "damage_modifier": 4,
-      "damage_type": "piercing"
+      "text": ["Melee or Ranged Attack Roll: +6, reach 1.5 m or range 9/36 m. Hit: 11 (2d6 + 4) Piercing damage."],
+      "attack": {
+        "attack_bonus": 6,
+        "reach_m": 1.5,
+        "range_m": {
+          "normal": 9,
+          "long": 36
+        },
+        "damage_dice": 2,
+        "damage_die": 6,
+        "damage_modifier": 4,
+        "damage_type": "piercing"
+      }
     }
   ],
-  "attacks_per_turn": 1,
-  "resistances": [],
-  "vulnerabilities": [],
-  "immunities": []
+  "reactions": [],
+  "description": [],
+  "portrait": null
 }

@@ -1,0 +1,17 @@
+{
+  "id": "miller-tobin",
+  "name": "Tobin",
+  "role": "The miller",
+  "home": "old-mill/a5",
+  "appearance": [
+    "Thin, floury, and three weeks unshaven."
+  ],
+  "roleplaying": [
+    "Apologises before every sentence. Trusts the lantern more than people."
+  ],
+  "knows": [
+    "The mayor charged him twice for the same loan; the ledger proves it."
+  ],
+  "stat_block": "villager",
+  "portrait": null
+}

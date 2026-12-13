@@ -6,7 +6,7 @@ file added here gets a row below.
 
 | File | Source |
 | --- | --- |
-| `iteration-001/monsters/ogre.json` | The Ogre stat block from the System Reference Document 5.2.1, page 312, transcribed into this project's monster model. Only the values `docs/domain/combat.md` uses are kept; the Ogre's gear (three javelins), speed, senses and languages are left out. |
+| `iteration-001/monsters/ogre.json` | The Ogre stat block from the System Reference Document 5.2.1, page 312, transcribed into the monster entry of the v1 adventure package (`docs/adventure-package.md`). Distances are converted to metres at 1.5 m per 5 ft, in the fields and in the action texts. The SRD prints every saving throw equal to its ability modifier, so none is stored: the model derives them. The Ogre's gear (three javelins) is left out. |
 | `iteration-001/encounters/iteration-001.json` | Original work for this project: the premise of the fight, written for iteration 001. |
 
 ## Attribution

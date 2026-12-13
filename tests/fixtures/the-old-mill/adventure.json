@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "id": "the-old-mill",
+  "title": "The Old Mill",
+  "language": "en",
+  "levels": {
+    "min": 1,
+    "max": 2
+  },
+  "start": "crow-creek",
+  "cover": "cover",
+  "map_legend": null,
+  "overview_maps": [
+    "valley-overview"
+  ],
+  "background": [
+    "For thirty years the mill above Crow Creek ground the valley's grain. This spring its wheel stopped, Tobin the miller stopped coming to market, and at night the villagers see a lantern moving behind the mill's shutters.",
+    "Tobin owes the mayor more than a season's flour. He has hidden in his own cellar rather than face her, and the rats have taken the rest of the mill."
+  ],
+  "synopsis": [
+    "The mayor posts a notice asking for someone to find out what is wrong at the mill. The party walks up the creek, deals with the rats in the grain store and finds the trapdoor to the cellar, where Tobin hides with a lantern that shows what is true.",
+    "Once the mill is quiet, Tobin asks the party to help him settle his debt with the mayor."
+  ],
+  "introduction": [
+    {
+      "id": "intro",
+      "text": [
+        "Crow Creek smells of wet stone and woodsmoke. The bakery is shut for want of flour, and on the notice board in the market square a fresh sheet of paper flaps in the wind."
+      ]
+    }
+  ],
+  "ending": [
+    "If the debt is settled, the wheel turns again by midsummer and the village remembers the party kindly. If it is not, the mayor takes the mill, and Tobin leaves the valley."
+  ]
+}

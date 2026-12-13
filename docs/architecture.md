@@ -154,9 +154,12 @@ configuration. Tests use an in-memory implementation with original or SRD
 content, so the engine is fully testable with no private content present.
 Iteration 001 has the port with what a fight needs — `monster()` and
 `encounter_setup()` — and the in-memory implementation, which also carries the
-built-in fight against an SRD opponent; the manifest, locations, quests, NPCs,
-assets and the filesystem implementation arrive with the adventure schema. What
-a package holds is specified in [adventure-package.md](adventure-package.md).
+built-in fight against an SRD opponent. What a package holds is specified in
+[adventure-package.md](adventure-package.md), with its models in
+`dungeon_master.adventure.models`, the JSON Schema generated from them under
+`schemas/adventure/v1/`, and `validate-adventure`, the command the private
+repository runs in its CI. The port's methods for locations, quests, NPCs and
+assets arrive with the filesystem implementation.
 
 Assets never reach the client as static files. They are served by an
 endpoint that checks the current reveal state first, so a map the party has

@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Adventure package 1.0, quests/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "description": "A goal with a giver and a reward. It may point at several locations.",
+  "$defs": {
+    "AreaGiver": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "description": "<location>/<area>, such as a notice board.",
+          "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$",
+          "title": "Area",
+          "type": "string"
+        }
+      },
+      "required": [
+        "area"
+      ],
+      "title": "AreaGiver",
+      "type": "object"
+    },
+    "AvailableAfter": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "description": "Available once all are completed.",
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "After",
+          "type": "array"
+        }
+      },
+      "required": [
+        "after"
+      ],
+      "title": "AvailableAfter",
+      "type": "object"
+    },
+    "InitiallyAvailable": {
+      "additionalProperties": false,
+      "properties": {
+        "initial": {
+          "const": true,
+          "title": "Initial",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "initial"
+      ],
+      "title": "InitiallyAvailable",
+      "type": "object"
+    },
+    "NpcGiver": {
+      "additionalProperties": false,
+      "properties": {
+        "npc": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Npc",
+          "type": "string"
+        }
+      },
+      "required": [
+        "npc"
+      ],
+      "title": "NpcGiver",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "description": "Where in the source this came from. Never shown at the table.",
+      "properties": {
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pages"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Source"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "giver": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NpcGiver"
+        },
+        {
+          "$ref": "#/$defs/AreaGiver"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Giver"
+    },
+    "availability": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InitiallyAvailable"
+        },
+        {
+          "$ref": "#/$defs/AvailableAfter"
+        }
+      ],
+      "title": "Availability"
+    },
+    "targets": {
+      "default": [],
+      "description": "Locations, or areas of them.",
+      "items": {
+        "description": "An entity id, or a path to something nested in one: old-mill/a3/trapdoor.",
+        "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$",
+        "type": "string"
+      },
+      "title": "Targets",
+      "type": "array"
+    },
+    "handout": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Handout"
+    },
+    "objective": {
+      "default": [],
+      "items": {
+        "description": "One Markdown paragraph.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Objective",
+      "type": "array"
+    },
+    "reward": {
+      "default": [],
+      "items": {
+        "description": "One Markdown paragraph.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Reward",
+      "type": "array"
+    },
+    "gm_notes": {
+      "default": [],
+      "items": {
+        "description": "One Markdown paragraph.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Gm Notes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "availability"
+  ],
+  "title": "Quest",
+  "type": "object"
+}

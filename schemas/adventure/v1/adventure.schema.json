@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Adventure package 1.0, adventure.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "description": "adventure.json: what the adventure is, and where it starts.",
+  "$defs": {
+    "Levels": {
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Min",
+          "type": "integer"
+        },
+        "max": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Max",
+          "type": "integer"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "Levels",
+      "type": "object"
+    },
+    "ReadAloud": {
+      "additionalProperties": false,
+      "description": "A boxed text the dungeon master reads aloud. Its text reaches the table.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "when": {
+          "default": [],
+          "description": "When to read it. For the dungeon master.",
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "When",
+          "type": "array"
+        },
+        "text": {
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Text",
+          "type": "array",
+          "x-visibility": "players"
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "title": "ReadAloud",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "description": "MAJOR.MINOR. The loader refuses another major and any minor above its own.",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "language": {
+      "description": "ISO 639-1, the book's language.",
+      "pattern": "^[a-z]{2}$",
+      "title": "Language",
+      "type": "string"
+    },
+    "levels": {
+      "$ref": "#/$defs/Levels"
+    },
+    "start": {
+      "description": "The location the adventure starts in.",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Start",
+      "type": "string"
+    },
+    "cover": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cover"
+    },
+    "map_legend": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Map Legend"
+    },
+    "overview_maps": {
+      "default": [],
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "type": "string"
+      },
+      "title": "Overview Maps",
+      "type": "array"
+    },
+    "background": {
+      "default": [],
+      "items": {
+        "description": "One Markdown paragraph.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Background",
+      "type": "array"
+    },
+    "synopsis": {
+      "default": [],
+      "items": {
+        "description": "One Markdown paragraph.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Synopsis",
+      "type": "array"
+    },
+    "introduction": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ReadAloud"
+      },
+      "title": "Introduction",
+      "type": "array"
+    },
+    "ending": {
+      "default": [],
+      "items": {
+        "description": "One Markdown paragraph.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Ending",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "language",
+    "levels",
+    "start"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}

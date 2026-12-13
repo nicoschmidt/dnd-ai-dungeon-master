@@ -18,9 +18,15 @@ dependencies = [
     "uvicorn[standard]",
 ]
 
+[project.scripts]
+# Checks an adventure package; the private content repository runs it in CI.
+validate-adventure = "dungeon_master.adventure.validate:main"
+
 [project.optional-dependencies]
 dev = [
     "httpx2",
+    # Reads the committed adventure schemas as the content repository would.
+    "jsonschema",
     "pytest",
     "pyyaml",
 ]

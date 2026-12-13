@@ -1,0 +1,884 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Adventure package 1.0, locations/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "description": "A settlement, a site, a stretch of wilderness or a dungeon, with its areas.",
+  "$defs": {
+    "Area": {
+      "additionalProperties": false,
+      "description": "A room, a building, a clearing: one numbered place of a location.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "As the map prints it: A3.",
+          "title": "Label"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Region"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "connections": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Connection"
+          },
+          "title": "Connections",
+          "type": "array"
+        },
+        "read_aloud": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ReadAloud"
+          },
+          "title": "Read Aloud",
+          "type": "array"
+        },
+        "gm_notes": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Gm Notes",
+          "type": "array"
+        },
+        "features": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Feature"
+          },
+          "title": "Features",
+          "type": "array"
+        },
+        "secrets": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Secret"
+          },
+          "title": "Secrets",
+          "type": "array"
+        },
+        "npcs": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "type": "string"
+          },
+          "title": "Npcs",
+          "type": "array"
+        },
+        "encounters": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Encounter"
+          },
+          "title": "Encounters",
+          "type": "array"
+        },
+        "treasure": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Treasure"
+          },
+          "title": "Treasure",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Area",
+      "type": "object"
+    },
+    "Arrival": {
+      "additionalProperties": false,
+      "properties": {
+        "read_aloud": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ReadAloud"
+          },
+          "title": "Read Aloud",
+          "type": "array"
+        },
+        "gm_notes": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Gm Notes",
+          "type": "array"
+        }
+      },
+      "title": "Arrival",
+      "type": "object"
+    },
+    "Check": {
+      "additionalProperties": false,
+      "description": "An ability check, a skill check (with `skill`) or a saving throw (with `save`).",
+      "properties": {
+        "ability": {
+          "enum": [
+            "strength",
+            "dexterity",
+            "constitution",
+            "intelligence",
+            "wisdom",
+            "charisma"
+          ],
+          "title": "Ability",
+          "type": "string"
+        },
+        "skill": {
+          "anyOf": [
+            {
+              "enum": [
+                "acrobatics",
+                "animal-handling",
+                "arcana",
+                "athletics",
+                "deception",
+                "history",
+                "insight",
+                "intimidation",
+                "investigation",
+                "medicine",
+                "nature",
+                "perception",
+                "performance",
+                "persuasion",
+                "religion",
+                "sleight-of-hand",
+                "stealth",
+                "survival"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skill"
+        },
+        "save": {
+          "default": false,
+          "title": "Save",
+          "type": "boolean"
+        },
+        "dc": {
+          "minimum": 1,
+          "title": "Dc",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ability",
+        "dc"
+      ],
+      "title": "Check",
+      "type": "object"
+    },
+    "Connection": {
+      "additionalProperties": false,
+      "description": "A way to another area of the same location.",
+      "properties": {
+        "to": {
+          "description": "An area of this location; the location may be dropped.",
+          "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$",
+          "title": "To",
+          "type": "string"
+        },
+        "via": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A door, a trapdoor, a ladder.",
+          "title": "Via"
+        },
+        "secret": {
+          "anyOf": [
+            {
+              "description": "An entity id, or a path to something nested in one: old-mill/a3/trapdoor.",
+              "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The secret the party must discover first. A bare id is in this area.",
+          "title": "Secret"
+        }
+      },
+      "required": [
+        "to"
+      ],
+      "title": "Connection",
+      "type": "object"
+    },
+    "Encounter": {
+      "additionalProperties": false,
+      "description": "A named unit the agent starts through a tool. When it happens is the DM's judgement.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "trigger": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Trigger",
+          "type": "array"
+        },
+        "opponents": {
+          "items": {
+            "$ref": "#/$defs/Opponent"
+          },
+          "minItems": 1,
+          "title": "Opponents",
+          "type": "array"
+        },
+        "scaling": {
+          "default": [],
+          "description": "The first entry whose party_size matches replaces opponents.",
+          "items": {
+            "$ref": "#/$defs/Scaling"
+          },
+          "title": "Scaling",
+          "type": "array"
+        },
+        "gm_notes": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Gm Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "opponents"
+      ],
+      "title": "Encounter",
+      "type": "object"
+    },
+    "Exit": {
+      "additionalProperties": false,
+      "description": "A way to another location.",
+      "properties": {
+        "to": {
+          "description": "A location, or an area of one.",
+          "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$",
+          "title": "To",
+          "type": "string"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Direction"
+        },
+        "gm_notes": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Gm Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "to"
+      ],
+      "title": "Exit",
+      "type": "object"
+    },
+    "Feature": {
+      "additionalProperties": false,
+      "description": "Something about a place that matters for play: a hazard, a mechanism.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "gm_notes": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Gm Notes",
+          "type": "array"
+        },
+        "checks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "title": "Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Feature",
+      "type": "object"
+    },
+    "Levels": {
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Min",
+          "type": "integer"
+        },
+        "max": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Max",
+          "type": "integer"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "Levels",
+      "type": "object"
+    },
+    "Opponent": {
+      "additionalProperties": false,
+      "properties": {
+        "monster": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Monster",
+          "type": "string"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "description": "English dice notation: 2d6+1.",
+              "pattern": "^[1-9][0-9]*d[1-9][0-9]*([+-][0-9]+)?$",
+              "type": "string"
+            }
+          ],
+          "default": 1,
+          "title": "Count"
+        }
+      },
+      "required": [
+        "monster"
+      ],
+      "title": "Opponent",
+      "type": "object"
+    },
+    "PartySize": {
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        }
+      },
+      "title": "PartySize",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "description": "A point on an image, in fractions of its width and height.",
+      "properties": {
+        "map": {
+          "description": "The asset id of the image.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Map",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "map",
+        "x",
+        "y"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "ReadAloud": {
+      "additionalProperties": false,
+      "description": "A boxed text the dungeon master reads aloud. Its text reaches the table.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "when": {
+          "default": [],
+          "description": "When to read it. For the dungeon master.",
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "When",
+          "type": "array"
+        },
+        "text": {
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Text",
+          "type": "array",
+          "x-visibility": "players"
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "title": "ReadAloud",
+      "type": "object"
+    },
+    "Region": {
+      "additionalProperties": false,
+      "description": "A box on an image: its top-left corner, width and height, in fractions.",
+      "properties": {
+        "map": {
+          "description": "The asset id of the image.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Map",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "map",
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "Region",
+      "type": "object"
+    },
+    "Scaling": {
+      "additionalProperties": false,
+      "description": "Replaces the encounter's opponents when the party's size matches.",
+      "properties": {
+        "party_size": {
+          "$ref": "#/$defs/PartySize"
+        },
+        "opponents": {
+          "items": {
+            "$ref": "#/$defs/Opponent"
+          },
+          "minItems": 1,
+          "title": "Opponents",
+          "type": "array"
+        }
+      },
+      "required": [
+        "party_size",
+        "opponents"
+      ],
+      "title": "Scaling",
+      "type": "object"
+    },
+    "Secret": {
+      "additionalProperties": false,
+      "description": "Something the party does not know until it is discovered.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "gm_notes": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Gm Notes",
+          "type": "array"
+        },
+        "check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Check"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "on_discovery": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ReadAloud"
+          },
+          "title": "On Discovery",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Secret",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "description": "Where in the source this came from. Never shown at the table.",
+      "properties": {
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pages"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Travel": {
+      "additionalProperties": false,
+      "description": "The way to this location.",
+      "properties": {
+        "gm_notes": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Gm Notes",
+          "type": "array"
+        },
+        "encounters": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Encounter"
+          },
+          "title": "Encounters",
+          "type": "array"
+        }
+      },
+      "title": "Travel",
+      "type": "object"
+    },
+    "Treasure": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "default": [],
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Text",
+          "type": "array"
+        },
+        "items": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "type": "string"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "title": "Treasure",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "kind": {
+      "description": "Informs; no code branches on it.",
+      "enum": [
+        "settlement",
+        "site",
+        "wilderness",
+        "dungeon"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "levels": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Levels"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Source"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "map_position": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Point"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "overview": {
+      "default": [],
+      "items": {
+        "description": "One Markdown paragraph.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Overview",
+      "type": "array"
+    },
+    "features": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Feature"
+      },
+      "title": "Features",
+      "type": "array"
+    },
+    "travel": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Travel"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "arrival": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Arrival"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "exits": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Exit"
+      },
+      "title": "Exits",
+      "type": "array"
+    },
+    "maps": {
+      "default": [],
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "type": "string"
+      },
+      "title": "Maps",
+      "type": "array"
+    },
+    "areas": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Area"
+      },
+      "title": "Areas",
+      "type": "array"
+    },
+    "leaving": {
+      "default": [],
+      "items": {
+        "description": "One Markdown paragraph.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Leaving",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "kind"
+  ],
+  "title": "Location",
+  "type": "object"
+}

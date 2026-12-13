@@ -52,17 +52,25 @@ example, fixture or test may quote a published adventure (ADR-0003).
 ```
 
 Every image has a sidecar JSON of the same id beside it: the asset entry.
+A map entry lives in `maps/`, a portrait in `portraits/`, every other kind in
+`art/`. Anything else in the package directory is a finding of the validator;
+hidden files such as `.git` are ignored.
 
 ### Ids and references
 
 - An entity id matches `^[a-z0-9][a-z0-9-]*$` and equals its file name without
   `.json`. Names in other languages are transliterated (`ä` → `ae`, `ß` → `ss`).
 - Nested ids — areas, secrets, read-aloud blocks, encounters — follow the same
-  pattern and are unique within their entity.
+  pattern and are unique within their entity: no two things in one entity have
+  the same path. An area's read-aloud blocks, secrets and encounters share the
+  path `<location>/<area>/<id>`; a location's areas, arrival blocks and travel
+  encounters share `<location>/<id>`; a secret's `on_discovery` blocks sit
+  below it, `<location>/<area>/<secret>/<id>`.
 - A reference names an entity by its id, or something nested in it by a path:
   `old-mill/a3` is area `a3` of location `old-mill`, `old-mill/a3/trapdoor`
   the secret `trapdoor` in it. Inside a location, a reference to one of its own
-  areas may drop the location (`a5`).
+  areas may drop the location (`a5`). A connection's `secret` may drop the
+  area too: `trapdoor` is a secret of the area the connection leaves from.
 
 ### Formatting
 
@@ -89,6 +97,7 @@ what changed.
 "2d6+1"
 
 // Provenance: where in the source this came from. Never shown at the table.
+// Optional on every entity and on an area, as `source`.
 { "pages": [16, 17] }
 
 // A point or a box on an image, in fractions of its width and height (0–1)
@@ -313,7 +322,8 @@ A stat block as the book prints it.
 - Every action has `text`. It has `attack` only where the rules core can
   resolve it; a breath weapon or an action that asks for a saving throw stays
   text in v1.
-- Units sit in the field name (`speed_m`, `reach_m`, `range_m`).
+- Units sit in the field name (`speed_m`, `reach_m`, `range_m`). A ranged
+  attack has `"range_m": { "normal": 9, "long": 36 }`.
 
 ### Item — `items/<id>.json`
 
@@ -375,6 +385,9 @@ arrival, the hook is a later minor version.
 ```
 
 - `kind` is `map`, `portrait`, `illustration`, `handout`, `legend` or `cover`.
+  A reference that expects one kind — `cover`, `map_legend`, a `map`, a
+  `portrait` — must name an asset of that kind.
+- `file` is the image beside the entry, named after its id.
 - `visibility` is `players` or `gm`. A `players` asset reaches the table only
   once revealed, through the asset endpoint (ADR-0003); a `gm` asset never does.
 - The map legend is one image. Its symbols are not cut out one by one.
@@ -401,16 +414,42 @@ Two layers, both run by `validate-adventure <package-dir>`, which the private
 content repository calls in its own CI:
 
 1. **JSON Schema**, one per entity kind, under `schemas/adventure/v1/`: shape,
-   types, enums, patterns.
+   types, enums, patterns. The validator checks each file against the model
+   the schema is generated from, so the two cannot disagree.
 2. **Package checks** in code, which JSON Schema cannot express: every file
    name equals its id; every reference resolves; every asset entry's file
    exists; a table's rows cover every result of its die exactly once; quest
    `after` lists have no cycle; `schema_version` has a major the loader reads.
 
-The Pydantic models in `dungeon_master.adventure` are the source of the
+`schema_version` is checked first. A package of a version the loader does not
+read gets that one finding and nothing else, because the rest would be noise.
+
+The Pydantic models in `dungeon_master.adventure.models` are the source of the
 schema. The files under `schemas/adventure/v1/` are generated from them and
 committed, so the private repository can read them without the engine, and a
-test fails when they are out of date.
+test fails when they are out of date. After changing a model:
+
+```bash
+.venv/bin/python -m dungeon_master.adventure.schema
+```
+
+The two fields whose prose may reach the table — a read-aloud block's `text`
+and a handout's `text` — carry `"x-visibility": "players"` in the schema.
+
+### Running it
+
+The command prints every finding as `<file>: <field>: <what is wrong>` and
+exits 1 if there is any, 0 if the package is valid, 2 if the directory does
+not exist:
+
+```bash
+pip install "dnd-ai-dungeon-master @ git+https://github.com/nicoschmidt/dnd-ai-dungeon-master@main"
+validate-adventure the-old-mill
+```
+
+`tests/fixtures/the-old-mill/` is a complete example package, original
+content throughout, and validates green: a template for a hand-written
+package, and the fixture of the validator's tests.
 
 ## Why locations and quests
 

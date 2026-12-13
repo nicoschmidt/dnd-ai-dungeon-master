@@ -1,0 +1,50 @@
+{
+  "id": "villager",
+  "name": "Villager",
+  "size": "medium",
+  "type": "humanoid",
+  "alignment": "neutral",
+  "armour_class": 10,
+  "hit_points": 4,
+  "hit_dice": "1d8",
+  "speed_m": {
+    "walk": 9
+  },
+  "ability_scores": {
+    "strength": 10,
+    "dexterity": 10,
+    "constitution": 10,
+    "intelligence": 10,
+    "wisdom": 10,
+    "charisma": 10
+  },
+  "senses": {
+    "passive_perception": 10
+  },
+  "languages": [
+    "Common"
+  ],
+  "challenge": {
+    "rating": "0",
+    "xp": 10
+  },
+  "actions": [
+    {
+      "name": "Cudgel",
+      "text": [
+        "Melee Attack Roll: +2, reach 1.5 m. Hit: 2 (1d4) Bludgeoning damage."
+      ],
+      "attack": {
+        "attack_bonus": 2,
+        "reach_m": 1.5,
+        "damage_dice": 1,
+        "damage_die": 4,
+        "damage_modifier": 0,
+        "damage_type": "bludgeoning"
+      }
+    }
+  ],
+  "description": [
+    "Someone who would much rather not be fighting."
+  ]
+}

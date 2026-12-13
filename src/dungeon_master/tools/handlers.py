@@ -274,7 +274,7 @@ def opponent_saving_throw(context: ToolContext, args: schemas.OpponentSavingThro
     result = saving_throws.opponent_saving_throw(
         context.dice,
         args.ability,
-        getattr(opponent.monster.saving_throws, args.ability),
+        opponent.monster.saving_throw(args.ability),
         args.dc,
         args.mode,
     )

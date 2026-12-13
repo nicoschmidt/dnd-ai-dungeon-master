@@ -1,0 +1,485 @@
+"""The v1 adventure package: its schema, its loader and `validate-adventure` (#4).
+
+The example package in `tests/fixtures/the-old-mill/` is original content
+(see its PROVENANCE.md). Each check is shown failing on a copy of it with one
+thing broken, so a test names exactly the mistake it guards against.
+"""
+
+import json
+import shutil
+import tomllib
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from jsonschema import Draft202012Validator
+
+from dungeon_master.adventure import schema
+from dungeon_master.adventure.package import load_package, validate_package
+from dungeon_master.adventure.validate import main
+
+ROOT = Path(__file__).resolve().parent.parent
+EXAMPLE = ROOT / "tests" / "fixtures" / "the-old-mill"
+
+
+@pytest.fixture
+def package(tmp_path: Path) -> Path:
+    copy = tmp_path / "the-old-mill"
+    shutil.copytree(EXAMPLE, copy)
+    return copy
+
+
+def edit(package: Path, relative: str, change: Callable[[dict], object]) -> None:
+    path = package / relative
+    data = json.loads(path.read_text(encoding="utf-8"))
+    change(data)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def findings(package: Path) -> list[str]:
+    return [str(f) for f in validate_package(package)]
+
+
+# The example package.
+
+
+def test_the_example_package_is_valid(capsys) -> None:
+    assert main([str(EXAMPLE)]) == 0
+    assert "a valid adventure package (schema 1.0)" in capsys.readouterr().out
+
+
+def test_the_example_package_holds_every_kind_of_entity() -> None:
+    loaded = load_package(EXAMPLE)
+
+    assert loaded.findings == []
+    assert loaded.package.manifest is not None
+    counts = {kind: len(entries) for kind, entries in loaded.package.entities.items()}
+    assert counts == {
+        "location": 2,
+        "quest": 2,
+        "npc": 2,
+        "monster": 2,
+        "item": 1,
+        "table": 1,
+        "rule": 1,
+        "handout": 1,
+        "asset": 3,
+    }
+
+
+def test_the_example_package_validates_against_the_committed_json_schema() -> None:
+    """What the content repository would see, reading the schema files without the engine."""
+    where = {
+        "adventure": ["adventure.json"],
+        "location": ["locations/*.json"],
+        "quest": ["quests/*.json"],
+        "npc": ["npcs/*.json"],
+        "monster": ["monsters/*.json"],
+        "item": ["items/*.json"],
+        "table": ["tables/*.json"],
+        "rule": ["rules/*.json"],
+        "handout": ["handouts/*.json"],
+        "asset": ["assets/*/*.json"],
+    }
+    checked = 0
+    for name, patterns in where.items():
+        committed = json.loads((schema.DEFAULT_OUTPUT / schema.file_name(name)).read_text())
+        validator = Draft202012Validator(committed)
+        for pattern in patterns:
+            for file in sorted(EXAMPLE.glob(pattern)):
+                errors = [e.message for e in validator.iter_errors(json.loads(file.read_text()))]
+                assert errors == [], f"{file.relative_to(EXAMPLE)}: {errors}"
+                checked += 1
+    assert checked == 16
+
+
+# The schema files are generated from the models.
+
+
+def test_the_committed_schemas_are_current() -> None:
+    committed = sorted(p.name for p in schema.DEFAULT_OUTPUT.glob("*"))
+
+    assert committed == sorted(schema.file_name(n) for n in schema.SCHEMAS)
+    for name in schema.SCHEMAS:
+        path = schema.DEFAULT_OUTPUT / schema.file_name(name)
+        assert path.read_text(encoding="utf-8") == schema.render(name), (
+            f"{path.name} is stale. Run `python -m dungeon_master.adventure.schema` and commit "
+            "the result."
+        )
+
+
+def test_the_generator_writes_what_the_test_compares(tmp_path: Path) -> None:
+    (tmp_path / "scene.schema.json").write_text("{}")
+
+    schema.main(["schema", str(tmp_path)])
+
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
+        schema.file_name(n) for n in schema.SCHEMAS
+    )
+    assert (tmp_path / "npc.schema.json").read_text() == schema.render("npc")
+
+
+def _marked_for_players(node: object, path: str = "") -> set[str]:
+    found: set[str] = set()
+    if isinstance(node, dict):
+        if node.get("x-visibility") == "players":
+            found.add(path)
+        for key, value in node.items():
+            found |= _marked_for_players(value, f"{path}/{key}")
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            found |= _marked_for_players(value, f"{path}/{i}")
+    return found
+
+
+def test_only_read_aloud_and_handout_text_may_reach_the_table() -> None:
+    marked = {
+        (name, path)
+        for name in schema.SCHEMAS
+        for path in _marked_for_players(schema.entity_schema(name))
+    }
+
+    # ReadAloud covers read_aloud, on_discovery and the manifest's introduction.
+    assert {path for _, path in marked} == {"/$defs/ReadAloud/properties/text", "/properties/text"}
+    assert {name for name, path in marked if path == "/properties/text"} == {"handout"}
+
+
+# The schema version.
+
+
+@pytest.mark.parametrize(
+    ("version", "message"),
+    [
+        ("2.0", "schema_version 2.0 has major version 2; this loader reads 1.x only"),
+        ("0.9", "schema_version 0.9 has major version 0; this loader reads 1.x only"),
+        ("1.1", "schema_version 1.1 is newer than this loader's 1.0; update the engine"),
+        ("one", "schema_version is missing or not MAJOR.MINOR"),
+    ],
+)
+def test_a_version_the_loader_does_not_read_is_refused_before_anything_else(
+    package: Path, version: str, message: str
+) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version=version))
+    edit(package, "npcs/mayor-hollin.json", lambda d: d.update(stat_block="nobody"))
+
+    result = findings(package)
+
+    assert len(result) == 1
+    assert result[0].startswith(f"adventure.json: {message}")
+
+
+def test_a_package_without_a_manifest_is_refused(package: Path) -> None:
+    (package / "adventure.json").unlink()
+
+    assert findings(package) == ["adventure.json: missing: every package has a manifest"]
+
+
+# Layer 1: each file against its model.
+
+
+@pytest.mark.parametrize(
+    ("relative", "change", "expected"),
+    [
+        (
+            "locations/old-mill.json",
+            lambda d: d["areas"][2]["secrets"][0]["check"].update(dc=0),
+            "locations/old-mill.json: areas[2].secrets[0].check.dc: Input should be greater than or equal to 1",
+        ),
+        (
+            "locations/old-mill.json",
+            lambda d: d.update(kind="castle"),
+            "locations/old-mill.json: kind: Input should be 'settlement', 'site', 'wilderness' or 'dungeon'",
+        ),
+        (
+            "assets/maps/old-mill-map.json",
+            lambda d: d.update(visibility="everyone"),
+            "assets/maps/old-mill-map.json: visibility: Input should be 'players' or 'gm'",
+        ),
+        (
+            "handouts/notice-old-mill.json",
+            lambda d: d.update(text="One string, not paragraphs."),
+            "handouts/notice-old-mill.json: text: Input should be a valid tuple",
+        ),
+        (
+            "monsters/mill-rat.json",
+            lambda d: d.update(challenge_rating="1/8"),
+            "monsters/mill-rat.json: challenge_rating: Extra inputs are not permitted",
+        ),
+        (
+            "tables/crow-creek-rumours.json",
+            lambda d: d.update(dice="d6"),
+            "tables/crow-creek-rumours.json: dice: String should match pattern",
+        ),
+    ],
+    ids=["dc of 0", "unknown kind", "unknown visibility", "prose not a list", "unknown field", "dice"],
+)
+def test_a_file_that_breaks_its_schema_is_named_with_the_field(
+    package: Path, relative: str, change, expected: str
+) -> None:
+    edit(package, relative, change)
+
+    assert any(f.startswith(expected) for f in findings(package)), findings(package)
+
+
+def test_a_file_that_is_not_json_is_named(package: Path) -> None:
+    (package / "items" / "lantern-of-truth.json").write_text('{"id": "lantern-of-truth",\n')
+
+    assert findings(package) == [
+        "items/lantern-of-truth.json: not JSON: Expecting property name enclosed in double "
+        "quotes, line 2 column 1",
+        # The treasure that names it no longer resolves.
+        "locations/old-mill.json: areas[4].treasure[0].items[0]: no item 'lantern-of-truth' "
+        "in this package",
+    ]
+
+
+def test_what_is_not_part_of_a_package_is_named(package: Path) -> None:
+    (package / "scenes").mkdir()
+    (package / "monsters" / "notes.txt").write_text("rats")
+    (package / "assets" / "sounds").mkdir()
+    (package / ".git").mkdir()
+
+    assert findings(package) == [
+        "assets/sounds: not an asset directory; expected maps, portraits, art",
+        "monsters/notes.txt: not a .json file",
+        "scenes: not part of a package; expected adventure.json, locations, quests, npcs, "
+        "monsters, items, tables, rules, handouts, assets",
+    ]
+
+
+# Layer 2: the package checks.
+
+
+@pytest.mark.parametrize(
+    ("relative", "change", "expected"),
+    [
+        (
+            "npcs/mayor-hollin.json",
+            lambda d: d.update(stat_block="commoner"),
+            "npcs/mayor-hollin.json: stat_block: no monster 'commoner' in this package",
+        ),
+        (
+            "npcs/mayor-hollin.json",
+            lambda d: d.update(home="crow-creek/bakery"),
+            "npcs/mayor-hollin.json: home: no area 'crow-creek/bakery' in this package",
+        ),
+        (
+            "adventure.json",
+            lambda d: d.update(start="old-town"),
+            "adventure.json: start: no location 'old-town' in this package",
+        ),
+        (
+            "adventure.json",
+            lambda d: d.update(cover="old-mill-map"),
+            "adventure.json: cover: asset 'old-mill-map' is a map, not a cover",
+        ),
+        (
+            "locations/old-mill.json",
+            lambda d: d["areas"][0]["connections"][0].update(to="a9"),
+            "locations/old-mill.json: areas[0].connections[0].to: no area 'a9' in old-mill",
+        ),
+        (
+            "locations/old-mill.json",
+            lambda d: d["areas"][0]["connections"][0].update(to="crow-creek/town-hall"),
+            "locations/old-mill.json: areas[0].connections[0].to: 'crow-creek/town-hall' is in "
+            "another location; use exits",
+        ),
+        (
+            "locations/old-mill.json",
+            lambda d: d["areas"][2]["connections"][1].update(secret="hatch"),
+            "locations/old-mill.json: areas[2].connections[1].secret: no secret 'hatch'",
+        ),
+        (
+            "locations/old-mill.json",
+            lambda d: d["areas"][2]["encounters"][0]["scaling"][0]["opponents"][0].update(
+                monster="giant-rat"
+            ),
+            "locations/old-mill.json: areas[2].encounters[0].scaling[0].opponents[0].monster: "
+            "no monster 'giant-rat' in this package",
+        ),
+        (
+            "locations/old-mill.json",
+            lambda d: d["areas"][4]["read_aloud"][0].update(id="ledger"),
+            "locations/old-mill.json: old-mill/a5/ledger is both a read-aloud block and a secret",
+        ),
+        (
+            "quests/silence-the-mill.json",
+            lambda d: d.update(giver={"area": "crow-creek"}),
+            "quests/silence-the-mill.json: giver.area: 'crow-creek' is not <location>/<area>",
+        ),
+        (
+            "quests/the-millers-debt.json",
+            lambda d: d.update(availability={"after": ["save-the-bakery"]}),
+            "quests/the-millers-debt.json: availability.after[0]: no quest 'save-the-bakery' in "
+            "this package",
+        ),
+        (
+            "tables/crow-creek-rumours.json",
+            lambda d: d["rows"][3].update(ref="old-mill/a9"),
+            "tables/crow-creek-rumours.json: rows[3].ref: 'old-mill/a9' names nothing in this "
+            "package",
+        ),
+        (
+            "rules/rumours-at-the-kettle.json",
+            lambda d: d.update(tables=["tavern-brawls"]),
+            "rules/rumours-at-the-kettle.json: tables[0]: no table 'tavern-brawls' in this package",
+        ),
+        (
+            "assets/maps/old-mill-map.json",
+            lambda d: d.update(shows="old-barn"),
+            "assets/maps/old-mill-map.json: shows: 'old-barn' names nothing in this package",
+        ),
+    ],
+    ids=[
+        "stat block",
+        "home area",
+        "start",
+        "asset of the wrong kind",
+        "connection",
+        "connection to another location",
+        "secret of a connection",
+        "scaled opponent",
+        "nested id twice",
+        "giver area",
+        "quest availability",
+        "table row",
+        "rule table",
+        "asset shows",
+    ],
+)
+def test_every_reference_resolves(package: Path, relative: str, change, expected: str) -> None:
+    edit(package, relative, change)
+
+    assert findings(package) == [expected]
+
+
+def test_a_file_name_must_equal_its_id(package: Path) -> None:
+    edit(package, "monsters/mill-rat.json", lambda d: d.update(id="rat"))
+
+    result = findings(package)
+
+    assert result[0] == "monsters/mill-rat.json: id 'rat' differs from the file name"
+    # What names the rat by its file name no longer finds it.
+    assert any("no monster 'mill-rat'" in f for f in result[1:])
+
+
+def test_a_secret_may_be_named_by_its_path(package: Path) -> None:
+    edit(
+        package,
+        "locations/old-mill.json",
+        lambda d: d["areas"][2]["connections"][1].update(secret="old-mill/a3/trapdoor"),
+    )
+
+    assert findings(package) == []
+
+
+def test_an_asset_entry_needs_its_image(package: Path) -> None:
+    (package / "assets" / "maps" / "old-mill-map.svg").unlink()
+
+    assert findings(package) == [
+        "assets/maps/old-mill-map.json: file: old-mill-map.svg does not exist beside this entry"
+    ]
+
+
+def test_an_image_needs_its_asset_entry(package: Path) -> None:
+    (package / "assets" / "art" / "map-legend.png").write_bytes(b"\x89PNG")
+
+    assert findings(package) == ["assets/art/map-legend.png: an image without an asset entry beside it"]
+
+
+def test_an_asset_lives_in_the_directory_of_its_kind(package: Path) -> None:
+    edit(package, "assets/art/cover.json", lambda d: d.update(kind="map"))
+
+    assert findings(package) == [
+        "adventure.json: cover: asset 'cover' is a map, not a cover",
+        "assets/art/cover.json: kind: a map does not belong in assets/art/",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("dice", "rows", "expected"),
+    [
+        ("1d6", [[1, 2], [3, 6]], []),
+        ("1d6", [[1, 2], [4, 6]], ["no row for 3 of 1d6"]),
+        ("1d6", [[1, 3], [3, 6]], ["more than one row for 3 of 1d6"]),
+        ("1d6", [[1, 1], [2, 2]], ["no row for 3–6 of 1d6"]),
+        ("1d6", [[1, 6], [7, 7]], ["rows[1].range: 7–7 lies outside 1d6 (1–6)"]),
+        ("1d6", [[6, 1]], ["rows[0].range: 6 is above 1", "no row for 1–6 of 1d6"]),
+        ("2d6", [[2, 6], [7, 7], [8, 12]], []),
+        ("2d6", [[1, 12]], ["rows[0].range: 1–12 lies outside 2d6 (2–12)"]),
+        ("1d4+1", [[2, 5]], []),
+    ],
+)
+def test_a_tables_rows_cover_every_result_of_its_die_exactly_once(
+    package: Path, dice: str, rows: list, expected: list[str]
+) -> None:
+    def rewrite(table: dict) -> None:
+        table["dice"] = dice
+        table["rows"] = [{"range": r, "text": ["A rumour."]} for r in rows]
+
+    edit(package, "tables/crow-creek-rumours.json", rewrite)
+
+    assert findings(package) == [f"tables/crow-creek-rumours.json: {e}" for e in expected]
+
+
+def test_quest_availability_may_not_go_round_in_a_circle(package: Path) -> None:
+    edit(
+        package,
+        "quests/silence-the-mill.json",
+        lambda d: d.update(availability={"after": ["the-millers-debt"]}),
+    )
+
+    assert findings(package) == [
+        "quests/silence-the-mill.json: availability never comes: "
+        "silence-the-mill → the-millers-debt → silence-the-mill"
+    ]
+
+
+def test_a_quest_that_waits_for_itself_is_a_circle_too(package: Path) -> None:
+    edit(
+        package,
+        "quests/the-millers-debt.json",
+        lambda d: d.update(availability={"after": ["the-millers-debt"]}),
+    )
+
+    assert findings(package) == [
+        "quests/the-millers-debt.json: availability never comes: the-millers-debt → the-millers-debt"
+    ]
+
+
+# The command.
+
+
+def test_the_command_names_every_finding_and_fails(package: Path, capsys) -> None:
+    edit(package, "npcs/mayor-hollin.json", lambda d: d.update(stat_block="commoner"))
+    edit(package, "monsters/villager.json", lambda d: d.update(size="enormous"))
+
+    assert main([str(package)]) == 1
+
+    out, err = capsys.readouterr()
+    lines = out.splitlines()
+    assert len(lines) == 3
+    assert lines[0].startswith(f"{package.as_posix()}/monsters/villager.json: size:")
+    # The NPC naming a missing stat block, and the one whose stat block no longer loads.
+    assert lines[1] == (
+        f"{package.as_posix()}/npcs/mayor-hollin.json: stat_block: no monster 'commoner' in "
+        "this package"
+    )
+    assert lines[2] == (
+        f"{package.as_posix()}/npcs/miller-tobin.json: stat_block: no monster 'villager' in "
+        "this package"
+    )
+    assert "3 finding(s)" in err
+
+
+def test_the_command_refuses_a_directory_that_does_not_exist(tmp_path: Path, capsys) -> None:
+    assert main([str(tmp_path / "nowhere")]) == 2
+    assert "not a directory" in capsys.readouterr().err
+
+
+def test_the_command_is_installed_as_validate_adventure() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+
+    assert project["project"]["scripts"]["validate-adventure"] == (
+        "dungeon_master.adventure.validate:main"
+    )
