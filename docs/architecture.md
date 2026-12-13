@@ -158,8 +158,12 @@ built-in fight against an SRD opponent. What a package holds is specified in
 [adventure-package.md](adventure-package.md), with its models in
 `dungeon_master.adventure.models`, the JSON Schema generated from them under
 `schemas/adventure/v1/`, and `validate-adventure`, the command the private
-repository runs in its CI. The port's methods for locations, quests, NPCs and
-assets arrive with the filesystem implementation.
+repository runs in its CI. The port serves every kind of entity in a package by
+its id, and an asset's image as a stream. `FileSystemAdventureRepository`
+checks a package with the same two layers as `validate-adventure` when it is
+opened, refuses it naming every finding, and holds it in memory; only images
+are read from disk when asked for. Choosing the package by configuration comes
+with playing a scene from it.
 
 Assets never reach the client as static files. They are served by an
 endpoint that checks the current reveal state first, so a map the party has

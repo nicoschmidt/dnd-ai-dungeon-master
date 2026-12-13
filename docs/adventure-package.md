@@ -447,6 +447,10 @@ pip install "dnd-ai-dungeon-master @ git+https://github.com/nicoschmidt/dnd-ai-d
 validate-adventure the-old-mill
 ```
 
+The engine opens a package through `FileSystemAdventureRepository`, which runs
+the same two layers and refuses a package with any finding, naming the
+directory and every finding.
+
 `tests/fixtures/the-old-mill/` is a complete example package, original
 content throughout, and validates green: a template for a hand-written
 package, and the fixture of the validator's tests.
