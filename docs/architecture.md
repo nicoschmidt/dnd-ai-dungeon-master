@@ -172,8 +172,8 @@ endpoint that checks the current reveal state first, so a map the party has
 not found cannot be fetched by guessing a URL.
 
 **Ingest pipeline.** Offline, run by the maintainer in a Claude Code session
-in the content repository, following a procedure kept in this repository
-([ADR-0008](adr/0008-ingest-pipeline.md)). It has two model steps with a human
+in the content repository, following the procedure in
+[ingest/](ingest/README.md) ([ADR-0008](adr/0008-ingest-pipeline.md)). It has two model steps with a human
 check after each:
 
 1. **Transcription.** A model reads each page image and writes one Markdown
