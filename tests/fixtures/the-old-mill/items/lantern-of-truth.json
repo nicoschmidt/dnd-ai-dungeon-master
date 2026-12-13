@@ -1,0 +1,10 @@
+{
+  "id": "lantern-of-truth",
+  "name": "Lantern of Truth",
+  "kind": "wondrous",
+  "rarity": "uncommon",
+  "attunement": false,
+  "description": [
+    "While lit, written words in its light that the writer knew to be false fade to grey."
+  ]
+}

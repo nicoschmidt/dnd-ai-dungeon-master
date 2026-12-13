@@ -1,0 +1,11 @@
+{
+  "id": "rumours-at-the-kettle",
+  "name": "Rumours at the Kettle",
+  "gm_notes": [
+    "Whenever the party spends an evening at the Kettle, roll once on the rumour table and have a villager tell the result as gossip."
+  ],
+  "tables": [
+    "crow-creek-rumours"
+  ],
+  "monsters": []
+}

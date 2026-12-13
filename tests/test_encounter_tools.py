@@ -9,7 +9,15 @@ import json
 import pytest
 from fakes import FixedDice, ScriptedDungeonMaster
 
-from dungeon_master.adventure.models import Monster, MonsterAttack, SavingThrows
+from dungeon_master.adventure.models import (
+    AbilityScores,
+    Action,
+    Attack,
+    Challenge,
+    Monster,
+    Senses,
+    Speed,
+)
 from dungeon_master.adventure.repository import InMemoryAdventureRepository
 from dungeon_master.events.contract import EncounterUpdated, PartyUpdated
 from dungeon_master.orchestration.session import TableSession
@@ -20,28 +28,43 @@ from dungeon_master.tools.toolbox import ToolBox
 BRUTE = Monster(
     id="brute",
     name="Brute",
+    size="medium",
+    type="humanoid",
+    alignment="neutral evil",
     armour_class=14,
     hit_points=30,
-    dexterity_modifier=1,
-    saving_throws=SavingThrows(
-        strength=3, dexterity=1, constitution=2, intelligence=-1, wisdom=0, charisma=-1
+    speed_m=Speed(walk=9),
+    # Modifiers +3, +1, +2, -1, 0, -1; no saving throw printed, so each save is
+    # the modifier.
+    ability_scores=AbilityScores(
+        strength=16, dexterity=12, constitution=14, intelligence=8, wisdom=10, charisma=8
     ),
-    attacks=(
-        MonsterAttack(
+    senses=Senses(passive_perception=10),
+    challenge=Challenge(rating="1", xp=200),
+    actions=(
+        Action(
             name="Club",
-            attack_bonus=5,
-            damage_dice=1,
-            damage_die=8,
-            damage_modifier=3,
-            damage_type="bludgeoning",
+            text=("Melee Attack Roll: +5, reach 1.5 m. Hit: 7 (1d8 + 3) Bludgeoning damage.",),
+            attack=Attack(
+                attack_bonus=5,
+                reach_m=1.5,
+                damage_dice=1,
+                damage_die=8,
+                damage_modifier=3,
+                damage_type="bludgeoning",
+            ),
         ),
-        MonsterAttack(
+        Action(
             name="Claws",
-            attack_bonus=5,
-            damage_dice=1,
-            damage_die=6,
-            damage_modifier=3,
-            damage_type="slashing",
+            text=("Melee Attack Roll: +5, reach 1.5 m. Hit: 6 (1d6 + 3) Slashing damage.",),
+            attack=Attack(
+                attack_bonus=5,
+                reach_m=1.5,
+                damage_dice=1,
+                damage_die=6,
+                damage_modifier=3,
+                damage_type="slashing",
+            ),
         ),
     ),
     attacks_per_turn=2,

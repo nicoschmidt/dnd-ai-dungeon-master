@@ -174,6 +174,21 @@ regenerate the schema and the client's types, and commit both:
 (cd client && npm run contract)
 ```
 
+**After changing the adventure models** in
+`src/dungeon_master/adventure/models.py`, regenerate the adventure schemas and
+commit them:
+
+```bash
+.venv/bin/python -m dungeon_master.adventure.schema
+```
+
+To check an adventure package, as the private content repository does in its
+CI ([adventure-package.md](docs/adventure-package.md#validation)):
+
+```bash
+.venv/bin/validate-adventure tests/fixtures/the-old-mill
+```
+
 ## Code layout
 
 The backend package is layered as

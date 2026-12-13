@@ -1,0 +1,9 @@
+{
+  "id": "old-mill-map",
+  "file": "old-mill-map.svg",
+  "kind": "map",
+  "visibility": "gm",
+  "caption": "The Old Mill, ground floor, loft and cellar",
+  "shows": "old-mill",
+  "scale": "1 square = 1.5 m"
+}

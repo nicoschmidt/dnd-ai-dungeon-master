@@ -1,0 +1,321 @@
+{
+  "id": "old-mill",
+  "name": "The Old Mill",
+  "kind": "site",
+  "levels": {
+    "min": 1,
+    "max": 2,
+    "notes": [
+      "Third-level characters find the cellar easy."
+    ]
+  },
+  "map_position": {
+    "map": "valley-overview",
+    "x": 0.62,
+    "y": 0.25
+  },
+  "overview": [
+    "A stone mill on a weir, two floors and a cellar. The wheel has not turned since spring."
+  ],
+  "features": [
+    {
+      "name": "Rotten floorboards",
+      "gm_notes": [
+        "The loft floor gives way under anyone in heavy armour."
+      ],
+      "checks": [
+        {
+          "ability": "dexterity",
+          "save": true,
+          "dc": 12
+        }
+      ]
+    }
+  ],
+  "travel": {
+    "gm_notes": [
+      "Half a day along the creek."
+    ],
+    "encounters": [
+      {
+        "id": "rats-on-the-path",
+        "trigger": [
+          "Only if the party travels after dark."
+        ],
+        "opponents": [
+          {
+            "monster": "mill-rat",
+            "count": 2
+          }
+        ],
+        "gm_notes": [
+          "They are carrying grain from the mill and flee if threatened."
+        ]
+      }
+    ]
+  },
+  "arrival": {
+    "read_aloud": [
+      {
+        "id": "arrival",
+        "text": [
+          "The mill wheel stands still in the weir, green with moss. The door hangs open."
+        ]
+      }
+    ],
+    "gm_notes": [
+      "Fresh white tracks lead from the door to the grain store."
+    ]
+  },
+  "exits": [
+    {
+      "to": "crow-creek",
+      "direction": "south",
+      "gm_notes": [
+        "The creek path."
+      ]
+    }
+  ],
+  "maps": [
+    "old-mill-map"
+  ],
+  "areas": [
+    {
+      "id": "a1",
+      "label": "A1",
+      "name": "Yard",
+      "region": {
+        "map": "old-mill-map",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.4,
+        "h": 0.4
+      },
+      "connections": [
+        {
+          "to": "a2",
+          "via": "door"
+        }
+      ],
+      "gm_notes": [
+        "Nettles and a broken cart."
+      ]
+    },
+    {
+      "id": "a2",
+      "label": "A2",
+      "name": "Mill room",
+      "region": {
+        "map": "old-mill-map",
+        "x": 0.5,
+        "y": 0.05,
+        "w": 0.45,
+        "h": 0.4
+      },
+      "connections": [
+        {
+          "to": "a1",
+          "via": "door"
+        },
+        {
+          "to": "a3",
+          "via": "door"
+        },
+        {
+          "to": "a4",
+          "via": "ladder"
+        }
+      ],
+      "read_aloud": [
+        {
+          "id": "enter",
+          "text": [
+            "Great wooden gears fill the room, furred with flour dust."
+          ]
+        }
+      ],
+      "gm_notes": [
+        "The gears are jammed with a crowbar. Pulling it out starts the wheel."
+      ]
+    },
+    {
+      "id": "a3",
+      "label": "A3",
+      "name": "Grain store",
+      "region": {
+        "map": "old-mill-map",
+        "x": 0.1,
+        "y": 0.55,
+        "w": 0.18,
+        "h": 0.2
+      },
+      "connections": [
+        {
+          "to": "a2",
+          "via": "door"
+        },
+        {
+          "to": "a5",
+          "via": "trapdoor",
+          "secret": "trapdoor"
+        }
+      ],
+      "read_aloud": [
+        {
+          "id": "enter",
+          "text": [
+            "Sacks of grain, gnawed open. Something scurries behind them."
+          ]
+        }
+      ],
+      "gm_notes": [
+        "Rats everywhere. The trapdoor lies under the sacks."
+      ],
+      "secrets": [
+        {
+          "id": "trapdoor",
+          "gm_notes": [
+            "A trapdoor down to the cellar."
+          ],
+          "check": {
+            "ability": "wisdom",
+            "skill": "perception",
+            "dc": 13
+          },
+          "on_discovery": [
+            {
+              "id": "found",
+              "text": [
+                "Under the last sack: an iron ring set in the floor."
+              ]
+            }
+          ]
+        }
+      ],
+      "encounters": [
+        {
+          "id": "rats",
+          "trigger": [
+            "When anyone moves the sacks."
+          ],
+          "opponents": [
+            {
+              "monster": "mill-rat",
+              "count": "1d4+1"
+            }
+          ],
+          "scaling": [
+            {
+              "party_size": {
+                "max": 3
+              },
+              "opponents": [
+                {
+                  "monster": "mill-rat",
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "gm_notes": [
+            "They flee once half of them are down."
+          ]
+        }
+      ],
+      "treasure": [
+        {
+          "text": [
+            "A pouch with 12 sp, dropped by a customer long ago."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a4",
+      "label": "A4",
+      "name": "Loft",
+      "region": {
+        "map": "old-mill-map",
+        "x": 0.55,
+        "y": 0.55,
+        "w": 0.4,
+        "h": 0.2
+      },
+      "connections": [
+        {
+          "to": "a2",
+          "via": "ladder"
+        }
+      ],
+      "gm_notes": [
+        "Tobin's bed, unslept in for weeks. The rotten floorboards are here."
+      ]
+    },
+    {
+      "id": "a5",
+      "label": "A5",
+      "name": "Cellar",
+      "region": {
+        "map": "old-mill-map",
+        "x": 0.3,
+        "y": 0.78,
+        "w": 0.4,
+        "h": 0.18
+      },
+      "connections": [
+        {
+          "to": "a3",
+          "via": "trapdoor"
+        }
+      ],
+      "read_aloud": [
+        {
+          "id": "enter",
+          "text": [
+            "A lantern burns on a barrel. Behind it, a thin man raises a cudgel he plainly does not want to use."
+          ]
+        }
+      ],
+      "gm_notes": [
+        "Tobin surrenders the moment anyone speaks kindly to him."
+      ],
+      "secrets": [
+        {
+          "id": "ledger",
+          "gm_notes": [
+            "Tobin's ledger, behind a loose stone. It shows the mayor charged him twice."
+          ],
+          "check": {
+            "ability": "intelligence",
+            "skill": "investigation",
+            "dc": 12
+          },
+          "on_discovery": [
+            {
+              "id": "ledger-found",
+              "text": [
+                "Behind a loose stone: a ledger, its last pages heavily underlined."
+              ]
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        "miller-tobin"
+      ],
+      "treasure": [
+        {
+          "text": [
+            "The lantern on the barrel."
+          ],
+          "items": [
+            "lantern-of-truth"
+          ]
+        }
+      ]
+    }
+  ],
+  "leaving": [
+    "If the party leaves Tobin in the cellar, he is gone by the next morning."
+  ]
+}

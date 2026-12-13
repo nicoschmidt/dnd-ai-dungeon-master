@@ -1,0 +1,69 @@
+{
+  "id": "crow-creek",
+  "name": "Crow Creek",
+  "kind": "settlement",
+  "map_position": {
+    "map": "valley-overview",
+    "x": 0.3,
+    "y": 0.75
+  },
+  "overview": [
+    "A village of forty houses where the creek leaves the hills. Everyone knows everyone, and everyone has an opinion about the miller."
+  ],
+  "arrival": {
+    "read_aloud": [
+      {
+        "id": "arrival",
+        "text": [
+          "The road crosses the creek on a hump-backed bridge. Beyond it, slate roofs crowd around a muddy square."
+        ]
+      }
+    ],
+    "gm_notes": [
+      "Children follow the party at a distance, daring each other to ask about their weapons."
+    ]
+  },
+  "exits": [
+    {
+      "to": "old-mill",
+      "direction": "north",
+      "gm_notes": [
+        "Half a day up the creek path."
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "id": "market-square",
+      "name": "Market square",
+      "read_aloud": [
+        {
+          "id": "notice-board",
+          "text": [
+            "A notice board leans against the well, one sheet nailed to it more firmly than the rest."
+          ]
+        }
+      ],
+      "gm_notes": [
+        "The notice is the mayor's; see the handout."
+      ]
+    },
+    {
+      "id": "town-hall",
+      "name": "Town hall",
+      "gm_notes": [
+        "The mayor works here from dawn until the lamp oil runs out."
+      ],
+      "npcs": [
+        "mayor-hollin"
+      ]
+    },
+    {
+      "id": "the-kettle",
+      "name": "The Kettle, an inn",
+      "gm_notes": [
+        "Rumours are cheap here; see the rule for evenings at the Kettle."
+      ]
+    }
+  ]
+}

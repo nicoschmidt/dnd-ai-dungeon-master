@@ -1,9 +1,9 @@
 """The port through which the engine reaches adventure content (ADR-0003).
 
 The engine asks for content by identity and never knows where it is stored.
-Iteration 001 needs only an opponent; the manifest, scenes, NPCs and assets
-join the port with the v1 adventure schema (#4) and the filesystem
-implementation in 002.
+Iteration 001 needs only an opponent. The v1 package format (#4) is in
+`models.py` and `package.py`; the manifest, locations, quests, NPCs and assets
+join the port with its filesystem implementation.
 """
 
 from collections.abc import Iterable

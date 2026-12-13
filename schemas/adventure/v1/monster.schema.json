@@ -1,0 +1,729 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Adventure package 1.0, monsters/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "description": "A stat block as the book prints it. Modifiers and unprinted saves are derived.",
+  "$defs": {
+    "AbilityScores": {
+      "additionalProperties": false,
+      "properties": {
+        "strength": {
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Strength",
+          "type": "integer"
+        },
+        "dexterity": {
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Dexterity",
+          "type": "integer"
+        },
+        "constitution": {
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Constitution",
+          "type": "integer"
+        },
+        "intelligence": {
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Intelligence",
+          "type": "integer"
+        },
+        "wisdom": {
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Wisdom",
+          "type": "integer"
+        },
+        "charisma": {
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Charisma",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
+      "title": "AbilityScores",
+      "type": "object"
+    },
+    "Action": {
+      "additionalProperties": false,
+      "description": "An action as the stat block prints it, with `attack` where code can resolve it.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "text": {
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Text",
+          "type": "array"
+        },
+        "attack": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Attack"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "text"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
+    "Attack": {
+      "additionalProperties": false,
+      "description": "What the rules core needs to resolve an action as an attack.",
+      "properties": {
+        "attack_bonus": {
+          "title": "Attack Bonus",
+          "type": "integer"
+        },
+        "reach_m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reach M"
+        },
+        "range_m": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "damage_dice": {
+          "description": "How many damage dice: the 2 in 2d8 + 4.",
+          "minimum": 1,
+          "title": "Damage Dice",
+          "type": "integer"
+        },
+        "damage_die": {
+          "description": "Their sides: the 8 in 2d8 + 4.",
+          "enum": [
+            4,
+            6,
+            8,
+            10,
+            12,
+            20
+          ],
+          "title": "Damage Die",
+          "type": "integer"
+        },
+        "damage_modifier": {
+          "description": "The 4 in 2d8 + 4.",
+          "title": "Damage Modifier",
+          "type": "integer"
+        },
+        "damage_type": {
+          "enum": [
+            "acid",
+            "bludgeoning",
+            "cold",
+            "fire",
+            "force",
+            "lightning",
+            "necrotic",
+            "piercing",
+            "poison",
+            "psychic",
+            "radiant",
+            "slashing",
+            "thunder"
+          ],
+          "title": "Damage Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attack_bonus",
+        "damage_dice",
+        "damage_die",
+        "damage_modifier",
+        "damage_type"
+      ],
+      "title": "Attack",
+      "type": "object"
+    },
+    "Challenge": {
+      "additionalProperties": false,
+      "properties": {
+        "rating": {
+          "pattern": "^(0|1/8|1/4|1/2|[1-9]|[12][0-9]|30)$",
+          "title": "Rating",
+          "type": "string"
+        },
+        "xp": {
+          "minimum": 0,
+          "title": "Xp",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rating",
+        "xp"
+      ],
+      "title": "Challenge",
+      "type": "object"
+    },
+    "Range": {
+      "additionalProperties": false,
+      "properties": {
+        "normal": {
+          "minimum": 0,
+          "title": "Normal",
+          "type": "number"
+        },
+        "long": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Long"
+        }
+      },
+      "required": [
+        "normal"
+      ],
+      "title": "Range",
+      "type": "object"
+    },
+    "Senses": {
+      "additionalProperties": false,
+      "properties": {
+        "blindsight_m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Blindsight M"
+        },
+        "darkvision_m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Darkvision M"
+        },
+        "tremorsense_m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tremorsense M"
+        },
+        "truesight_m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Truesight M"
+        },
+        "passive_perception": {
+          "title": "Passive Perception",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "passive_perception"
+      ],
+      "title": "Senses",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "description": "Where in the source this came from. Never shown at the table.",
+      "properties": {
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pages"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Speed": {
+      "additionalProperties": false,
+      "properties": {
+        "walk": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Walk",
+          "type": "number"
+        },
+        "burrow": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Burrow"
+        },
+        "climb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Climb"
+        },
+        "fly": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fly"
+        },
+        "swim": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Swim"
+        },
+        "hover": {
+          "default": false,
+          "title": "Hover",
+          "type": "boolean"
+        }
+      },
+      "title": "Speed",
+      "type": "object"
+    },
+    "Trait": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "text": {
+          "items": {
+            "description": "One Markdown paragraph.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Text",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "text"
+      ],
+      "title": "Trait",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Source"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "size": {
+      "enum": [
+        "tiny",
+        "small",
+        "medium",
+        "large",
+        "huge",
+        "gargantuan"
+      ],
+      "title": "Size",
+      "type": "string"
+    },
+    "type": {
+      "description": "As printed: beast, humanoid (goblinoid).",
+      "minLength": 1,
+      "title": "Type",
+      "type": "string"
+    },
+    "alignment": {
+      "minLength": 1,
+      "title": "Alignment",
+      "type": "string"
+    },
+    "armour_class": {
+      "minimum": 0,
+      "title": "Armour Class",
+      "type": "integer"
+    },
+    "armour_note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "natural armour, chain mail",
+      "title": "Armour Note"
+    },
+    "hit_points": {
+      "description": "The stat block's fixed value, not rolled.",
+      "minimum": 1,
+      "title": "Hit Points",
+      "type": "integer"
+    },
+    "hit_dice": {
+      "anyOf": [
+        {
+          "description": "English dice notation: 2d6+1.",
+          "pattern": "^[1-9][0-9]*d[1-9][0-9]*([+-][0-9]+)?$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hit Dice"
+    },
+    "speed_m": {
+      "$ref": "#/$defs/Speed"
+    },
+    "ability_scores": {
+      "$ref": "#/$defs/AbilityScores"
+    },
+    "saving_throws": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Only the bonuses the stat block prints.",
+      "propertyNames": {
+        "enum": [
+          "strength",
+          "dexterity",
+          "constitution",
+          "intelligence",
+          "wisdom",
+          "charisma"
+        ]
+      },
+      "title": "Saving Throws",
+      "type": "object"
+    },
+    "skills": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Only the bonuses the stat block prints.",
+      "propertyNames": {
+        "enum": [
+          "acrobatics",
+          "animal-handling",
+          "arcana",
+          "athletics",
+          "deception",
+          "history",
+          "insight",
+          "intimidation",
+          "investigation",
+          "medicine",
+          "nature",
+          "perception",
+          "performance",
+          "persuasion",
+          "religion",
+          "sleight-of-hand",
+          "stealth",
+          "survival"
+        ]
+      },
+      "title": "Skills",
+      "type": "object"
+    },
+    "resistances": {
+      "default": [],
+      "items": {
+        "enum": [
+          "acid",
+          "bludgeoning",
+          "cold",
+          "fire",
+          "force",
+          "lightning",
+          "necrotic",
+          "piercing",
+          "poison",
+          "psychic",
+          "radiant",
+          "slashing",
+          "thunder"
+        ],
+        "type": "string"
+      },
+      "title": "Resistances",
+      "type": "array"
+    },
+    "vulnerabilities": {
+      "default": [],
+      "items": {
+        "enum": [
+          "acid",
+          "bludgeoning",
+          "cold",
+          "fire",
+          "force",
+          "lightning",
+          "necrotic",
+          "piercing",
+          "poison",
+          "psychic",
+          "radiant",
+          "slashing",
+          "thunder"
+        ],
+        "type": "string"
+      },
+      "title": "Vulnerabilities",
+      "type": "array"
+    },
+    "immunities": {
+      "default": [],
+      "items": {
+        "enum": [
+          "acid",
+          "bludgeoning",
+          "cold",
+          "fire",
+          "force",
+          "lightning",
+          "necrotic",
+          "piercing",
+          "poison",
+          "psychic",
+          "radiant",
+          "slashing",
+          "thunder"
+        ],
+        "type": "string"
+      },
+      "title": "Immunities",
+      "type": "array"
+    },
+    "condition_immunities": {
+      "default": [],
+      "items": {
+        "enum": [
+          "blinded",
+          "charmed",
+          "deafened",
+          "exhaustion",
+          "frightened",
+          "grappled",
+          "incapacitated",
+          "invisible",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained",
+          "stunned",
+          "unconscious"
+        ],
+        "type": "string"
+      },
+      "title": "Condition Immunities",
+      "type": "array"
+    },
+    "senses": {
+      "$ref": "#/$defs/Senses"
+    },
+    "languages": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Languages",
+      "type": "array"
+    },
+    "challenge": {
+      "$ref": "#/$defs/Challenge"
+    },
+    "traits": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Trait"
+      },
+      "title": "Traits",
+      "type": "array"
+    },
+    "attacks_per_turn": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Attacks Per Turn",
+      "type": "integer"
+    },
+    "actions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Action"
+      },
+      "title": "Actions",
+      "type": "array"
+    },
+    "reactions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Trait"
+      },
+      "title": "Reactions",
+      "type": "array"
+    },
+    "description": {
+      "default": [],
+      "items": {
+        "description": "One Markdown paragraph.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Description",
+      "type": "array"
+    },
+    "portrait": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Portrait"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "size",
+    "type",
+    "alignment",
+    "armour_class",
+    "hit_points",
+    "speed_m",
+    "ability_scores",
+    "senses",
+    "challenge"
+  ],
+  "title": "Monster",
+  "type": "object"
+}

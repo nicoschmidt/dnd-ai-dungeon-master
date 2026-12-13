@@ -1,0 +1,23 @@
+{
+  "id": "silence-the-mill",
+  "name": "Silence the Mill",
+  "giver": {
+    "area": "crow-creek/market-square"
+  },
+  "availability": {
+    "initial": true
+  },
+  "targets": [
+    "old-mill"
+  ],
+  "handout": "notice-old-mill",
+  "objective": [
+    "Find out what is wrong at the mill, and stop the lights at night."
+  ],
+  "reward": [
+    "Fifty gold pieces from the mayor."
+  ],
+  "gm_notes": [
+    "The mayor pays for the lights stopping, not for the truth."
+  ]
+}

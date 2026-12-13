@@ -254,10 +254,11 @@ original text written for this project and stored with the opponent's fixture.
 
 Both live in `src/dungeon_master/adventure/fixtures/iteration-001/`, laid out
 like an adventure package, with their provenance and the SRD's attribution
-statement in `fixtures/PROVENANCE.md`. The model in
-`src/dungeon_master/adventure/models.py` — `Monster`, `MonsterAttack`,
-`SavingThrows`, `EncounterSetup` — is written so that the monster entry of the
-v1 adventure schema (#4) can adopt its field names as they are.
+statement in `fixtures/PROVENANCE.md`. The Ogre is stored as the monster entry
+of the [v1 adventure package](../adventure-package.md): the stat block's
+ability scores and printed values, from which `Monster` derives the Dexterity
+modifier and every saving throw the book does not print. `EncounterSetup`
+holds the premise.
 
 The Ogre's three javelins are not counted: whether it has one left to throw is
 the model's judgement, like distance.

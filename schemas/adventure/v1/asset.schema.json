@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Adventure package 1.0, assets/<maps|portraits|art>/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "description": "The sidecar of an image: what it shows and who may see it.",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "file": {
+      "description": "The image beside this entry.",
+      "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9]+$",
+      "title": "File",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "map",
+        "portrait",
+        "illustration",
+        "handout",
+        "legend",
+        "cover"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "visibility": {
+      "description": "A players asset reaches the table once revealed; a gm asset never does.",
+      "enum": [
+        "players",
+        "gm"
+      ],
+      "title": "Visibility",
+      "type": "string"
+    },
+    "caption": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Caption"
+    },
+    "shows": {
+      "anyOf": [
+        {
+          "description": "An entity id, or a path to something nested in one: old-mill/a3/trapdoor.",
+          "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Shows"
+    },
+    "scale": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scale"
+    }
+  },
+  "required": [
+    "id",
+    "file",
+    "kind",
+    "visibility"
+  ],
+  "title": "AssetEntry",
+  "type": "object"
+}

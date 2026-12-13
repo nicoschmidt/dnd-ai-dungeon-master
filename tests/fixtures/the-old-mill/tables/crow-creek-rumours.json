@@ -1,0 +1,53 @@
+{
+  "id": "crow-creek-rumours",
+  "name": "Rumours in Crow Creek",
+  "dice": "1d6",
+  "rows": [
+    {
+      "range": [
+        1,
+        2
+      ],
+      "text": [
+        "The miller sold his soul for a sack of gold."
+      ],
+      "true": false
+    },
+    {
+      "range": [
+        3,
+        4
+      ],
+      "text": [
+        "There are lights in the mill at night."
+      ],
+      "true": true,
+      "ref": "old-mill"
+    },
+    {
+      "range": [
+        5,
+        5
+      ],
+      "text": [
+        "Tobin owes the mayor more than he could ever grind."
+      ],
+      "true": true,
+      "ref": "miller-tobin"
+    },
+    {
+      "range": [
+        6,
+        6
+      ],
+      "text": [
+        "Something big lives under the mill."
+      ],
+      "true": false,
+      "ref": "old-mill/a5"
+    }
+  ],
+  "gm_notes": [
+    "Roll once per evening at the Kettle; see the rule."
+  ]
+}

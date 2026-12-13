@@ -1,0 +1,17 @@
+{
+  "id": "mayor-hollin",
+  "name": "Mayor Hollin",
+  "role": "Mayor of Crow Creek",
+  "home": "crow-creek/town-hall",
+  "appearance": [
+    "Grey braid, ink-stained fingers, a coat one size too large."
+  ],
+  "roleplaying": [
+    "Talks fast, hates silence, and would rather own the mill than be owed by it."
+  ],
+  "knows": [
+    "Tobin owes her money. The lights started a week after she sent him a final letter."
+  ],
+  "stat_block": "villager",
+  "portrait": null
+}

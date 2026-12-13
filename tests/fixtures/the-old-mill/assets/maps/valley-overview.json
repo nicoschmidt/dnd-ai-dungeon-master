@@ -1,0 +1,9 @@
+{
+  "id": "valley-overview",
+  "file": "valley-overview.svg",
+  "kind": "map",
+  "visibility": "players",
+  "caption": "The valley of Crow Creek",
+  "shows": null,
+  "scale": null
+}

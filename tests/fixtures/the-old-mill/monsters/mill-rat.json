@@ -1,0 +1,67 @@
+{
+  "id": "mill-rat",
+  "name": "Mill Rat",
+  "size": "small",
+  "type": "beast",
+  "alignment": "unaligned",
+  "armour_class": 12,
+  "armour_note": null,
+  "hit_points": 7,
+  "hit_dice": "2d6",
+  "speed_m": {
+    "walk": 9
+  },
+  "ability_scores": {
+    "strength": 7,
+    "dexterity": 15,
+    "constitution": 11,
+    "intelligence": 2,
+    "wisdom": 10,
+    "charisma": 4
+  },
+  "saving_throws": {},
+  "skills": {},
+  "resistances": [],
+  "vulnerabilities": [],
+  "immunities": [],
+  "condition_immunities": [],
+  "senses": {
+    "darkvision_m": 18,
+    "passive_perception": 10
+  },
+  "languages": [],
+  "challenge": {
+    "rating": "1/8",
+    "xp": 25
+  },
+  "traits": [
+    {
+      "name": "Flour-Dusted",
+      "text": [
+        "Leaves white tracks wherever it runs."
+      ]
+    }
+  ],
+  "attacks_per_turn": 1,
+  "actions": [
+    {
+      "name": "Bite",
+      "text": [
+        "Melee Attack Roll: +4, reach 1.5 m. Hit: 4 (1d4 + 2) Piercing damage."
+      ],
+      "attack": {
+        "attack_bonus": 4,
+        "reach_m": 1.5,
+        "damage_dice": 1,
+        "damage_die": 4,
+        "damage_modifier": 2,
+        "damage_type": "piercing"
+      }
+    }
+  ],
+  "reactions": [],
+  "description": [
+    "A rat grown fat and bold on the miller's grain, the size of a small dog."
+  ],
+  "portrait": null
+}

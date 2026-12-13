@@ -1,0 +1,9 @@
+{
+  "id": "cover",
+  "file": "cover.svg",
+  "kind": "cover",
+  "visibility": "players",
+  "caption": "The Old Mill",
+  "shows": null,
+  "scale": null
+}

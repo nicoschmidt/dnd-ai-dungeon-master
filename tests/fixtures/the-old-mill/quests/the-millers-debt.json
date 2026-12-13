@@ -1,0 +1,21 @@
+{
+  "id": "the-millers-debt",
+  "name": "The Miller's Debt",
+  "giver": {
+    "npc": "miller-tobin"
+  },
+  "availability": {
+    "after": [
+      "silence-the-mill"
+    ]
+  },
+  "targets": [
+    "crow-creek/town-hall"
+  ],
+  "objective": [
+    "Settle Tobin's debt with the mayor, by money, by argument or with the ledger."
+  ],
+  "reward": [
+    "Free flour for a year, and Tobin's lantern if the party wants it."
+  ]
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>The Old Mill (placeholder map, original work). Area boxes match the regions in locations/old-mill.json.</title>
+  <rect width="400" height="300" fill="#f4f1ea"/>
+  <g fill="none" stroke="#333" stroke-width="2" font-family="sans-serif" font-size="14">
+    <rect x="20" y="15" width="160" height="120"/>
+    <text x="28" y="35" stroke="none" fill="#333">A1 Yard</text>
+    <rect x="200" y="15" width="180" height="120"/>
+    <text x="208" y="35" stroke="none" fill="#333">A2 Mill room</text>
+    <rect x="40" y="165" width="72" height="60"/>
+    <text x="46" y="185" stroke="none" fill="#333">A3</text>
+    <rect x="220" y="165" width="160" height="60" stroke-dasharray="6 4"/>
+    <text x="228" y="185" stroke="none" fill="#333">A4 Loft (upper floor)</text>
+    <rect x="120" y="234" width="160" height="54" stroke-dasharray="2 3"/>
+    <text x="128" y="254" stroke="none" fill="#333">A5 Cellar</text>
+    <rect x="70" y="205" width="12" height="12" fill="#b33" stroke="none"/>
+  </g>
+</svg>

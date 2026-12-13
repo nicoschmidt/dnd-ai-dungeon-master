@@ -5,3 +5,6 @@
 #   client/public/icon.png  # generated app icon, original work
 #
 # Keep it short. Every entry is a file a reviewer has to trust.
+tests/fixtures/the-old-mill/assets/maps/valley-overview.svg  # hand-written SVG placeholder map of the example package, original work
+tests/fixtures/the-old-mill/assets/maps/old-mill-map.svg  # hand-written SVG placeholder map of the example package, original work
+tests/fixtures/the-old-mill/assets/art/cover.svg  # hand-written SVG placeholder cover of the example package, original work
