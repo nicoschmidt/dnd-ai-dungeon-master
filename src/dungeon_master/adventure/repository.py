@@ -1,15 +1,32 @@
 """The port through which the engine reaches adventure content (ADR-0003).
 
 The engine asks for content by identity and never knows where it is stored.
-Iteration 001 needs only an opponent. The v1 package format (#4) is in
-`models.py` and `package.py`; the manifest, locations, quests, NPCs and assets
-join the port with its filesystem implementation.
+Two implementations: `InMemoryAdventureRepository` here, for tests and for
+iteration 001's built-in fight, and `FileSystemAdventureRepository` in
+`filesystem.py`, which reads a package directory. Both hold what they serve in
+`_Catalogue`, so an id is looked up, and an unknown one refused, the same way.
+
+Nested things — an area, a secret, a read-aloud block — are reached through
+the entity that contains them. Looking them up by path comes with revealing.
 """
 
+import io
 from collections.abc import Iterable
-from typing import Protocol
+from typing import BinaryIO, Protocol
 
-from .models import EncounterSetup, Monster
+from .models import (
+    AssetEntry,
+    EncounterSetup,
+    Handout,
+    Item,
+    Location,
+    Manifest,
+    Monster,
+    Npc,
+    Quest,
+    RandomTable,
+    Rule,
+)
 
 
 class UnknownContent(LookupError):
@@ -17,18 +34,130 @@ class UnknownContent(LookupError):
 
 
 class AdventureRepository(Protocol):
+    def manifest(self) -> Manifest: ...
+
+    def location(self, location_id: str) -> Location: ...
+
+    def quest(self, quest_id: str) -> Quest: ...
+
+    def npc(self, npc_id: str) -> Npc: ...
+
     def monster(self, monster_id: str) -> Monster: ...
 
-    def encounter_setup(self, encounter_id: str) -> EncounterSetup: ...
+    def item(self, item_id: str) -> Item: ...
+
+    def table(self, table_id: str) -> RandomTable: ...
+
+    def rule(self, rule_id: str) -> Rule: ...
+
+    def handout(self, handout_id: str) -> Handout: ...
+
+    def asset(self, asset_id: str) -> AssetEntry:
+        """The asset entry: what the image shows and who may see it."""
+        ...
+
+    def open_asset(self, asset_id: str) -> BinaryIO:
+        """The image itself. Checks nothing: whether the table may see it is the caller's job."""
+        ...
+
+    def encounter_setup(self, encounter_id: str) -> EncounterSetup:
+        """Iteration 001's fight. A package's encounters live in its locations."""
+        ...
 
 
-class InMemoryAdventureRepository:
+class _Catalogue:
+    """Content held by id, and the lookups every implementation shares."""
+
+    def __init__(
+        self,
+        *,
+        manifest: Manifest | None,
+        locations: Iterable[Location],
+        quests: Iterable[Quest],
+        npcs: Iterable[Npc],
+        monsters: Iterable[Monster],
+        items: Iterable[Item],
+        tables: Iterable[RandomTable],
+        rules: Iterable[Rule],
+        handouts: Iterable[Handout],
+        assets: Iterable[AssetEntry],
+    ) -> None:
+        self._manifest = manifest
+        self._locations = {e.id: e for e in locations}
+        self._quests = {e.id: e for e in quests}
+        self._npcs = {e.id: e for e in npcs}
+        self._monsters = {e.id: e for e in monsters}
+        self._items = {e.id: e for e in items}
+        self._tables = {e.id: e for e in tables}
+        self._rules = {e.id: e for e in rules}
+        self._handouts = {e.id: e for e in handouts}
+        self._assets = {e.id: e for e in assets}
+
+    def manifest(self) -> Manifest:
+        if self._manifest is None:
+            raise UnknownContent("This adventure has no manifest: it is built in, not a package.")
+        return self._manifest
+
+    def location(self, location_id: str) -> Location:
+        return _lookup(self._locations, "location", location_id)
+
+    def quest(self, quest_id: str) -> Quest:
+        return _lookup(self._quests, "quest", quest_id)
+
+    def npc(self, npc_id: str) -> Npc:
+        return _lookup(self._npcs, "NPC", npc_id)
+
+    def monster(self, monster_id: str) -> Monster:
+        return _lookup(self._monsters, "monster", monster_id)
+
+    def item(self, item_id: str) -> Item:
+        return _lookup(self._items, "item", item_id)
+
+    def table(self, table_id: str) -> RandomTable:
+        return _lookup(self._tables, "table", table_id)
+
+    def rule(self, rule_id: str) -> Rule:
+        return _lookup(self._rules, "rule", rule_id)
+
+    def handout(self, handout_id: str) -> Handout:
+        return _lookup(self._handouts, "handout", handout_id)
+
+    def asset(self, asset_id: str) -> AssetEntry:
+        return _lookup(self._assets, "asset", asset_id)
+
+
+class InMemoryAdventureRepository(_Catalogue):
     """Content held in memory: for tests, and for iteration 001's built-in fight."""
 
     def __init__(
-        self, monsters: Iterable[Monster], encounters: Iterable[EncounterSetup] = ()
+        self,
+        monsters: Iterable[Monster] = (),
+        encounters: Iterable[EncounterSetup] = (),
+        *,
+        manifest: Manifest | None = None,
+        locations: Iterable[Location] = (),
+        quests: Iterable[Quest] = (),
+        npcs: Iterable[Npc] = (),
+        items: Iterable[Item] = (),
+        tables: Iterable[RandomTable] = (),
+        rules: Iterable[Rule] = (),
+        handouts: Iterable[Handout] = (),
+        assets: Iterable[tuple[AssetEntry, bytes]] = (),
     ) -> None:
-        self._monsters = {m.id: m for m in monsters}
+        held_assets = list(assets)
+        super().__init__(
+            manifest=manifest,
+            locations=locations,
+            quests=quests,
+            npcs=npcs,
+            monsters=monsters,
+            items=items,
+            tables=tables,
+            rules=rules,
+            handouts=handouts,
+            assets=[entry for entry, _ in held_assets],
+        )
+        self._images = {entry.id: image for entry, image in held_assets}
         self._encounters = {e.id: e for e in encounters}
         for encounter in self._encounters.values():
             if encounter.opponent_id not in self._monsters:
@@ -37,8 +166,9 @@ class InMemoryAdventureRepository:
                     f"which this adventure does not have."
                 )
 
-    def monster(self, monster_id: str) -> Monster:
-        return _lookup(self._monsters, "monster", monster_id)
+    def open_asset(self, asset_id: str) -> BinaryIO:
+        self.asset(asset_id)
+        return io.BytesIO(self._images[asset_id])
 
     def encounter_setup(self, encounter_id: str) -> EncounterSetup:
         return _lookup(self._encounters, "encounter", encounter_id)

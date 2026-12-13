@@ -584,3 +584,27 @@ def validate_package(root: Path) -> list[Finding]:
     """Both layers: every finding the package has. Empty when it is valid."""
     loaded = load_package(root)
     return loaded.findings + check_package(loaded.package)
+
+
+class PackageRefused(Exception):
+    """A package the engine will not open. The message names the directory and every finding."""
+
+    def __init__(self, root: Path, findings: list[Finding], reason: str | None = None) -> None:
+        self.root = root
+        self.findings = findings
+        if reason is None:
+            reason = f"{len(findings)} finding(s). Run validate-adventure on it for the same list"
+        lines = [f"The adventure package in {root} was refused: {reason}."]
+        lines += [f"  {f}" for f in findings]
+        super().__init__("\n".join(lines))
+
+
+def open_package(root: Path) -> AdventurePackage:
+    """The package, checked with both layers, or `PackageRefused` naming every finding."""
+    if not root.is_dir():
+        raise PackageRefused(root, [], "it is not a directory")
+    loaded = load_package(root)
+    findings = loaded.findings + check_package(loaded.package)
+    if findings:
+        raise PackageRefused(root, findings)
+    return loaded.package
