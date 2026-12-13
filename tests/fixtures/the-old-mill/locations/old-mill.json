@@ -45,7 +45,11 @@
         "opponents": [
           {
             "monster": "mill-rat",
-            "count": 2
+            "count": {
+              "per_character": 1,
+              "plus": 1,
+              "max": 5
+            }
           }
         ],
         "gm_notes": [

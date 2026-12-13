@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Adventure package 1.0, adventure.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "$comment": "Adventure package 1.1, adventure.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
   "description": "adventure.json: what the adventure is, and where it starts.",
   "$defs": {
     "Levels": {

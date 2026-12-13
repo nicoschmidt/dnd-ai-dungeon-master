@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Adventure package 1.0, handouts/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "$comment": "Adventure package 1.1, handouts/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
   "description": "Text the players may read once it is revealed. Its text reaches the table.",
   "$defs": {
     "Source": {

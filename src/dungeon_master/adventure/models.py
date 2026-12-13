@@ -29,7 +29,7 @@ from ..rules.attacks import AttackProfile
 from ..rules.damage import DamageType, Defences
 from ..rules.saving_throws import Ability
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 
 ID_PATTERN = r"^[a-z0-9][a-z0-9-]*$"
 REFERENCE_PATTERN = r"^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$"
@@ -164,14 +164,55 @@ class Feature(_Content):
     checks: tuple[Check, ...] = ()
 
 
+class PerCharacter(_Content):
+    """A number of opponents that grows with the party, as a book states it.
+
+    per_character opponents for each character, plus plus, at most max: "one per
+    character plus one, at most five" is 1, 1 and 5. Since schema 1.1.
+    """
+
+    per_character: int = Field(default=1, ge=1, description="Opponents for each character.")
+    plus: int = Field(default=0, ge=0, description="Opponents added to that.")
+    max: int | None = Field(default=None, ge=1, description="The most there are, however large the party.")
+
+
+def _require_party_size(party_size: int) -> None:
+    if party_size < 1:
+        raise ValueError(f"a party has at least one character, not {party_size}")
+
+
 class Opponent(_Content):
     monster: Id
-    count: Annotated[int, Field(ge=1)] | DiceExpression = 1
+    count: Annotated[int, Field(ge=1)] | DiceExpression | PerCharacter = Field(
+        default=1,
+        description=(
+            "A number, a dice expression rolled when the encounter starts, "
+            "or a number per character (since 1.1)."
+        ),
+    )
+
+    def count_for(self, party_size: int) -> int | str:
+        """How many of this opponent there are for a party of that size.
+
+        A fixed count is itself, and a per-character count is worked out. A dice
+        count stays a dice expression: it is rolled where the encounter starts.
+        """
+        _require_party_size(party_size)
+        count = self.count
+        if not isinstance(count, PerCharacter):
+            return count
+        number = count.per_character * party_size + count.plus
+        return number if count.max is None else min(number, count.max)
 
 
 class PartySize(_Content):
     min: int | None = Field(default=None, ge=1)
     max: int | None = Field(default=None, ge=1)
+
+    def matches(self, party_size: int) -> bool:
+        return (self.min is None or party_size >= self.min) and (
+            self.max is None or party_size <= self.max
+        )
 
 
 class Scaling(_Content):
@@ -191,6 +232,19 @@ class Encounter(_Content):
         default=(), description="The first entry whose party_size matches replaces opponents."
     )
     gm_notes: Prose = ()
+
+    def opponents_for(self, party_size: int) -> tuple[Opponent, ...]:
+        """The opponents for a party of that size: the first matching scaling entry's, or the default.
+
+        Their counts are still to be worked out for the same party, with
+        ``Opponent.count_for``: scaling picks the list, a per-character count in
+        it then counts the characters.
+        """
+        _require_party_size(party_size)
+        for scaling in self.scaling:
+            if scaling.party_size.matches(party_size):
+                return scaling.opponents
+        return self.opponents
 
 
 class Treasure(_Content):
