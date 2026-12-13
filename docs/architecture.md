@@ -13,8 +13,9 @@
 A web application with a Python backend, in which the dungeon master is an
 agent with explicit tools ([ADR-0002](adr/0002-application-form-factor.md)).
 The players sit at one table and share one client view. Adventure content is
-private, lives in its own repository, and is loaded at runtime through a
-port rather than a path ([ADR-0003](adr/0003-adventure-content-separation.md)).
+private, lives in its own repository — `dnd-ai-dungeon-master-content`, a
+member of the project checked out beside this one — and is loaded at runtime
+through a port rather than a path ([ADR-0003](adr/0003-adventure-content-separation.md)).
 At the table the whole thing is one process: `uvicorn` serves the API and the
 built client together ([ADR-0005](adr/0005-concrete-web-stack.md)). Everything
 outside the fiction is kept in a session journal and shown in a separate game
@@ -40,7 +41,7 @@ flowchart TD
 
     model["Claude model API"]
 
-    subgraph private["Private repository"]
+    subgraph private["Private repository: dnd-ai-dungeon-master-content"]
         content[("Adventure package<br/>manifest · locations · quests · npcs · monsters · assets")]
     end
 
