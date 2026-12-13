@@ -21,12 +21,20 @@ dependencies = [
 [project.scripts]
 # Checks an adventure package; the private content repository runs it in CI.
 validate-adventure = "dungeon_master.adventure.validate:main"
+# The deterministic tools of the ingest procedure, docs/ingest/README.md.
+ingest-crop = "dungeon_master.ingest.crop:main"
+ingest-recognise = "dungeon_master.ingest.recognise:main"
+ingest-compare = "dungeon_master.ingest.compare:main"
 
 [project.optional-dependencies]
+# Cuts page images for ingest-crop. Only the maintainer's ingest needs it.
+ingest = ["pillow"]
 dev = [
     "httpx2",
     # Reads the committed adventure schemas as the content repository would.
     "jsonschema",
+    # ingest-crop's tests make their page images.
+    "pillow",
     "pytest",
     "pyyaml",
 ]
@@ -37,6 +45,8 @@ where = ["src"]
 [tool.setuptools.package-data]
 # Iteration 001's built-in fight: SRD and original content, see its PROVENANCE.md.
 "dungeon_master.adventure" = ["fixtures/*.md", "fixtures/*/*/*.json"]
+# The text recognition ingest-recognise runs, macOS only.
+"dungeon_master.ingest" = ["recognise.swift"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

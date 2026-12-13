@@ -191,9 +191,10 @@ check after each:
    checks each unit as it is added. The maintainer reviews the diff.
 
 The scans stay outside every repository. What lives here is the procedure, the
-transcription convention, the prompts and small deterministic tools — page
-images and crops, the recognition cross-check, the diff of two readings — with
-original examples only. The model steps run on the maintainer's subscription
+transcription convention, the prompts and small deterministic tools in
+`dungeon_master.ingest` — page crops, the recognition cross-check, the diff of
+two readings — with original examples only. The tools never call a model, and
+`tests/test_layer_boundary.py` holds them to it. The model steps run on the maintainer's subscription
 for the maintainer's own use; an unattended run would ask the credential
 question of [ADR-0007](adr/0007-model-credentials.md) again.
 
