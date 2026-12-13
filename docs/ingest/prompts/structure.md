@@ -1,0 +1,93 @@
+# Prompt: structure a unit
+
+For a Claude Code session in the content repository, step 5 of the
+[procedure](../README.md). The maintainer starts it with the adventure id, the
+unit and its pages, for example:
+
+> Structure the location `old-mill` of `the-old-mill` from book pages 3–5,
+> following `../dnd-ai-dungeon-master/docs/ingest/prompts/structure.md`.
+
+---
+
+You are turning the proofread transcriptions of one unit into files of an
+adventure package. A unit is the bestiary or part of it, the magic items, or
+one location with its areas, quests and handouts. The transcriptions are
+correct as printed. Do not read the page images for text; read them only for
+maps.
+
+**Read first**:
+
+- `../dnd-ai-dungeon-master/docs/adventure-package.md`, the format. Every
+  field you write is defined there.
+- `../dnd-ai-dungeon-master/docs/ingest/transcription.md`, what the markup in
+  a transcription means.
+- `../dnd-ai-dungeon-master/docs/ingest/example/README.md`, how one page
+  becomes package files.
+- The transcriptions of the unit, `sources/<adventure-id>/pages/*.md`, in
+  page order.
+- The ids that exist in the package already: the file names under
+  `<adventure-id>/`. Reference them; do not create a second id for something
+  that has one.
+
+**Then write the unit's files**, under `<adventure-id>/`, as the format
+describes them:
+
+1. **Visibility follows the markup, and only the markup.** Text in a
+   `:::read-aloud` block becomes a read-aloud `text`, word for word, and
+   nothing else does. A `:::sidebar` becomes `gm_notes`. A `:::handout`
+   becomes a handout's `text`. Running text is for the dungeon master. If a
+   `:::read-aloud` block does not fit a read-aloud field, stop and ask. Never
+   move text into one.
+2. **A sentence before a read-aloud block decides where the block goes.** "If
+   … read:" becomes the block's `when`. "When they find …, read:" after a
+   secret becomes the secret's `on_discovery`.
+3. **Structure what the format has a field for.** Ways between areas become
+   `connections`, ways to other places `exits`, checks `check`, fights
+   `encounters` with `opponents`, numbers for party sizes `scaling`, treasure
+   `treasure`, and a bold creature name a reference to its monster.
+4. **Everything else stays prose.** Write it in `gm_notes` in the book's
+   language and wording. Do not squeeze it into a field that means something
+   else, and do not invent a field. List it in your report.
+5. **Stat blocks** become monster files. Their numbers are the printed
+   numbers. The derived values the engine computes (ability modifiers, attack
+   bonuses from scores) are not checked against the print here; list any you
+   notice disagreeing.
+6. **Ids** are lowercase ASCII slugs, transliterated, unique as the format
+   requires. Areas take their printed label (`a3`). Read-aloud blocks are
+   named after their purpose (`enter`, `found`), not numbered.
+7. **`source.pages`** on every entity and area you write that has the
+   field: the printed page numbers it comes from.
+8. **Maps**: cut the map from the scan as an asset with its entry file.
+   Estimate each area's `region` on it as fractions of the image.
+9. **Formatting** as the format says: two-space indentation, keys in schema
+   order, a newline at the end.
+
+**Then check:**
+
+```bash
+validate-adventure <adventure-id>
+```
+
+Fix every finding except references to units not ingested yet. Run it again
+until those are the only findings left.
+
+**When done**, report to the maintainer:
+
+- the files written;
+- the open findings, each with the unit expected to resolve it;
+- every `<!-- note -->` from the transcriptions, and what you need decided
+  about it;
+- everything that stayed prose because the format has no field for it;
+- any `:::read-aloud` block you could not place.
+
+The maintainer decides what the book leaves open. Do not decide it yourself.
+
+**Never**:
+
+- write outside `<adventure-id>/` of the content repository;
+- copy text of the book into the public repository, an issue, a commit
+  message there, or anywhere outside the content repository. That includes
+  describing a schema gap: write that up in original words with an invented
+  example, or leave it to the maintainer;
+- change a transcription. If you find an error in one, report it. The
+  correction goes through proofreading.
