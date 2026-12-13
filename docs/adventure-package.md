@@ -1,0 +1,425 @@
+# The adventure package, v1
+
+The format an adventure has on disk: what the ingest pipeline writes, what the
+loader reads, and what `validate-adventure` checks. It fills in what
+[ADR-0003](adr/0003-adventure-content-separation.md) left to iteration work
+(#4). Where the ADR's example layout says `scenes/`, this format has
+`locations/` and `quests/` (see [why](#why-locations-and-quests)).
+
+Every example on this page is original content written for this project. No
+example, fixture or test may quote a published adventure (ADR-0003).
+
+## Principles
+
+1. **Text first, structure where code computes.** The line
+   [ADR-0004](adr/0004-character-state-ownership.md) draws for characters,
+   drawn again for content. A field is structured only where the engine reads
+   it: revealing, the rules core, encounter setup, random tables, quest
+   availability, moving between locations and areas. Everything the dungeon
+   master only *reads* is prose. That keeps the schema small and the ingest
+   pipeline tractable.
+2. **Visibility is carried by the field.** `read_aloud`, `on_discovery` and
+   handout `text` may reach the table. Every other prose field is for the
+   dungeon master only. Assets carry `visibility`. There is no per-paragraph
+   flag to forget.
+3. **Everything revealable has an id**, so what the party knows is a set of
+   ids in session state rather than a judgement the agent repeats every turn.
+4. **One file per entity, and the file name is its id.** The directories are
+   the index; the manifest does not list entities a second time.
+5. **The book's facts, not derived values.** A stat block stores ability
+   scores, not modifiers, and saving throws only where the book prints them.
+   The loader derives the rest.
+6. **Prose is a list of paragraphs.** Each paragraph is one Markdown string, so
+   a corrected sentence is a one-paragraph diff.
+
+## Layout
+
+```
+<adventure-id>/
+├── adventure.json              the manifest
+├── locations/<id>.json         settlements, sites, dungeons, with their areas
+├── quests/<id>.json
+├── npcs/<id>.json              a persona; combat values via a stat block
+├── monsters/<id>.json          stat blocks, NPCs who can fight included
+├── items/<id>.json
+├── tables/<id>.json            random tables
+├── rules/<id>.json             rules particular to this adventure
+├── handouts/<id>.json          text the players may be given to read
+└── assets/
+    ├── maps/<id>.<ext>        + <id>.json
+    ├── portraits/<id>.<ext>   + <id>.json
+    └── art/<id>.<ext>         + <id>.json   cover, illustrations, map legend
+```
+
+Every image has a sidecar JSON of the same id beside it: the asset entry.
+
+### Ids and references
+
+- An entity id matches `^[a-z0-9][a-z0-9-]*$` and equals its file name without
+  `.json`. Names in other languages are transliterated (`ä` → `ae`, `ß` → `ss`).
+- Nested ids — areas, secrets, read-aloud blocks, encounters — follow the same
+  pattern and are unique within their entity.
+- A reference names an entity by its id, or something nested in it by a path:
+  `old-mill/a3` is area `a3` of location `old-mill`, `old-mill/a3/trapdoor`
+  the secret `trapdoor` in it. Inside a location, a reference to one of its own
+  areas may drop the location (`a5`).
+
+### Formatting
+
+UTF-8, two-space indentation, keys in the order the schema declares them,
+newline at the end. The pipeline writes exactly that, so a re-run changes only
+what changed.
+
+## Shared building blocks
+
+```jsonc
+// Prose: Markdown paragraphs
+["First paragraph.", "Second paragraph, with **emphasis**."]
+
+// A boxed text the dungeon master reads aloud. Reaches the table.
+{ "id": "arrival",
+  "when": ["Only if they come by the river path."],   // optional, for the DM
+  "text": ["Fog lies on the water ..."] }
+
+// An ability check or a saving throw
+{ "ability": "wisdom", "skill": "perception", "dc": 13 }
+{ "ability": "constitution", "save": true, "dc": 12 }
+
+// A dice expression, in English notation whatever the book's language
+"2d6+1"
+
+// Provenance: where in the source this came from. Never shown at the table.
+{ "pages": [16, 17] }
+
+// A point or a box on an image, in fractions of its width and height (0–1)
+{ "map": "valley-overview", "x": 0.42, "y": 0.61 }
+{ "map": "old-mill-map", "x": 0.10, "y": 0.55, "w": 0.18, "h": 0.20 }
+```
+
+`ability` is one of `strength`, `dexterity`, `constitution`, `intelligence`,
+`wisdom`, `charisma`; `skill` is a 5e skill in English, in kebab case
+(`sleight-of-hand`).
+
+## Entities
+
+### Manifest — `adventure.json`
+
+```json
+{
+  "schema_version": "1.0",
+  "id": "the-old-mill",
+  "title": "The Old Mill",
+  "language": "en",
+  "levels": { "min": 1, "max": 2 },
+  "start": "crow-creek",
+  "cover": "cover",
+  "map_legend": "map-legend",
+  "overview_maps": ["valley-overview"],
+  "background": ["The world, and what happened before the adventure."],
+  "synopsis": ["How the adventure is meant to unfold."],
+  "introduction": [ { "id": "intro", "text": ["Read to the table at the start."] } ],
+  "ending": ["How it ends, and what may come after."]
+}
+```
+
+`schema_version` is `MAJOR.MINOR`. The loader refuses another major and accepts
+any minor up to its own; a minor version only adds optional fields.
+
+### Location — `locations/<id>.json`
+
+A town and a quest site have one shape: a town's buildings and a ruin's rooms
+are both areas.
+
+```json
+{
+  "id": "old-mill",
+  "name": "The Old Mill",
+  "kind": "site",
+  "levels": { "min": 1, "max": 2, "notes": ["Third-level characters find the cellar easy."] },
+  "source": { "pages": [3, 4] },
+  "map_position": { "map": "valley-overview", "x": 0.42, "y": 0.61 },
+  "overview": ["Who lives here now, and why."],
+  "features": [
+    {
+      "name": "Rotten floorboards",
+      "gm_notes": ["The upper floor gives way under anyone in heavy armour."],
+      "checks": [ { "ability": "dexterity", "save": true, "dc": 12 } ]
+    }
+  ],
+  "travel": {
+    "gm_notes": ["Half a day along the creek."],
+    "encounters": []
+  },
+  "arrival": {
+    "read_aloud": [ { "id": "arrival", "text": ["The mill wheel stands still ..."] } ],
+    "gm_notes": ["The miller's dog notices the party first."]
+  },
+  "exits": [
+    { "to": "crow-creek", "direction": "south", "gm_notes": ["The creek path."] }
+  ],
+  "maps": ["old-mill-map"],
+  "areas": [
+    {
+      "id": "a3",
+      "label": "A3",
+      "name": "Grain store",
+      "region": { "map": "old-mill-map", "x": 0.10, "y": 0.55, "w": 0.18, "h": 0.20 },
+      "connections": [
+        { "to": "a2", "via": "door" },
+        { "to": "a5", "via": "trapdoor", "secret": "trapdoor" }
+      ],
+      "read_aloud": [ { "id": "enter", "text": ["Sacks of grain, gnawed open ..."] } ],
+      "gm_notes": ["Rats everywhere. The trapdoor lies under the sacks."],
+      "features": [],
+      "secrets": [
+        {
+          "id": "trapdoor",
+          "gm_notes": ["A trapdoor down to the cellar."],
+          "check": { "ability": "wisdom", "skill": "perception", "dc": 13 },
+          "on_discovery": [ { "id": "found", "text": ["Under the last sack: an iron ring."] } ]
+        }
+      ],
+      "npcs": [],
+      "encounters": [
+        {
+          "id": "rats",
+          "trigger": ["When anyone moves the sacks."],
+          "opponents": [ { "monster": "mill-rat", "count": "1d4+1" } ],
+          "scaling": [
+            { "party_size": { "max": 3 }, "opponents": [ { "monster": "mill-rat", "count": 2 } ] }
+          ],
+          "gm_notes": ["They flee once half of them are down."]
+        }
+      ],
+      "treasure": [ { "text": ["A pouch with 12 sp."], "items": [] } ]
+    }
+  ],
+  "leaving": ["What happens when the party leaves."]
+}
+```
+
+- `kind` is `settlement`, `site`, `wilderness` or `dungeon`. It informs; no code
+  branches on it.
+- `exits` lead to other locations, `connections` to other areas of the same
+  location. A connection with `secret` is unknown to the party until that
+  secret is discovered.
+- An encounter is a named unit the agent starts through a tool. Its `trigger`
+  is prose: when it happens is the dungeon master's judgement, and v1 has no
+  condition language. `count` is an integer or a dice expression. `scaling`,
+  when present, replaces `opponents` for the first entry whose `party_size`
+  (`min` and/or `max`) matches.
+- Encounters live where they happen: in an area or in `travel`.
+
+### Quest — `quests/<id>.json`
+
+A quest is a goal with a giver and a reward, a location is a place. One
+location can host several quests, and one quest can lead to several locations.
+
+```json
+{
+  "id": "silence-the-mill",
+  "name": "Silence the Mill",
+  "giver": { "npc": "mayor-hollin" },
+  "availability": { "initial": true },
+  "targets": ["old-mill"],
+  "handout": "notice-old-mill",
+  "objective": ["What counts as done."],
+  "reward": ["Fifty gold pieces from the mayor."],
+  "gm_notes": []
+}
+```
+
+- `giver` is `{ "npc": <id> }`, or `{ "area": "<location>/<area>" }` for a
+  notice board.
+- `availability` is `{ "initial": true }`, or `{ "after": [<quest ids>] }`:
+  available once all of them are completed.
+
+### Handout — `handouts/<id>.json`
+
+Text the players may read once it is revealed, such as a notice on a board.
+
+```json
+{ "id": "notice-old-mill", "name": "Notice on the board",
+  "text": ["WANTED: someone brave enough to ..."], "asset": null }
+```
+
+### NPC — `npcs/<id>.json`
+
+```json
+{
+  "id": "mayor-hollin",
+  "name": "Mayor Hollin",
+  "role": "Mayor of Crow Creek",
+  "home": "crow-creek/town-hall",
+  "appearance": ["For the dungeon master to narrate from."],
+  "roleplaying": ["Talks fast, hates silence, owes the miller money."],
+  "knows": ["What the mayor can tell the party."],
+  "stat_block": "commoner",
+  "portrait": null
+}
+```
+
+### Monster — `monsters/<id>.json`
+
+A stat block as the book prints it.
+
+```json
+{
+  "id": "mill-rat",
+  "name": "Mill Rat",
+  "size": "small",
+  "type": "beast",
+  "alignment": "unaligned",
+  "armour_class": 12,
+  "armour_note": null,
+  "hit_points": 7,
+  "hit_dice": "2d6",
+  "speed_m": { "walk": 9 },
+  "ability_scores": {
+    "strength": 7, "dexterity": 15, "constitution": 11,
+    "intelligence": 2, "wisdom": 10, "charisma": 4
+  },
+  "saving_throws": {},
+  "skills": {},
+  "resistances": [],
+  "vulnerabilities": [],
+  "immunities": [],
+  "condition_immunities": [],
+  "senses": { "darkvision_m": 18, "passive_perception": 10 },
+  "languages": [],
+  "challenge": { "rating": "1/8", "xp": 25 },
+  "traits": [ { "name": "Flour-Dusted", "text": ["Leaves white tracks wherever it runs."] } ],
+  "attacks_per_turn": 1,
+  "actions": [
+    {
+      "name": "Bite",
+      "text": ["Melee weapon attack: +4 to hit, reach 1.5 m, one target."],
+      "attack": {
+        "attack_bonus": 4, "reach_m": 1.5,
+        "damage_dice": 1, "damage_die": 4, "damage_modifier": 2,
+        "damage_type": "piercing"
+      }
+    }
+  ],
+  "reactions": [],
+  "description": ["What the creature is, for narration."],
+  "portrait": "mill-rat"
+}
+```
+
+- `saving_throws` and `skills` hold only the bonuses the stat block prints. The
+  loader derives each ability modifier from its score and every other saving
+  throw from the modifier.
+- Every action has `text`. It has `attack` only where the rules core can
+  resolve it; a breath weapon or an action that asks for a saving throw stays
+  text in v1.
+- Units sit in the field name (`speed_m`, `reach_m`, `range_m`).
+
+### Item — `items/<id>.json`
+
+```json
+{ "id": "lantern-of-truth", "name": "Lantern of Truth",
+  "kind": "wondrous", "rarity": "uncommon", "attunement": false,
+  "description": ["What it does."] }
+```
+
+### Table — `tables/<id>.json`
+
+The code rolls it, as it rolls everything else that is the dungeon master's
+roll: seeded in tests, recorded in the session journal. The die is part of the
+table because a row may cover a range of results.
+
+```json
+{
+  "id": "crow-creek-rumours",
+  "name": "Rumours in Crow Creek",
+  "dice": "1d6",
+  "rows": [
+    { "range": [1, 2], "text": ["The miller sold his soul."], "true": false },
+    { "range": [3, 6], "text": ["There are lights in the mill at night."], "ref": "old-mill" }
+  ],
+  "gm_notes": []
+}
+```
+
+`true` is optional and marks a rumour as true or false. `ref` is an optional
+reference.
+
+### Rule — `rules/<id>.json`
+
+```json
+{
+  "id": "roaming-owlbear",
+  "name": "The roaming owlbear",
+  "gm_notes": ["Whenever the party arrives at a location, roll on the table ..."],
+  "tables": ["owlbear-whereabouts"],
+  "monsters": ["owlbear"]
+}
+```
+
+A rule is prose in v1. When one needs an engine hook, such as a roll on every
+arrival, the hook is a later minor version.
+
+### Asset entry — `assets/<kind>/<id>.json`
+
+```json
+{
+  "id": "old-mill-map",
+  "file": "old-mill-map.png",
+  "kind": "map",
+  "visibility": "gm",
+  "caption": "The Old Mill, ground floor and cellar",
+  "shows": "old-mill",
+  "scale": "1 square = 1.5 m"
+}
+```
+
+- `kind` is `map`, `portrait`, `illustration`, `handout`, `legend` or `cover`.
+- `visibility` is `players` or `gm`. A `players` asset reaches the table only
+  once revealed, through the asset endpoint (ADR-0003); a `gm` asset never does.
+- The map legend is one image. Its symbols are not cut out one by one.
+
+## Maps and the party's map
+
+A location map in a published adventure is drawn for the dungeon master: it
+shows area labels, secret doors and traps. Showing it to the table, even in
+part, gives those away. So the package does not mask the map. It carries the
+data a game master uses to sketch a map for the players:
+
+- on the overview map, the position of each location (`map_position`);
+- on a location map, the box each area occupies (`region`) and how areas
+  connect (`connections`), with the secret a hidden connection depends on.
+
+From these, a client can draw a sketch of what the party has seen: the areas
+it has entered, placed and sized as on the real map, the connections it knows,
+and where it stands. Nothing of the dungeon master's image reaches the table.
+All three fields are optional in v1. Drawing the sketch is not part of v1.
+
+## Validation
+
+Two layers, both run by `validate-adventure <package-dir>`, which the private
+content repository calls in its own CI:
+
+1. **JSON Schema**, one per entity kind, under `schemas/adventure/v1/`: shape,
+   types, enums, patterns.
+2. **Package checks** in code, which JSON Schema cannot express: every file
+   name equals its id; every reference resolves; every asset entry's file
+   exists; a table's rows cover every result of its die exactly once; quest
+   `after` lists have no cycle; `schema_version` has a major the loader reads.
+
+The Pydantic models in `dungeon_master.adventure` are the source of the
+schema. The files under `schemas/adventure/v1/` are generated from them and
+committed, so the private repository can read them without the engine, and a
+test fails when they are out of date.
+
+## Why locations and quests
+
+ADR-0003 sketches a package with `scenes/`. Reading a whole adventure book
+showed two different things behind that word. A *place* — a village whose
+buildings the party can explore, a ruin with thirty numbered rooms — has the
+same shape whichever role it plays. A *quest* is a goal: it is given by
+someone, at a notice board or by an NPC elsewhere, becomes available only
+after other quests in some books, and points at one or more places. Folding
+the two into one entity would duplicate the place for every quest that leads
+there. The ADR left the schema to iteration work, so this is not a change of
+its decision.

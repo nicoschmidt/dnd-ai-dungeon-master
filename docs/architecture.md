@@ -41,7 +41,7 @@ flowchart TD
     model["Claude model API"]
 
     subgraph private["Private repository"]
-        content[("Adventure package<br/>manifest · scenes · npcs · assets")]
+        content[("Adventure package<br/>manifest · locations · quests · npcs · monsters · assets")]
     end
 
     subgraph offline["Offline, run once per adventure"]
@@ -154,8 +154,9 @@ configuration. Tests use an in-memory implementation with original or SRD
 content, so the engine is fully testable with no private content present.
 Iteration 001 has the port with what a fight needs — `monster()` and
 `encounter_setup()` — and the in-memory implementation, which also carries the
-built-in fight against an SRD opponent; the manifest, scenes, NPCs, assets and
-the filesystem implementation arrive with the adventure schema.
+built-in fight against an SRD opponent; the manifest, locations, quests, NPCs,
+assets and the filesystem implementation arrive with the adventure schema. What
+a package holds is specified in [adventure-package.md](adventure-package.md).
 
 Assets never reach the client as static files. They are served by an
 endpoint that checks the current reveal state first, so a map the party has
@@ -180,7 +181,6 @@ test fixtures must be original or SRD content.
 
 ## Open
 
-- The v1 adventure schema is iteration work, not yet defined.
 - How a player interrupts a turn while narration is still being generated. The
   transport cannot carry it today, deliberately
   ([ADR-0005](adr/0005-concrete-web-stack.md)).
