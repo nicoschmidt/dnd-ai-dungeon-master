@@ -16,7 +16,7 @@ printed, not improved.
 
 **Read first**, before you look at the page:
 `../dnd-ai-dungeon-master/docs/ingest/transcription.md` (the convention) and
-`../dnd-ai-dungeon-master/docs/ingest/example/sources/the-old-mill/pages/004.md`
+`../dnd-ai-dungeon-master/docs/ingest/example/adventures/the-old-mill/sources/pages/004.md`
 (a page in it).
 
 **Then:**
@@ -32,8 +32,8 @@ printed, not improved.
 3. Where a passage is hard to read — near the binding, small print, a dark
    box — read a crop of it (`ingest-crop`, into a temporary folder, never
    into a repository) before you write that passage.
-4. Write the page to `sources/<adventure-id>/pages/<page>.md`, with `<page>`
-   the printed page number, zero-padded to three digits.
+4. Write the page to `adventures/<adventure-id>/sources/pages/<page>.md`,
+   with `<page>` the printed page number, zero-padded to three digits.
 5. Transcribe as printed:
    - in the book's language, untranslated;
    - misprints and inconsistent labels as printed, each inconsistency with a
@@ -59,7 +59,8 @@ it.
 
 **Never**:
 
-- write anything outside `sources/` of the content repository;
+- write anything outside `adventures/<adventure-id>/sources/` of the content
+  repository;
 - copy text of the page into the public repository, an issue, a commit
   message there, or anywhere outside the content repository;
 - correct, translate or modernise the book's text;

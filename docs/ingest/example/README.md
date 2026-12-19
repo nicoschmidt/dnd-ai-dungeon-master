@@ -9,9 +9,11 @@ earlier, at its image ([README.md](../README.md), step 2).
 
 ## The transcription
 
-[`sources/the-old-mill/pages/004.md`](sources/the-old-mill/pages/004.md) is
-book page 4, transcribed in [the convention](../transcription.md). It holds
-areas A2 and A3 of the mill. It is laid out as in the content repository.
+[`adventures/the-old-mill/sources/pages/004.md`](adventures/the-old-mill/sources/pages/004.md)
+is book page 4, transcribed in [the convention](../transcription.md). It holds
+areas A2 and A3 of the mill. It is laid out as in the content repository,
+where the package would sit beside it in `adventures/the-old-mill/package/`;
+here the package is the test fixture.
 
 ## What it becomes
 

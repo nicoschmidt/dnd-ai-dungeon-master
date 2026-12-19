@@ -47,7 +47,7 @@ flowchart TD
 
     subgraph offline["Offline, run once per adventure"]
         book["Scanned book<br/>(outside every repo)"] --> pipeline["Ingest procedure + tools<br/>(public repo, no content)"]
-        pipeline --> sources[("Page transcriptions<br/>sources/ in the private repo")]
+        pipeline --> sources[("Page transcriptions<br/>beside the package in the private repo")]
         sources --> content
     end
 
@@ -177,8 +177,8 @@ in the content repository, following the procedure in
 check after each:
 
 1. **Transcription.** A model reads each page image and writes one Markdown
-   file per book page, `sources/<adventure-id>/pages/<page>.md` in the content
-   repository, in a convention this repository documents: read-aloud boxes and
+   file per book page, `adventures/<adventure-id>/sources/pages/<page>.md` in
+   the content repository, beside the package in `package/`, in a convention this repository documents: read-aloud boxes and
    dungeon master sidebars become fenced blocks, so visibility comes from the
    book's typography. Local text recognition (Apple's Vision framework, macOS
    only) reads the same page a second time; the diff of the two readings is

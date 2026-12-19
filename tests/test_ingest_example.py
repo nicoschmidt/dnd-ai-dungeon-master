@@ -13,7 +13,7 @@ import pytest
 from dungeon_master.adventure.models import Location
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGE = ROOT / "docs/ingest/example/sources/the-old-mill/pages/004.md"
+PAGE = ROOT / "docs/ingest/example/adventures/the-old-mill/sources/pages/004.md"
 LOCATION = ROOT / "tests/fixtures/the-old-mill/locations/old-mill.json"
 
 BLOCK = re.compile(r"^:::(?P<kind>[a-z-]+)\n(?P<body>.*?)\n:::$", re.M | re.S)
