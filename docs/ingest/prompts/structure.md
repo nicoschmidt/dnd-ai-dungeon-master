@@ -23,14 +23,14 @@ maps.
   a transcription means.
 - `../dnd-ai-dungeon-master/docs/ingest/example/README.md`, how one page
   becomes package files.
-- The transcriptions of the unit, `sources/<adventure-id>/pages/*.md`, in
-  page order.
+- The transcriptions of the unit,
+  `adventures/<adventure-id>/sources/pages/*.md`, in page order.
 - The ids that exist in the package already: the file names under
-  `<adventure-id>/`. Reference them; do not create a second id for something
-  that has one.
+  `adventures/<adventure-id>/package/`. Reference them; do not create a
+  second id for something that has one.
 
-**Then write the unit's files**, under `<adventure-id>/`, as the format
-describes them:
+**Then write the unit's files**, under `adventures/<adventure-id>/package/`,
+as the format describes them:
 
 1. **Visibility follows the markup, and only the markup.** Text in a
    `:::read-aloud` block becomes a read-aloud `text`, word for word, and
@@ -66,7 +66,7 @@ describes them:
 **Then check:**
 
 ```bash
-validate-adventure <adventure-id>
+validate-adventure adventures/<adventure-id>/package
 ```
 
 Fix every finding except references to units not ingested yet. Run it again
@@ -85,7 +85,7 @@ The maintainer decides what the book leaves open. Do not decide it yourself.
 
 **Never**:
 
-- write outside `<adventure-id>/` of the content repository;
+- write outside `adventures/<adventure-id>/package/` of the content repository;
 - copy text of the book into the public repository, an issue, a commit
   message there, or anywhere outside the content repository. That includes
   describing a schema gap: write that up in original words with an invented

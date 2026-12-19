@@ -12,9 +12,10 @@ this convention is in [the example](example/README.md).
 ## Files
 
 - One file per book page:
-  `sources/<adventure-id>/pages/<page>.md` in the content repository.
-- `<adventure-id>` is the package's id, the same as the package directory and
-  the manifest's `id`.
+  `adventures/<adventure-id>/sources/pages/<page>.md` in the content repository.
+- `<adventure-id>` is the package's id, the same as the manifest's `id` and the
+  name of the adventure's directory, which holds the package in `package/`
+  beside `sources/`.
 - `<page>` is the page number **printed in the book**, zero-padded to three
   digits: `004.md`, `016.md`, `112.md`. Where the scan's file number differs
   from the printed number, the procedure converts it. The file name is always

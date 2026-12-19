@@ -5,7 +5,7 @@ step 3). It compares words only: the transcription convention's markup, comments
 and punctuation are ignored, and words hyphenated at a line end of the
 recognition are joined.
 
-    ingest-compare sources/<adventure-id>/pages/016.md page.tsv
+    ingest-compare adventures/<adventure-id>/sources/pages/016.md page.tsv
 
 Exit status: 0 when the two agree, 1 when they differ, 2 when a file cannot be read.
 """

@@ -27,8 +27,8 @@ words, with an invented example.
 | What | Where | Committed |
 | --- | --- | --- |
 | The scans | the maintainer's copy in the project folder, outside every repository | never |
-| Page transcriptions | `sources/<adventure-id>/pages/<page>.md` in the content repository | yes, after proofreading |
-| The package | `<adventure-id>/` in the content repository | yes, after review |
+| Page transcriptions | `adventures/<adventure-id>/sources/pages/<page>.md` in the content repository | yes, after proofreading |
+| The package | `adventures/<adventure-id>/package/` in the content repository, beside the transcriptions | yes, after review |
 | Crops and text recognition output | a temporary folder | never; they are made again in seconds |
 | The procedure, convention, prompts, tools | here | yes |
 
@@ -39,13 +39,14 @@ hard rules hold there too. It reads this procedure from the checkout beside it,
 
 ## Before the first page of a book
 
-1. **The adventure's id.** It is the package's id, the directory name and the
-   `<adventure-id>` in `sources/`. It is a lowercase ASCII slug of the title,
-   transliterated (`ä` → `ae`, `ß` → `ss`). Once something is committed, it
-   does not change.
+1. **The adventure's id.** It is the package's id and the name of the
+   adventure's directory, `adventures/<adventure-id>/`, which holds the
+   package in `package/` and the transcriptions in `sources/pages/`. It is a
+   lowercase ASCII slug of the title, transliterated (`ä` → `ae`, `ß` → `ss`).
+   Once something is committed, it does not change.
 2. **The page offset.** Scan files are numbered by the scanner, and pages by
    the book. Find the offset once: open a scan with a printed page number and
-   subtract. Every file in `sources/` uses the printed number.
+   subtract. Every file in `sources/pages/` uses the printed number.
 3. **The order of units.** Read the book's table of contents and decide on
    the units, in reference order: the bestiary and the magic items first,
    then the locations. Each location goes with its areas, quests and handouts.
@@ -70,7 +71,8 @@ issue.
 ### 2. Transcribe each page
 
 The session follows [prompts/transcribe.md](prompts/transcribe.md) once per
-page. It reads the page image and writes `sources/<adventure-id>/pages/<page>.md`.
+page. It reads the page image and writes
+`adventures/<adventure-id>/sources/pages/<page>.md`.
 Where a passage is hard to read, especially near the binding, it reads a crop
 of that passage. It marks with `<!-- unsure: … -->` what it still cannot
 read.
@@ -89,7 +91,7 @@ A second, independent reading of the same page, on macOS only:
 
 ```bash
 ingest-recognise <scans> --page 16 --offset 2 --language de-DE > "$TMPDIR/016.tsv"
-ingest-compare sources/<adventure-id>/pages/016.md "$TMPDIR/016.tsv"
+ingest-compare adventures/<adventure-id>/sources/pages/016.md "$TMPDIR/016.tsv"
 ```
 
 `ingest-compare` lists every word where the two readings disagree, and every
@@ -126,7 +128,7 @@ The session follows [prompts/structure.md](prompts/structure.md). It reads
 the unit's transcriptions and the format, writes the package files, and runs:
 
 ```bash
-validate-adventure <adventure-id>
+validate-adventure adventures/<adventure-id>/package
 ```
 
 Its findings are fixed until only one kind is left: references to units that
