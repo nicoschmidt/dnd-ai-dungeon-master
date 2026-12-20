@@ -435,16 +435,10 @@ class _Checker:
 
     def _area(self, entry: Entry[Location], area: Area, where: str) -> None:
         location = entry.model.id
-        if isinstance(area.region, tuple):
-            for r, region in enumerate(area.region):
-                self._ref_asset(entry, region.map, f"{where}.region[{r}].map", {"map"})
-            if self._declares_before("1.2"):
-                self.add(
-                    entry.file,
-                    f"{where}.region: an area in several regions needs schema_version 1.2",
-                )
-        elif area.region:
-            self._ref_asset(entry, area.region.map, f"{where}.region.map", {"map"})
+        for r, region in enumerate(area.region):
+            self._ref_asset(entry, region.map, f"{where}.region[{r}].map", {"map"})
+        if len(area.region) > 1 and self._declares_before("1.2"):
+            self.add(entry.file, f"{where}.region: several regions need schema_version 1.2")
         for c, connection in enumerate(area.connections):
             at = f"{where}.connections[{c}]"
             to = connection.to if "/" in connection.to else f"{location}/{connection.to}"

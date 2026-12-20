@@ -569,7 +569,8 @@ def without_additions_since(version: str) -> Callable[[dict], None]:
         if version < "1.1":
             data["travel"]["encounters"][0]["opponents"][0]["count"] = 2
         if version < "1.2":
-            data["areas"][1]["region"] = data["areas"][1]["region"][0]
+            for area in data["areas"]:
+                area["region"] = area["region"][0]
 
     return change
 
@@ -598,22 +599,33 @@ def box(x: float, map: str = "old-mill-map") -> dict:
     return {"map": map, "x": x, "y": 0.1, "w": 0.2, "h": 0.2}
 
 
-def test_an_area_has_every_box_it_occupies() -> None:
-    def area(region: object) -> Area:
-        return Area.model_validate({"id": "a1", "name": "Yard", "region": region})
-
-    assert Area(id="a1", name="Yard").regions == ()
-    assert area(box(0.1)).regions == (Region(**box(0.1)),)
-    assert area([box(0.1), box(0.5, "valley-overview")]).regions == (
-        Region(**box(0.1)),
-        Region(**box(0.5, "valley-overview")),
-    )
+def area(**fields: object) -> Area:
+    return Area.model_validate({"id": "a1", "name": "Yard", **fields})
 
 
-@pytest.mark.parametrize("region", [[], [box(0.1)], [box(0.1), {"map": "old-mill-map"}]])
-def test_a_list_of_regions_that_means_nothing_is_refused(region: object) -> None:
+@pytest.mark.parametrize(
+    ("region", "expected"),
+    [
+        ([box(0.1), box(0.5, "valley-overview")], [box(0.1), box(0.5, "valley-overview")]),
+        ([box(0.1)], [box(0.1)]),
+        ([], []),
+        (box(0.1), [box(0.1)]),
+        (None, []),
+    ],
+    ids=["several", "one", "none", "1.1 object", "1.1 null"],
+)
+def test_an_areas_region_is_always_a_list(region: object, expected: list[dict]) -> None:
+    assert area(region=region).region == tuple(Region(**b) for b in expected)
+
+
+def test_an_area_without_a_region_has_none() -> None:
+    assert area().region == ()
+
+
+@pytest.mark.parametrize("region", [[{"map": "old-mill-map"}], {"map": "old-mill-map"}, "a1"])
+def test_a_region_that_means_nothing_is_refused(region: object) -> None:
     with pytest.raises(ValidationError):
-        Area.model_validate({"id": "a1", "name": "Yard", "region": region})
+        area(region=region)
 
 
 def test_the_example_package_has_an_area_in_two_regions(package: Path) -> None:
@@ -622,7 +634,7 @@ def test_the_example_package_has_an_area_in_two_regions(package: Path) -> None:
         if entry.model.id == "old-mill"
     ]
     mill_room = next(area for area in location.areas if area.id == "a2")
-    assert len(mill_room.regions) == 2
+    assert len(mill_room.region) == 2
 
 
 def test_every_region_of_an_area_must_lie_on_a_map(package: Path) -> None:
@@ -645,10 +657,9 @@ def test_a_1_1_package_loads_and_validates_unchanged(package: Path) -> None:
     assert findings(package) == []
 
 
-def test_an_area_in_several_regions_in_a_1_1_package_is_a_finding(package: Path) -> None:
+def test_several_regions_in_a_1_1_package_are_a_finding(package: Path) -> None:
     edit(package, "adventure.json", lambda d: d.update(schema_version="1.1"))
 
     assert findings(package) == [
-        "locations/old-mill.json: areas[1].region: an area in several regions needs "
-        "schema_version 1.2"
+        "locations/old-mill.json: areas[1].region: several regions need schema_version 1.2"
     ]
