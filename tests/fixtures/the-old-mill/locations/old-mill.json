@@ -109,13 +109,22 @@
       "id": "a2",
       "label": "A2",
       "name": "Mill room",
-      "region": {
-        "map": "old-mill-map",
-        "x": 0.5,
-        "y": 0.05,
-        "w": 0.45,
-        "h": 0.4
-      },
+      "region": [
+        {
+          "map": "old-mill-map",
+          "x": 0.5,
+          "y": 0.05,
+          "w": 0.45,
+          "h": 0.4
+        },
+        {
+          "map": "old-mill-map",
+          "x": 0.75,
+          "y": 0.55,
+          "w": 0.2,
+          "h": 0.2
+        }
+      ],
       "connections": [
         {
           "to": "a1",
@@ -139,7 +148,8 @@
         }
       ],
       "gm_notes": [
-        "The gears are jammed with a crowbar. Pulling it out starts the wheel."
+        "The gears are jammed with a crowbar. Pulling it out starts the wheel.",
+        "The room is open to the rafters, so the map shows its upper half again on the loft floor, beside the loft."
       ]
     },
     {
@@ -242,7 +252,7 @@
         "map": "old-mill-map",
         "x": 0.55,
         "y": 0.55,
-        "w": 0.4,
+        "w": 0.19,
         "h": 0.2
       },
       "connections": [

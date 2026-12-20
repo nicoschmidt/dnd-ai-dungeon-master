@@ -8,8 +8,11 @@
     <text x="208" y="35" stroke="none" fill="#333">A2 Mill room</text>
     <rect x="40" y="165" width="72" height="60"/>
     <text x="46" y="185" stroke="none" fill="#333">A3</text>
-    <rect x="220" y="165" width="160" height="60" stroke-dasharray="6 4"/>
-    <text x="228" y="185" stroke="none" fill="#333">A4 Loft (upper floor)</text>
+    <text x="220" y="155" stroke="none" fill="#333">Upper floor</text>
+    <rect x="220" y="165" width="76" height="60" stroke-dasharray="6 4"/>
+    <text x="226" y="185" stroke="none" fill="#333">A4 Loft</text>
+    <rect x="300" y="165" width="80" height="60" stroke-dasharray="6 4"/>
+    <text x="306" y="185" stroke="none" fill="#333">A2 (open)</text>
     <rect x="120" y="234" width="160" height="54" stroke-dasharray="2 3"/>
     <text x="128" y="254" stroke="none" fill="#333">A5 Cellar</text>
     <rect x="70" y="205" width="12" height="12" fill="#b33" stroke="none"/>

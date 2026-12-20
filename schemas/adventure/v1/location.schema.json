@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Adventure package 1.1, locations/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "$comment": "Adventure package 1.2, locations/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
   "description": "A settlement, a site, a stretch of wilderness or a dungeon, with its areas.",
   "$defs": {
     "Area": {
@@ -47,10 +47,19 @@
               "$ref": "#/$defs/Region"
             },
             {
+              "items": {
+                "$ref": "#/$defs/Region"
+              },
+              "minItems": 2,
+              "type": "array"
+            },
+            {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "The box the area occupies on a map, or the boxes where the map shows it in several places, on one map or on several (since 1.2).",
+          "title": "Region"
         },
         "connections": {
           "default": [],
