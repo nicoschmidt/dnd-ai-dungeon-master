@@ -44,21 +44,20 @@
         "region": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Region"
-            },
-            {
               "items": {
                 "$ref": "#/$defs/Region"
               },
-              "minItems": 2,
               "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Region"
             },
             {
               "type": "null"
             }
           ],
-          "default": null,
-          "description": "The box the area occupies on a map, or the boxes where the map shows it in several places, on one map or on several (since 1.2).",
+          "default": [],
+          "description": "The boxes the area occupies, one for each place a map shows it, on one map or on several. A list since 1.2; 1.0 and 1.1 write one box as an object.",
           "title": "Region"
         },
         "connections": {

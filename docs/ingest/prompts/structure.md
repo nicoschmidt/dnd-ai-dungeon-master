@@ -59,9 +59,9 @@ as the format describes them:
 7. **`source.pages`** on every entity and area you write that has the
    field: the printed page numbers it comes from.
 8. **Maps**: cut the map from the scan as an asset with its entry file.
-   Estimate each area's `region` on it as fractions of the image. An area
-   the map shows in several places, such as on two floors, gets a list with
-   one box for each.
+   Estimate each area's `region` on it as fractions of the image: a list
+   with one box, or one box for each place the map shows the area, such as
+   on two floors.
 9. **Formatting** as the format says: two-space indentation, keys in schema
    order, a newline at the end.
 

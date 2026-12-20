@@ -23,7 +23,7 @@ package: a package's encounters live in the location where they happen.
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from ..rules.attacks import AttackProfile
 from ..rules.damage import DamageType, Defences
@@ -148,6 +148,21 @@ class Region(Point):
 
     w: Fraction
     h: Fraction
+
+
+def _as_list(value: object) -> object:
+    """Read a 1.0 or 1.1 region, one box or null, as a list."""
+    if value is None:
+        return ()
+    if isinstance(value, dict):
+        return (value,)
+    return value
+
+
+Regions = Annotated[
+    tuple[Region, ...],
+    BeforeValidator(_as_list, json_schema_input_type=list[Region] | Region | None),
+]
 
 
 class Levels(_Content):
@@ -326,11 +341,11 @@ class Area(_Content):
     label: str | None = Field(default=None, description="As the map prints it: A3.")
     name: Name
     source: Source | None = None
-    region: Region | Annotated[tuple[Region, ...], Field(min_length=2)] | None = Field(
-        default=None,
+    region: Regions = Field(
+        default=(),
         description=(
-            "The box the area occupies on a map, or the boxes where the map shows it in "
-            "several places, on one map or on several (since 1.2)."
+            "The boxes the area occupies, one for each place a map shows it, on one map "
+            "or on several. A list since 1.2; 1.0 and 1.1 write one box as an object."
         ),
     )
     connections: tuple[Connection, ...] = ()
@@ -341,15 +356,6 @@ class Area(_Content):
     npcs: tuple[Id, ...] = ()
     encounters: tuple[Encounter, ...] = ()
     treasure: tuple[Treasure, ...] = ()
-
-    @property
-    def regions(self) -> tuple[Region, ...]:
-        """Every box the area occupies, whether it has none, one or several."""
-        if self.region is None:
-            return ()
-        if isinstance(self.region, Region):
-            return (self.region,)
-        return self.region
 
 
 class Location(_Content):

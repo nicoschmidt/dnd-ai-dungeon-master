@@ -142,7 +142,7 @@ that.
 | --- | --- |
 | 1.0 | the format |
 | 1.1 | an opponent's `count` per character |
-| 1.2 | an area's `region` in several boxes |
+| 1.2 | an area's `region` as a list of boxes |
 
 ### Location — `locations/<id>.json`
 
@@ -190,7 +190,7 @@ are both areas.
       "id": "a3",
       "label": "A3",
       "name": "Grain store",
-      "region": { "map": "old-mill-map", "x": 0.10, "y": 0.55, "w": 0.18, "h": 0.20 },
+      "region": [ { "map": "old-mill-map", "x": 0.10, "y": 0.55, "w": 0.18, "h": 0.20 } ],
       "connections": [
         { "to": "a2", "via": "door" },
         { "to": "a5", "via": "trapdoor", "secret": "trapdoor" }
@@ -227,13 +227,13 @@ are both areas.
 
 - `kind` is `settlement`, `site`, `wilderness` or `dungeon`. It informs; no code
   branches on it.
-- An area's `region` is the box it occupies on a map, as fractions of the
-  image: its top-left corner `x`, `y`, and its size `w`, `h`. Since 1.2 it may
-  be a list of two or more boxes, where the map shows the area in several
-  places: a stairwell drawn on both floors, a hall split by a page edge. The
-  boxes may lie on one map or on several. One box is still written as an
-  object, and means what it always did. `Area.regions` in
-  `dungeon_master.adventure.models` gives every box, whichever shape is used.
+- An area's `region` lists the boxes it occupies on a map, as fractions of
+  the image: each box's top-left corner `x`, `y`, and its size `w`, `h`. Most
+  areas have one box. An area the map shows in several places, such as a
+  stairwell drawn on both floors or a hall split by a page edge, has one box
+  for each, on one map or on several. `region` is a list since 1.2; 1.0 and
+  1.1 write one box as an object, which the loader reads as a list of one. A
+  package with several boxes for an area declares 1.2.
 - `exits` lead to other locations, `connections` to other areas of the same
   location. A connection with `secret` is unknown to the party until that
   secret is discovered.
@@ -439,9 +439,8 @@ part, gives those away. So the package does not mask the map. It carries the
 data a game master uses to sketch a map for the players:
 
 - on the overview map, the position of each location (`map_position`);
-- on a location map, the box each area occupies (`region`), or the boxes where
-  the map shows it in several places, and how areas connect (`connections`),
-  with the secret a hidden connection depends on.
+- on a location map, the boxes each area occupies (`region`) and how areas
+  connect (`connections`), with the secret a hidden connection depends on.
 
 From these, a client can draw a sketch of what the party has seen: the areas
 it has entered, placed and sized as on the real map and in every place it
@@ -461,7 +460,7 @@ content repository calls in its own CI:
    exists; a table's rows cover every result of its die exactly once; quest
    `after` lists have no cycle; `schema_version` has a major the loader reads,
    and is not older than the additions the package uses (a count per character
-   needs 1.1, an area in several regions 1.2).
+   needs 1.1, several regions for an area 1.2).
 
 `schema_version` is checked first. A package of a version the loader does not
 read gets that one finding and nothing else, because the rest would be noise.

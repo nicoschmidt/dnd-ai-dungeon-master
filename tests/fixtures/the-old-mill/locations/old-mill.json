@@ -88,13 +88,15 @@
       "id": "a1",
       "label": "A1",
       "name": "Yard",
-      "region": {
-        "map": "old-mill-map",
-        "x": 0.05,
-        "y": 0.05,
-        "w": 0.4,
-        "h": 0.4
-      },
+      "region": [
+        {
+          "map": "old-mill-map",
+          "x": 0.05,
+          "y": 0.05,
+          "w": 0.4,
+          "h": 0.4
+        }
+      ],
       "connections": [
         {
           "to": "a2",
@@ -156,13 +158,15 @@
       "id": "a3",
       "label": "A3",
       "name": "Grain store",
-      "region": {
-        "map": "old-mill-map",
-        "x": 0.1,
-        "y": 0.55,
-        "w": 0.18,
-        "h": 0.2
-      },
+      "region": [
+        {
+          "map": "old-mill-map",
+          "x": 0.1,
+          "y": 0.55,
+          "w": 0.18,
+          "h": 0.2
+        }
+      ],
       "connections": [
         {
           "to": "a2",
@@ -248,13 +252,15 @@
       "id": "a4",
       "label": "A4",
       "name": "Loft",
-      "region": {
-        "map": "old-mill-map",
-        "x": 0.55,
-        "y": 0.55,
-        "w": 0.19,
-        "h": 0.2
-      },
+      "region": [
+        {
+          "map": "old-mill-map",
+          "x": 0.55,
+          "y": 0.55,
+          "w": 0.19,
+          "h": 0.2
+        }
+      ],
       "connections": [
         {
           "to": "a2",
@@ -269,13 +275,15 @@
       "id": "a5",
       "label": "A5",
       "name": "Cellar",
-      "region": {
-        "map": "old-mill-map",
-        "x": 0.3,
-        "y": 0.78,
-        "w": 0.4,
-        "h": 0.18
-      },
+      "region": [
+        {
+          "map": "old-mill-map",
+          "x": 0.3,
+          "y": 0.78,
+          "w": 0.4,
+          "h": 0.18
+        }
+      ],
       "connections": [
         {
           "to": "a3",
