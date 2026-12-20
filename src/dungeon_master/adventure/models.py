@@ -29,7 +29,7 @@ from ..rules.attacks import AttackProfile
 from ..rules.damage import DamageType, Defences
 from ..rules.saving_throws import Ability
 
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 
 ID_PATTERN = r"^[a-z0-9][a-z0-9-]*$"
 REFERENCE_PATTERN = r"^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$"
@@ -326,7 +326,13 @@ class Area(_Content):
     label: str | None = Field(default=None, description="As the map prints it: A3.")
     name: Name
     source: Source | None = None
-    region: Region | None = None
+    region: Region | Annotated[tuple[Region, ...], Field(min_length=2)] | None = Field(
+        default=None,
+        description=(
+            "The box the area occupies on a map, or the boxes where the map shows it in "
+            "several places, on one map or on several (since 1.2)."
+        ),
+    )
     connections: tuple[Connection, ...] = ()
     read_aloud: tuple[ReadAloud, ...] = ()
     gm_notes: Prose = ()
@@ -335,6 +341,15 @@ class Area(_Content):
     npcs: tuple[Id, ...] = ()
     encounters: tuple[Encounter, ...] = ()
     treasure: tuple[Treasure, ...] = ()
+
+    @property
+    def regions(self) -> tuple[Region, ...]:
+        """Every box the area occupies, whether it has none, one or several."""
+        if self.region is None:
+            return ()
+        if isinstance(self.region, Region):
+            return (self.region,)
+        return self.region
 
 
 class Location(_Content):

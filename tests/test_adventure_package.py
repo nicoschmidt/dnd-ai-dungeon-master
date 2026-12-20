@@ -16,7 +16,7 @@ from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 
 from dungeon_master.adventure import schema
-from dungeon_master.adventure.models import Encounter, Opponent, PerCharacter
+from dungeon_master.adventure.models import Area, Encounter, Opponent, PerCharacter, Region
 from dungeon_master.adventure.package import load_package, validate_package
 from dungeon_master.adventure.validate import main
 
@@ -47,7 +47,7 @@ def findings(package: Path) -> list[str]:
 
 def test_the_example_package_is_valid(capsys) -> None:
     assert main([str(EXAMPLE)]) == 0
-    assert "a valid adventure package (schema 1.1)" in capsys.readouterr().out
+    assert "a valid adventure package (schema 1.2)" in capsys.readouterr().out
 
 
 def test_the_example_package_holds_every_kind_of_entity() -> None:
@@ -154,7 +154,7 @@ def test_only_read_aloud_and_handout_text_may_reach_the_table() -> None:
     [
         ("2.0", "schema_version 2.0 has major version 2; this loader reads 1.x only"),
         ("0.9", "schema_version 0.9 has major version 0; this loader reads 1.x only"),
-        ("1.2", "schema_version 1.2 is newer than this loader's 1.1; update the engine"),
+        ("1.3", "schema_version 1.3 is newer than this loader's 1.2; update the engine"),
         ("one", "schema_version is missing or not MAJOR.MINOR"),
     ],
 )
@@ -562,20 +562,93 @@ def test_the_example_package_has_a_count_per_character(package: Path) -> None:
     assert PerCharacter(per_character=1, plus=1, max=5) in counts
 
 
-def test_a_1_0_package_loads_and_validates_unchanged(package: Path) -> None:
-    def fixed_count(data: dict) -> None:
-        data["travel"]["encounters"][0]["opponents"][0]["count"] = 2
+def without_additions_since(version: str) -> Callable[[dict], None]:
+    """Take out of old-mill.json what the minors after ``version`` added."""
 
+    def change(data: dict) -> None:
+        if version < "1.1":
+            data["travel"]["encounters"][0]["opponents"][0]["count"] = 2
+        if version < "1.2":
+            data["areas"][1]["region"] = data["areas"][1]["region"][0]
+
+    return change
+
+
+def test_a_1_0_package_loads_and_validates_unchanged(package: Path) -> None:
     edit(package, "adventure.json", lambda d: d.update(schema_version="1.0"))
-    edit(package, "locations/old-mill.json", fixed_count)
+    edit(package, "locations/old-mill.json", without_additions_since("1.0"))
 
     assert findings(package) == []
 
 
 def test_a_count_per_character_in_a_1_0_package_is_a_finding(package: Path) -> None:
     edit(package, "adventure.json", lambda d: d.update(schema_version="1.0"))
+    edit(package, "locations/old-mill.json", without_additions_since("1.1"))
 
     assert findings(package) == [
         "locations/old-mill.json: travel.encounters[0].opponents[0].count: "
         "a count per character needs schema_version 1.1"
+    ]
+
+
+# An area in several regions (schema 1.2, #96).
+
+
+def box(x: float, map: str = "old-mill-map") -> dict:
+    return {"map": map, "x": x, "y": 0.1, "w": 0.2, "h": 0.2}
+
+
+def test_an_area_has_every_box_it_occupies() -> None:
+    def area(region: object) -> Area:
+        return Area.model_validate({"id": "a1", "name": "Yard", "region": region})
+
+    assert Area(id="a1", name="Yard").regions == ()
+    assert area(box(0.1)).regions == (Region(**box(0.1)),)
+    assert area([box(0.1), box(0.5, "valley-overview")]).regions == (
+        Region(**box(0.1)),
+        Region(**box(0.5, "valley-overview")),
+    )
+
+
+@pytest.mark.parametrize("region", [[], [box(0.1)], [box(0.1), {"map": "old-mill-map"}]])
+def test_a_list_of_regions_that_means_nothing_is_refused(region: object) -> None:
+    with pytest.raises(ValidationError):
+        Area.model_validate({"id": "a1", "name": "Yard", "region": region})
+
+
+def test_the_example_package_has_an_area_in_two_regions(package: Path) -> None:
+    (location,) = [
+        entry.model for entry in load_package(package).package.of("location")
+        if entry.model.id == "old-mill"
+    ]
+    mill_room = next(area for area in location.areas if area.id == "a2")
+    assert len(mill_room.regions) == 2
+
+
+def test_every_region_of_an_area_must_lie_on_a_map(package: Path) -> None:
+    def second_box_elsewhere(data: dict) -> None:
+        data["areas"][1]["region"][1]["map"] = "cover"
+        data["areas"][1]["region"].append(box(0.1, "old-barn-map"))
+
+    edit(package, "locations/old-mill.json", second_box_elsewhere)
+
+    assert findings(package) == [
+        "locations/old-mill.json: areas[1].region[1].map: asset 'cover' is a cover, not a map",
+        "locations/old-mill.json: areas[1].region[2].map: no asset 'old-barn-map' in this package",
+    ]
+
+
+def test_a_1_1_package_loads_and_validates_unchanged(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.1"))
+    edit(package, "locations/old-mill.json", without_additions_since("1.1"))
+
+    assert findings(package) == []
+
+
+def test_an_area_in_several_regions_in_a_1_1_package_is_a_finding(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.1"))
+
+    assert findings(package) == [
+        "locations/old-mill.json: areas[1].region: an area in several regions needs "
+        "schema_version 1.2"
     ]

@@ -115,7 +115,7 @@ what changed.
 
 ```json
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "id": "the-old-mill",
   "title": "The Old Mill",
   "language": "en",
@@ -131,7 +131,7 @@ what changed.
 }
 ```
 
-`schema_version` is `MAJOR.MINOR`, currently `1.1`. The loader refuses another
+`schema_version` is `MAJOR.MINOR`, currently `1.2`. The loader refuses another
 major and accepts any minor up to its own. A minor version only adds: optional
 fields, or a new shape of a field that files of an earlier minor version cannot
 contain. Either way a file of an earlier minor keeps its meaning. A package
@@ -142,6 +142,7 @@ that.
 | --- | --- |
 | 1.0 | the format |
 | 1.1 | an opponent's `count` per character |
+| 1.2 | an area's `region` in several boxes |
 
 ### Location — `locations/<id>.json`
 
@@ -226,6 +227,13 @@ are both areas.
 
 - `kind` is `settlement`, `site`, `wilderness` or `dungeon`. It informs; no code
   branches on it.
+- An area's `region` is the box it occupies on a map, as fractions of the
+  image: its top-left corner `x`, `y`, and its size `w`, `h`. Since 1.2 it may
+  be a list of two or more boxes, where the map shows the area in several
+  places: a stairwell drawn on both floors, a hall split by a page edge. The
+  boxes may lie on one map or on several. One box is still written as an
+  object, and means what it always did. `Area.regions` in
+  `dungeon_master.adventure.models` gives every box, whichever shape is used.
 - `exits` lead to other locations, `connections` to other areas of the same
   location. A connection with `secret` is unknown to the party until that
   secret is discovered.
@@ -431,12 +439,13 @@ part, gives those away. So the package does not mask the map. It carries the
 data a game master uses to sketch a map for the players:
 
 - on the overview map, the position of each location (`map_position`);
-- on a location map, the box each area occupies (`region`) and how areas
-  connect (`connections`), with the secret a hidden connection depends on.
+- on a location map, the box each area occupies (`region`), or the boxes where
+  the map shows it in several places, and how areas connect (`connections`),
+  with the secret a hidden connection depends on.
 
 From these, a client can draw a sketch of what the party has seen: the areas
-it has entered, placed and sized as on the real map, the connections it knows,
-and where it stands. Nothing of the dungeon master's image reaches the table.
+it has entered, placed and sized as on the real map and in every place it
+shows them, the connections it knows, and where it stands. Nothing of the dungeon master's image reaches the table.
 All three fields are optional in v1. Drawing the sketch is not part of v1.
 
 ## Validation
@@ -452,7 +461,7 @@ content repository calls in its own CI:
    exists; a table's rows cover every result of its die exactly once; quest
    `after` lists have no cycle; `schema_version` has a major the loader reads,
    and is not older than the additions the package uses (a count per character
-   needs 1.1).
+   needs 1.1, an area in several regions 1.2).
 
 `schema_version` is checked first. A package of a version the loader does not
 read gets that one finding and nothing else, because the rest would be noise.
