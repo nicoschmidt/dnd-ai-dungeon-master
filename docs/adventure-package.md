@@ -63,8 +63,8 @@ hidden files such as `.git` are ignored.
 - Nested ids — areas, secrets, read-aloud blocks, encounters — follow the same
   pattern and are unique within their entity: no two things in one entity have
   the same path. An area's read-aloud blocks, secrets and encounters share the
-  path `<location>/<area>/<id>`; a location's areas, arrival blocks and travel
-  encounters share `<location>/<id>`; a secret's `on_discovery` blocks sit
+  path `<location>/<area>/<id>`; a location's areas, arrival blocks, travel
+  encounters and encounters when leaving share `<location>/<id>`; a secret's `on_discovery` blocks sit
   below it, `<location>/<area>/<secret>/<id>`.
 - A reference names an entity by its id, or something nested in it by a path:
   `old-mill/a3` is area `a3` of location `old-mill`, `old-mill/a3/trapdoor`
@@ -142,7 +142,7 @@ that.
 | --- | --- |
 | 1.0 | the format |
 | 1.1 | an opponent's `count` per character |
-| 1.2 | an area's `region` as a list of boxes |
+| 1.2 | an area's `region` as a list of boxes; a location's `leaving_encounters` |
 
 ### Location — `locations/<id>.json`
 
@@ -221,7 +221,14 @@ are both areas.
       "treasure": [ { "text": ["A pouch with 12 sp."], "items": [] } ]
     }
   ],
-  "leaving": ["What happens when the party leaves."]
+  "leaving": ["What happens when the party leaves."],
+  "leaving_encounters": [
+    {
+      "id": "angry-villagers",
+      "trigger": ["When the party leaves while the wheel turns at night."],
+      "opponents": [ { "monster": "villager", "count": 3 } ]
+    }
+  ]
 }
 ```
 
@@ -256,7 +263,10 @@ are both areas.
   character") is a per-character count; a table of party sizes is `scaling`.
   `Encounter.opponents_for` and `Opponent.count_for` in
   `dungeon_master.adventure.models` do this.
-- Encounters live where they happen: in an area or in `travel`.
+- Encounters live where they happen: in an area, in `travel` on the way to
+  the location, or, since 1.2, in `leaving_encounters` when the party leaves
+  it. `leaving` stays prose: what happens on leaving that is not an
+  encounter.
 
 ### Quest — `quests/<id>.json`
 
@@ -444,8 +454,8 @@ data a game master uses to sketch a map for the players:
 
 From these, a client can draw a sketch of what the party has seen: the areas
 it has entered, placed and sized as on the real map and in every place it
-shows them, the connections it knows, and where it stands. Nothing of the dungeon master's image reaches the table.
-All three fields are optional in v1. Drawing the sketch is not part of v1.
+shows them, the connections it knows, and where it stands. Nothing of the
+dungeon master's image reaches the table. All three fields are optional in v1. Drawing the sketch is not part of v1.
 
 ## Validation
 
@@ -460,7 +470,7 @@ content repository calls in its own CI:
    exists; a table's rows cover every result of its die exactly once; quest
    `after` lists have no cycle; `schema_version` has a major the loader reads,
    and is not older than the additions the package uses (a count per character
-   needs 1.1, several regions for an area 1.2).
+   needs 1.1, several regions for an area or encounters when leaving 1.2).
 
 `schema_version` is checked first. A package of a version the loader does not
 read gets that one finding and nothing else, because the rest would be noise.

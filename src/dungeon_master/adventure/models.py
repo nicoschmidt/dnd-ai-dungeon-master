@@ -377,6 +377,10 @@ class Location(_Content):
     maps: tuple[Id, ...] = ()
     areas: tuple[Area, ...] = ()
     leaving: Prose = ()
+    leaving_encounters: tuple[Encounter, ...] = Field(
+        default=(),
+        description="Encounters that happen when the party leaves the location (since 1.2).",
+    )
 
 
 # Quests and handouts.

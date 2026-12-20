@@ -305,6 +305,17 @@ def test_what_is_not_part_of_a_package_is_named(package: Path) -> None:
             "locations/old-mill.json: old-mill/a5/ledger is both a read-aloud block and a secret",
         ),
         (
+            "locations/old-mill.json",
+            lambda d: d["leaving_encounters"][0]["opponents"][0].update(monster="mob"),
+            "locations/old-mill.json: leaving_encounters[0].opponents[0].monster: "
+            "no monster 'mob' in this package",
+        ),
+        (
+            "locations/old-mill.json",
+            lambda d: d["leaving_encounters"][0].update(id="a1"),
+            "locations/old-mill.json: old-mill/a1 is both an area and an encounter",
+        ),
+        (
             "quests/silence-the-mill.json",
             lambda d: d.update(giver={"area": "crow-creek"}),
             "quests/silence-the-mill.json: giver.area: 'crow-creek' is not <location>/<area>",
@@ -342,6 +353,8 @@ def test_what_is_not_part_of_a_package_is_named(package: Path) -> None:
         "secret of a connection",
         "scaled opponent",
         "nested id twice",
+        "leaving opponent",
+        "leaving encounter id twice",
         "giver area",
         "quest availability",
         "table row",
@@ -460,18 +473,22 @@ def test_the_command_names_every_finding_and_fails(package: Path, capsys) -> Non
 
     out, err = capsys.readouterr()
     lines = out.splitlines()
-    assert len(lines) == 3
+    assert len(lines) == 4
     assert lines[0].startswith(f"{package.as_posix()}/monsters/villager.json: size:")
-    # The NPC naming a missing stat block, and the one whose stat block no longer loads.
+    # Everything naming the monster that no longer loads, and the NPC naming a missing one.
     assert lines[1] == (
+        f"{package.as_posix()}/locations/old-mill.json: leaving_encounters[0].opponents[0]"
+        ".monster: no monster 'villager' in this package"
+    )
+    assert lines[2] == (
         f"{package.as_posix()}/npcs/mayor-hollin.json: stat_block: no monster 'commoner' in "
         "this package"
     )
-    assert lines[2] == (
+    assert lines[3] == (
         f"{package.as_posix()}/npcs/miller-tobin.json: stat_block: no monster 'villager' in "
         "this package"
     )
-    assert "3 finding(s)" in err
+    assert "4 finding(s)" in err
 
 
 def test_the_command_refuses_a_directory_that_does_not_exist(tmp_path: Path, capsys) -> None:
@@ -571,6 +588,7 @@ def without_additions_since(version: str) -> Callable[[dict], None]:
         if version < "1.2":
             for area in data["areas"]:
                 area["region"] = area["region"][0]
+            del data["leaving_encounters"]
 
     return change
 
@@ -659,7 +677,36 @@ def test_a_1_1_package_loads_and_validates_unchanged(package: Path) -> None:
 
 def test_several_regions_in_a_1_1_package_are_a_finding(package: Path) -> None:
     edit(package, "adventure.json", lambda d: d.update(schema_version="1.1"))
+    edit(package, "locations/old-mill.json", lambda d: d.pop("leaving_encounters"))
 
     assert findings(package) == [
         "locations/old-mill.json: areas[1].region: several regions need schema_version 1.2"
+    ]
+
+
+# Encounters when the party leaves (schema 1.2, #97).
+
+
+def test_the_example_package_has_an_encounter_when_leaving(package: Path) -> None:
+    (location,) = [
+        entry.model for entry in load_package(package).package.of("location")
+        if entry.model.id == "old-mill"
+    ]
+    assert [e.id for e in location.leaving_encounters] == ["angry-villagers"]
+    assert location.leaving == (
+        "If the party leaves Tobin in the cellar, he is gone by the next morning.",
+    )
+
+
+def test_an_encounter_when_leaving_in_a_1_1_package_is_a_finding(package: Path) -> None:
+    def one_region_each(data: dict) -> None:
+        for area in data["areas"]:
+            area["region"] = area["region"][:1]
+
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.1"))
+    edit(package, "locations/old-mill.json", one_region_each)
+
+    assert findings(package) == [
+        "locations/old-mill.json: leaving_encounters: encounters when leaving need "
+        "schema_version 1.2"
     ]

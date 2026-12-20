@@ -920,6 +920,15 @@
       },
       "title": "Leaving",
       "type": "array"
+    },
+    "leaving_encounters": {
+      "default": [],
+      "description": "Encounters that happen when the party leaves the location (since 1.2).",
+      "items": {
+        "$ref": "#/$defs/Encounter"
+      },
+      "title": "Leaving Encounters",
+      "type": "array"
     }
   },
   "required": [
