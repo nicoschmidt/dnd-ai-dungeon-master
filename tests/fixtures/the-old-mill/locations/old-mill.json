@@ -339,5 +339,22 @@
   ],
   "leaving": [
     "If the party leaves Tobin in the cellar, he is gone by the next morning."
+  ],
+  "leaving_encounters": [
+    {
+      "id": "angry-villagers",
+      "trigger": [
+        "When the party leaves while the mill wheel is still turning at night."
+      ],
+      "opponents": [
+        {
+          "monster": "villager",
+          "count": 3
+        }
+      ],
+      "gm_notes": [
+        "Villagers from Crow Creek wait at the gate with torches. They take the party for whoever woke the mill, and back off once anyone explains."
+      ]
+    }
   ]
 }

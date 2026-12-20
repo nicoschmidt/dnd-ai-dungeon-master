@@ -44,6 +44,11 @@ from .models import (
 
 MANIFEST = "adventure.json"
 
+
+def _a(noun: str) -> str:
+    """The noun with its indefinite article: an area, a secret."""
+    return f"{'an' if noun[0] in 'aeiou' else 'a'} {noun}"
+
 # Directory → the model of the files in it, in the order they are read.
 ENTITY_KINDS: dict[str, type[BaseModel]] = {
     "locations": Location,
@@ -331,7 +336,7 @@ class _Checker:
 
         def claim(path: str, what: str) -> None:
             if path in own:
-                self.add(entry.file, f"{path} is both a {own[path]} and a {what}")
+                self.add(entry.file, f"{path} is both {_a(own[path])} and {_a(what)}")
             else:
                 own[path] = what
 
@@ -341,6 +346,8 @@ class _Checker:
         for block in location.arrival.read_aloud if location.arrival else ():
             claim(f"{base}/{block.id}", "read-aloud block")
         for encounter in location.travel.encounters if location.travel else ():
+            claim(f"{base}/{encounter.id}", "encounter")
+        for encounter in location.leaving_encounters:
             claim(f"{base}/{encounter.id}", "encounter")
         for area in location.areas:
             prefix = f"{base}/{area.id}"
@@ -432,6 +439,11 @@ class _Checker:
             self._encounters(entry, location.travel.encounters, "travel.encounters")
         for a, area in enumerate(location.areas):
             self._area(entry, area, f"areas[{a}]")
+        self._encounters(entry, location.leaving_encounters, "leaving_encounters")
+        if location.leaving_encounters and self._declares_before("1.2"):
+            self.add(
+                entry.file, "leaving_encounters: encounters when leaving need schema_version 1.2"
+            )
 
     def _area(self, entry: Entry[Location], area: Area, where: str) -> None:
         location = entry.model.id
