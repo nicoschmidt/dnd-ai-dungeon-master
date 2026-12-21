@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from ..adventure.builtin import iteration_001_repository
 from ..adventure.repository import AdventureRepository
+from ..journal import Configuration
 from ..orchestration.agent import DungeonMaster
 from ..orchestration.agent_sdk import AgentSdkDungeonMaster
 from ..orchestration.credentials import CredentialSwitch
@@ -26,6 +27,29 @@ from . import session
 
 logger = logging.getLogger(__name__)
 
+
+class JournalInsideRepository(Exception):
+    """The journal would be written into the repository's working tree (ADR-0006)."""
+
+
+def repository_root() -> Path | None:
+    """The working tree this code runs from, or None when it is installed from a package."""
+    return next((p for p in Path(__file__).resolve().parents if (p / ".git").exists()), None)
+
+
+def check_journal_dir(journal_dir: Path, repository: Path | None) -> Path:
+    """The journal's directory, resolved; refused when it lies inside `repository`.
+
+    The journal holds adventure text, which never enters the repository
+    (ADR-0003). `.gitignore` is the second defence, not the first.
+    """
+    resolved = journal_dir.expanduser().resolve()
+    if repository is not None and resolved.is_relative_to(repository.resolve()):
+        raise JournalInsideRepository(
+            f"DM_JOURNAL_DIR={journal_dir} is inside the repository at {repository}. "
+            "The journal holds adventure text: choose a directory outside it."
+        )
+    return resolved
 
 
 class Health(BaseModel):
@@ -66,8 +90,12 @@ def create_app(
     `DM_DUNGEON_MASTER=stand_in`; tests pass their own. `adventure` defaults to
     iteration 001's built-in fight. `credentials` is the one switch the API
     and the dungeon master share; pass it with a dungeon master that uses it.
+
+    The session journal goes to `DM_JOURNAL_DIR`; with a directory inside the
+    repository's working tree, the application refuses to start.
     """
     settings = settings or Settings()
+    journal_dir = check_journal_dir(settings.journal_dir, repository_root())
     client_dist = client_dist or settings.client_dist
     adventure = adventure or iteration_001_repository()
     credentials = credentials or CredentialSwitch(settings)
@@ -78,7 +106,19 @@ def create_app(
             else StandInDungeonMaster()
         )
 
-    table = TableSession(dungeon_master, adventure=adventure, redact=credentials.redact)
+    table = TableSession(
+        dungeon_master,
+        adventure=adventure,
+        redact=credentials.redact,
+        journal_dir=journal_dir,
+        configuration=Configuration(
+            dungeon_master=settings.dungeon_master,
+            model=settings.model,
+            language=settings.language,
+            credential_mode=credentials.mode,
+            api_key_configured=credentials.api_key_configured,
+        ),
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

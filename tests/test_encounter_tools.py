@@ -20,6 +20,7 @@ from dungeon_master.adventure.models import (
 )
 from dungeon_master.adventure.repository import InMemoryAdventureRepository
 from dungeon_master.events.contract import EncounterUpdated, PartyUpdated
+from dungeon_master.journal import Journal
 from dungeon_master.orchestration.session import TableSession
 from dungeon_master.session.party import Character
 from dungeon_master.session.state import Encounter, SessionState
@@ -95,11 +96,13 @@ class Table:
         )
         self.dice = FixedDice()
         self.published: list = []
+        self.journal = Journal("test")
         self.tools = ToolBox(
             self.state,
             self.published.append,
             adventure=InMemoryAdventureRepository([BRUTE]),
             dice=self.dice,
+            journal=self.journal,
         )
 
     def call(self, tool: str, **arguments):

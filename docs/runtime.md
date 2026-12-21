@@ -173,26 +173,30 @@ What the steps mean:
 - **19 to 26:** the model never changes a number itself. It asks for a tool;
   the `ToolBox` checks the arguments, runs the rules, and publishes a state
   event when the party or the public encounter changed. The opponent's state
-  changes too, but it is hidden and never becomes an event. The result —
-  including every roll the code made — goes back to the model, which narrates
-  from it.
+  changes too, but it is hidden and never becomes an event on the table's
+  stream. The result — including every roll the code made — goes back to the
+  model, which narrates from it. The call, its rolls and every change it made,
+  the hidden ones included, are journaled first
+  ([the session journal](session-journal.md)).
 - **27 to 30:** `turn_finished` follows every `turn_started`, also when the
-  turn failed; a failure is an `error` event in between.
+  turn failed; a failure is an `error` event in between. Just before it, the
+  turn is journaled with its narration, its error and what the SDK reported
+  it cost.
 
 The status panel renders from `party_updated` and `encounter_updated` and from
 nothing else, so a number on it always came through step 22.
 
 ## Where to look
 
-What is visible today, and where. The session journal (#33) and the game
-master view (#34) will bring all of it into one place; until then it is spread
-over three.
+What is visible today, and where. The game master view (#34) will show the
+journal on a screen; until then it is a file.
 
 | You want to see | Where |
 | --- | --- |
 | What the table receives | the event stream |
 | Requests, warnings, a failed turn | the backend's terminal |
-| What the model was told, what it answered, every tool call with its arguments and result, every roll, the cost | the Claude Code session transcript |
+| Every tool call with its arguments and result, every roll, every state change — hidden ones included — and each turn's narration and cost | the session journal |
+| What the model was told and what it answered, word for word | the Claude Code session transcript |
 | Which credential is in use | `GET /api/session/credentials` |
 | Which language the table is in | `GET /api/language` |
 
@@ -217,6 +221,17 @@ with its traceback when the cause was unexpected. The backend redacts the API
 key from the failures it logs. Informational messages are not shown: the
 backend configures no logging of its own beyond uvicorn's, so only warnings
 and errors get through.
+
+### The session journal
+
+One JSON Lines file per session in `DM_JOURNAL_DIR` (default
+`~/.dungeon-master/journal`), written by the tool layer and the turn runner as
+the session goes: the seed, every tool call, every roll, every state event,
+and one record per turn with its narration and cost. Its records and a few
+`jq` recipes are in [the session journal](session-journal.md). It holds
+adventure text and the opponent's numbers, so it is kept like the adventure
+package; the backend refuses to start with a journal directory inside the
+repository.
 
 ### The Claude Code session transcripts
 
@@ -269,10 +284,8 @@ bundled with `claude-agent-sdk` 0.2.163.
 
 ### Not visible yet
 
-- **One record of a turn** that lines up the declared action, the tool calls,
-  the rolls, the state changes and the cost: the session journal (#33).
 - **The hidden state at a glance** — the opponent's hit points and conditions,
-  the turn order's initiative totals — other than in tool results: the game
+  the turn order's initiative totals — other than in the journal: the game
   master view (#34).
 - **What the CLI does internally**, such as retries: Claude Code's own
   diagnostics, and the Agent SDK's OpenTelemetry export, which

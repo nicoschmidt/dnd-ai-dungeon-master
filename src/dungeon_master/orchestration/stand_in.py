@@ -11,11 +11,13 @@ from collections.abc import AsyncIterator
 
 from ..events.contract import DeclaredAction
 from ..tools.toolbox import ToolBox
+from .agent import TurnRecord
 
 
 class StandInDungeonMaster:
     def __init__(self, delay: float = 0.05) -> None:
         self._delay = delay
+        self.last_turn: TurnRecord | None = None
 
     async def take_turn(self, action: DeclaredAction, tools: ToolBox) -> AsyncIterator[str]:
         speaker = next((c.name for c in tools.party() if c.id == action.character_id), None)

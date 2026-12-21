@@ -53,3 +53,11 @@ class Settings(BaseSettings):
             "session transcripts it resumes from under a key derived from it."
         ),
     )
+    journal_dir: Path = Field(
+        default=Path.home() / ".dungeon-master" / "journal",
+        description=(
+            "Where each session's journal is written, one file per session. Outside the "
+            "repository: the journal holds adventure text, and the backend refuses to start "
+            "with a directory inside the repository's working tree (ADR-0006)."
+        ),
+    )

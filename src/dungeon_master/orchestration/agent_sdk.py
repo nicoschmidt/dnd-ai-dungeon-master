@@ -13,7 +13,6 @@ maintainer's Claude Code settings or CLAUDE.md: only the tool surface of
 
 from collections.abc import AsyncIterator, Callable
 from contextlib import aclosing
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -36,31 +35,13 @@ from ..events.contract import DeclaredAction
 from ..settings import CredentialMode, Settings
 from ..tools.registry import ToolSpec
 from ..tools.toolbox import ToolBox
-from .agent import DungeonMasterError
+from .agent import DungeonMasterError, TurnRecord
 from .credentials import CredentialSwitch
 from .prompt import system_prompt, turn_prompt
 
 SERVER = "dm"
 MAX_AGENT_TURNS_PER_ACTION = 30
 """A bound on model round trips while answering one declared action."""
-
-
-@dataclass(frozen=True)
-class TurnRecord:
-    """What one model turn cost and ran on — for the journal (#33). Never a credential.
-
-    `total_cost_usd` is as the SDK reports it, which for a resumed session was
-    measured to be cumulative over the session, not per turn.
-    """
-
-    session_id: str
-    credential_mode: CredentialMode
-    model: str
-    total_cost_usd: float | None
-    usage: dict[str, Any] | None
-    model_usage: dict[str, Any] | None
-    duration_ms: int
-    is_error: bool
 
 
 class AgentSdkDungeonMaster:
@@ -105,6 +86,7 @@ class AgentSdkDungeonMaster:
 
     async def take_turn(self, action: DeclaredAction, tools: ToolBox) -> AsyncIterator[str]:
         mode = self._credentials.mode
+        self.last_turn = TurnRecord(model=self._model, credential_mode=mode)
         options = self.options(tools)
         prompt = turn_prompt(action, tools.party(), tools.encounter())
         narrated = False
@@ -147,14 +129,14 @@ class AgentSdkDungeonMaster:
     def _record(self, mode: CredentialMode, result: ResultMessage) -> None:
         self.session_id = result.session_id
         self.last_turn = TurnRecord(
-            session_id=result.session_id,
-            credential_mode=mode,
             model=self._model,
+            credential_mode=mode,
+            agent_session_id=result.session_id,
             total_cost_usd=result.total_cost_usd,
             usage=result.usage,
             model_usage=result.model_usage,
-            duration_ms=result.duration_ms,
-            is_error=result.is_error,
+            sdk_duration_ms=result.duration_ms,
+            sdk_is_error=result.is_error,
         )
 
 

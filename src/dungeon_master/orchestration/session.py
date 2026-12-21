@@ -3,11 +3,20 @@
 import random
 import secrets
 from collections.abc import Callable
+from pathlib import Path
 
 from ..adventure.builtin import iteration_001_repository
 from ..adventure.repository import AdventureRepository
 from ..events.contract import DeclaredAction, PartyUpdated
 from ..events.log import EventLog
+from ..journal import (
+    Configuration,
+    Journal,
+    SessionStarted,
+    StateEvent,
+    journal_file,
+    utc_now,
+)
 from ..session.party import Character, PartyEntry, build_party
 from ..session.state import SessionState
 from ..tools.toolbox import ToolBox
@@ -27,9 +36,13 @@ class TableSession:
     """One table's session.
 
     `seed` seeds the dice the code rolls for the opponent, so a session's rolls
-    can be reproduced; it is drawn at random unless given, and readable for
-    the journal (#33). `adventure` is where opponents come from: iteration
-    001's built-in fight unless another is given.
+    can be reproduced; it is drawn at random unless given, and is the first
+    thing the journal records. `adventure` is where opponents come from:
+    iteration 001's built-in fight unless another is given.
+
+    The journal goes to a file of its own in `journal_dir`, or, without one,
+    stays in memory, as in tests. `configuration` is what the session runs
+    with, for the journal; it never holds a credential.
     """
 
     def __init__(
@@ -39,17 +52,29 @@ class TableSession:
         adventure: AdventureRepository | None = None,
         seed: int | None = None,
         redact: Callable[[str], str] = lambda text: text,
+        journal_dir: Path | None = None,
+        configuration: Configuration | None = None,
     ) -> None:
         self.seed = secrets.randbits(64) if seed is None else seed
         self.state = SessionState()
         self.events = EventLog()
+        session_id = self.events.session_id
+        self.journal = Journal(
+            session_id,
+            journal_file(journal_dir, session_id, utc_now()) if journal_dir else None,
+            redact=redact,
+        )
+        self.journal.write(SessionStarted, seed=self.seed, configuration=configuration)
         self.tools = ToolBox(
             self.state,
             self.events.publish,
             adventure=adventure or iteration_001_repository(),
             dice=random.Random(self.seed),
+            journal=self.journal,
         )
-        self.turns = TurnRunner(dungeon_master, self.tools, self.events.publish, redact)
+        self.turns = TurnRunner(
+            dungeon_master, self.tools, self.events.publish, self.journal, redact
+        )
 
     def enter_party(self, entry: PartyEntry) -> list[Character]:
         """Replace the party with what the group typed in, until the encounter starts.
@@ -60,7 +85,9 @@ class TableSession:
         if self.state.encounter is not None:
             raise PartyLocked()
         self.state.party = build_party(entry, self.state.party)
-        self.events.publish(PartyUpdated(party=[c.model_copy(deep=True) for c in self.state.party]))
+        event = PartyUpdated(party=[c.model_copy(deep=True) for c in self.state.party])
+        self.journal.write(StateEvent, stream="table", event=event.model_dump(mode="json"))
+        self.events.publish(event)
         return self.state.party
 
     def declare_action(self, action: DeclaredAction) -> str:
@@ -70,6 +97,7 @@ class TableSession:
         return self.turns.start(action)
 
     async def close(self) -> None:
-        """Stop a running turn and end every open stream."""
+        """Stop a running turn, end every open stream and close the journal."""
         await self.turns.cancel()
         self.events.close()
+        self.journal.close()

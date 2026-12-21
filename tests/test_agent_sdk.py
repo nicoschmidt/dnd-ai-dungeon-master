@@ -242,6 +242,25 @@ async def test_the_next_turn_resumes_the_same_agent_session(tmp_path: Path) -> N
     assert dungeon_master.last_turn.credential_mode == "subscription"
 
 
+async def test_each_turn_is_journaled_with_what_it_ran_on_and_cost(tmp_path: Path) -> None:
+    limit = RateLimitEvent(
+        rate_limit_info=RateLimitInfo(status="rejected"), uuid="u", session_id="session-1"
+    )
+    query = ScriptedQuery([init(), result()], [init(), limit])
+    app, _ = app_with(tmp_path, query)
+
+    await play(app, "first", "second")
+
+    first, second = [r for r in app.state.session.journal.records if r.type == "model_turn"]
+    assert (first.model, first.credential_mode) == ("claude-opus-5", "subscription")
+    assert (first.agent_session_id, first.total_cost_usd) == ("session-1", 0.0123)
+    assert first.error is None
+    # A turn that ends before the SDK's result says what it ran on, and
+    # carries nothing over from the turn before.
+    assert (second.model, second.credential_mode) == ("claude-opus-5", "subscription")
+    assert (second.total_cost_usd, second.error) == (None, "usage_limit_reached")
+
+
 async def test_a_switch_takes_effect_at_the_next_turn(tmp_path: Path) -> None:
     query = ScriptedQuery(
         [init(), result()],
