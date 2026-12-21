@@ -11,6 +11,7 @@ from ..events.contract import DeclaredAction, PartyUpdated
 from ..events.log import EventLog
 from ..journal import (
     Configuration,
+    CredentialSwitched,
     Journal,
     SessionStarted,
     StateEvent,
@@ -18,9 +19,11 @@ from ..journal import (
     utc_now,
 )
 from ..session.party import Character, PartyEntry, build_party
+from ..settings import CredentialMode
 from ..session.state import SessionState
 from ..tools.toolbox import ToolBox
 from .agent import DungeonMaster
+from .credentials import CredentialSwitch
 from .turn import TurnRunner
 
 
@@ -86,9 +89,14 @@ class TableSession:
             raise PartyLocked()
         self.state.party = build_party(entry, self.state.party)
         event = PartyUpdated(party=[c.model_copy(deep=True) for c in self.state.party])
-        self.journal.write(StateEvent, stream="table", event=event.model_dump(mode="json"))
+        self.journal.write(StateEvent, stream="table", event=event)
         self.events.publish(event)
         return self.state.party
+
+    def switch_credentials(self, credentials: CredentialSwitch, mode: CredentialMode) -> None:
+        """Switch what pays for the model, from the next turn on, and journal it."""
+        credentials.switch(mode)
+        self.journal.write(CredentialSwitched, credential_mode=mode)
 
     def declare_action(self, action: DeclaredAction) -> str:
         """Start a turn. Returns its id."""

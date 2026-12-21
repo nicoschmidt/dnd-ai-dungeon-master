@@ -25,6 +25,7 @@ that every existing reader can ignore does not change it.
 | `GET /api/session/stream` | The table's event stream, `text/event-stream`. Opened once by the page and kept open. |
 | `POST /api/session/actions` | Declare an action. Body: a `DeclaredAction`. Answers `202` with the `turn_id`; everything the turn produces arrives on the stream. `409` while a turn is still running — interrupting the dungeon master is deliberately not possible (ADR-0005). `422` for a body that does not fit, or a `character_id` that is not in the party. |
 | `GET /api/language` | The table's language, `{"language": "de" \| "en"}`, as `DM_LANGUAGE` configures it. The page asks once, before it renders anything; a page that cannot reach it starts in `de`. Not part of the generated contract: it is configuration, not an event. |
+| `GET /api/gm/stream`, `GET /api/gm/view` | The game master's stream and whether it runs. Not part of this contract: it carries the session journal's records ([the session journal](session-journal.md#the-game-masters-stream)). |
 | `PUT /api/session/party` | Enter the party. Body: a `PartyEntry`. Replaces the whole party, answers `200` with it, and publishes `party_updated`. `409` once the encounter has started: from then on only the dungeon master's tools change the party. `422` for a party that does not fit. |
 
 One table, one session, in one process. The session lives as long as the
@@ -73,6 +74,8 @@ not on it cannot be built, let alone sent. Hidden information — the opponent's
 numbers, roll records, tool calls, the plan — has no event type here at all; it
 belongs to the game master's stream
 ([ADR-0006](adr/0006-game-master-view-and-session-journal.md)).
+`tests/test_game_master_view.py` holds the list and fails when the contract
+has a type off it, or when the stream sends one during a fight.
 
 | Event | Carries | Meaning |
 | --- | --- | --- |
@@ -181,7 +184,7 @@ does not name.
 | `add_condition`, `remove_condition` | `target`, `condition` |
 | `end_turn` | — |
 | `end_encounter` | `outcome` |
-| `update_plan` | `plan` — refuses until #34 |
+| `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
 
 `target` is a character's id or `opponent`. `mode` is `normal`, `advantage` or
 `disadvantage`. `damage_type`, `ability`, `condition` and `outcome` take the

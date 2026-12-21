@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -23,7 +24,7 @@ from ..orchestration.credentials import CredentialSwitch
 from ..orchestration.session import TableSession
 from ..orchestration.stand_in import StandInDungeonMaster
 from ..settings import Language, Settings
-from . import session
+from . import game_master, session
 
 logger = logging.getLogger(__name__)
 
@@ -132,11 +133,21 @@ def create_app(
     app.state.session = table
     app.state.credentials = credentials
     app.state.language = settings.language
+    app.state.game_master_view = settings.game_master_view
     app.include_router(router)
     app.include_router(session.router)
+    app.include_router(game_master.router)
 
     # Mounted last: a mount at "/" would otherwise shadow the API routes.
     if client_dist.is_dir():
+        index = client_dist / "index.html"
+
+        # The game master view is a route of the same client: the page decides
+        # by its path what to render.
+        @app.get("/gm", include_in_schema=False)
+        def game_master_view() -> FileResponse:
+            return FileResponse(index)
+
         app.mount("/", StaticFiles(directory=client_dist, html=True), name="client")
     else:
         logger.warning(

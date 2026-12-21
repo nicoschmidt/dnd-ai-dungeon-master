@@ -1,0 +1,164 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { JournalRecord } from '../contract/journal.ts'
+import { GameMasterView } from './GameMasterView.tsx'
+import { session } from './records.fixture.ts'
+
+// jsdom has no EventSource. This one records what was opened and lets a test
+// deliver records as the backend would.
+class FakeEventSource {
+  static CLOSED = 2
+  static opened: FakeEventSource[] = []
+  readyState = 1
+  onopen: (() => void) | null = null
+  onerror: (() => void) | null = null
+  private listeners = new Map<string, (message: MessageEvent<string>) => void>()
+
+  readonly url: string
+
+  constructor(url: string) {
+    this.url = url
+    FakeEventSource.opened.push(this)
+  }
+
+  addEventListener(type: string, listener: (message: MessageEvent<string>) => void) {
+    this.listeners.set(type, listener)
+  }
+
+  close() {
+    this.readyState = FakeEventSource.CLOSED
+  }
+
+  deliver(...records: JournalRecord[]) {
+    for (const record of records) {
+      const message = new MessageEvent('message', {
+        data: JSON.stringify(record),
+        lastEventId: `${record.session_id}:${record.seq}`,
+      })
+      this.listeners.get(record.type)?.(message)
+    }
+  }
+}
+
+function backend(view: Promise<Response>, credentials?: Promise<Response>) {
+  const fetch = vi.fn((url: string) =>
+    url === '/api/gm/view' ? view : (credentials ?? Promise.reject(new TypeError('offline'))),
+  )
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+beforeEach(() => {
+  FakeEventSource.opened = []
+  vi.stubGlobal('EventSource', FakeEventSource)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+async function live() {
+  backend(Promise.resolve(Response.json({ enabled: true })))
+  render(<GameMasterView />)
+  await waitFor(() => expect(FakeEventSource.opened).toHaveLength(1))
+  const [source] = FakeEventSource.opened
+  act(() => source.deliver(...session))
+  return source
+}
+
+describe('the game master view', () => {
+  it('says so when it is switched off, and opens no stream', async () => {
+    backend(Promise.resolve(Response.json({ enabled: false })))
+
+    render(<GameMasterView />)
+
+    expect(await screen.findByText(/switched off/)).toBeTruthy()
+    expect(FakeEventSource.opened).toEqual([])
+  })
+
+  it('reads the game master’s stream, not the table’s', async () => {
+    const source = await live()
+
+    expect(source.url).toBe('/api/gm/stream')
+  })
+
+  it('shows the opponent’s hidden numbers', async () => {
+    await live()
+    const opponent = within(screen.getByRole('region', { name: 'Opponent' }))
+
+    expect(opponent.getByText('Ogre')).toBeTruthy()
+    expect(opponent.getByText('11')).toBeTruthy()
+    expect(opponent.getByText('59 / 68')).toBeTruthy()
+    expect(opponent.getByText('prone')).toBeTruthy()
+  })
+
+  it('shows the current plan and keeps the earlier ones', async () => {
+    await live()
+    const plan = within(screen.getByRole('region', { name: 'Plan' }))
+
+    expect(plan.getByText('The ogre gets up and attacks Brann.')).toBeTruthy()
+    const earlier = plan.getByRole('list', { name: 'Earlier plans' })
+    expect(within(earlier).getByText(/Let the ogre bargain first/)).toBeTruthy()
+  })
+
+  it('shows every tool call with its arguments, its rolls, and a refusal’s reason', async () => {
+    await live()
+    const list = screen.getByRole('list', { name: 'Tool calls' })
+    const calls = within(list)
+
+    // Newest first.
+    expect([...list.children].map((item) => item.querySelector('strong')?.textContent)).toEqual([
+      'update_plan',
+      'apply_damage',
+      'cast_fireball',
+      'start_encounter',
+      'update_plan',
+    ])
+    expect(calls.getByText('{"opponent_id":"ogre"}')).toBeTruthy()
+    expect(calls.getByText('Ogre: initiative — 1d20-1: 11 − 1 = 10')).toBeTruthy()
+    expect(calls.getByText('refused')).toBeTruthy()
+    expect(calls.getByText("No tool 'cast_fireball'.")).toBeTruthy()
+  })
+
+  it('shows each turn’s tokens and its own cost', async () => {
+    await live()
+    const turns = within(screen.getByRole('list', { name: 'Turns' }))
+
+    expect(turns.getByText('1200 in · 80 out · 3000 cached')).toBeTruthy()
+    expect(turns.getByText('Cost $0.0500')).toBeTruthy()
+    expect(turns.getByText('Cost $0.0300')).toBeTruthy()
+  })
+
+  it('shows the active credential mode and switches it', async () => {
+    await live()
+    const fetch = backend(
+      Promise.resolve(Response.json({ enabled: true })),
+      Promise.resolve(Response.json({ mode: 'subscription', api_key_configured: true })),
+    )
+    const credential = within(screen.getByRole('group', { name: 'Runs on' }))
+
+    expect(credential.getByRole('button', { name: 'API key', pressed: true })).toBeTruthy()
+    fireEvent.click(credential.getByRole('button', { name: 'Subscription' }))
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/session/credentials', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ mode: 'subscription' }),
+      }),
+    )
+  })
+
+  it('says when no API key is configured', async () => {
+    await live()
+    backend(
+      Promise.resolve(Response.json({ enabled: true })),
+      Promise.resolve(Response.json({ detail: 'no key' }, { status: 422 })),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Subscription' }))
+
+    expect(await screen.findByText(/No API key is configured/)).toBeTruthy()
+  })
+})

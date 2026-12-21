@@ -2,13 +2,22 @@
 
 import time
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
 
 from ..adventure.repository import AdventureRepository
 from ..events.contract import EncounterUpdated, PartyUpdated, TableEvent
-from ..journal import Journal, Rolled, StateEvent, ToolCalled
+from ..journal import (
+    Journal,
+    Opponent,
+    OpponentUpdated,
+    PlanUpdated,
+    Rolled,
+    StateEvent,
+    ToolCalled,
+)
 from ..rules.dice import RandomSource
 from ..session.party import Character
 from ..session.state import Encounter, SessionState
@@ -26,12 +35,13 @@ class ToolBox:
     published. That is what makes ADR-0002's third commitment checkable: no
     number reaches the status panel except through here.
 
-    The opponent's state is compared too, but never published: it is hidden.
-    Its changes go to the journal only, as state events on the game master's
-    stream, which the game master view (#34) will carry.
+    The opponent's state and the plan are compared too, but never published:
+    they are hidden. Their changes go to the journal only, which the game
+    master's stream carries.
 
     Every call is journaled (ADR-0006), refusals included: the call itself,
-    then each roll it made, then each state event it caused.
+    then each roll it made, then each state event it caused, then the plan it
+    wrote.
     """
 
     def __init__(
@@ -71,7 +81,11 @@ class ToolBox:
         # even if a handler changed something and then refused.
         after = self._snapshot()
         table = self._table_events(before, after)
-        hidden = self._hidden_events(before, after)
+        hidden = (
+            [OpponentUpdated(opponent=after.opponent)]
+            if after.opponent is not None and after.opponent != before.opponent
+            else []
+        )
         data = result.model_dump(mode="json")["data"]
         call = self._journal.write(
             ToolCalled,
@@ -80,17 +94,17 @@ class ToolBox:
             ok=result.ok,
             result=data,
             reason=result.reason,
-            events=[event.type for event in table] + [event["type"] for event in hidden],
+            events=[event.type for event in [*table, *hidden]],
             duration_ms=(time.perf_counter() - started) * 1000,
         )
         for roll in data.get("rolls", []):
             self._journal.write(Rolled, tool_call=call.seq, **roll)
         for event in table:
-            self._journal.write(
-                StateEvent, stream="table", event=event.model_dump(mode="json"), tool_call=call.seq
-            )
+            self._journal.write(StateEvent, stream="table", event=event, tool_call=call.seq)
         for event in hidden:
             self._journal.write(StateEvent, stream="game_master", event=event, tool_call=call.seq)
+        if after.plan != before.plan and after.plan is not None:
+            self._journal.write(PlanUpdated, tool_call=call.seq, plan=after.plan)
         for event in table:
             self._publish(event)
         return result
@@ -108,35 +122,46 @@ class ToolBox:
             return ToolResult.refused(f"Invalid arguments for {name}: {problems}.")
         return tool.handler(self._context, args)
 
-    def _snapshot(self) -> dict[str, Any]:
+    def _snapshot(self) -> "_Snapshot":
         encounter = self._state.encounter
         opponent = self._state.opponent
-        return {
-            "party": [c.model_dump(mode="json") for c in self._state.party],
-            "encounter": encounter.model_dump(mode="json") if encounter else None,
-            "opponent": None
+        return _Snapshot(
+            party=[c.model_dump() for c in self._state.party],
+            encounter=encounter.model_dump() if encounter else None,
+            opponent=None
             if opponent is None
-            else {
-                "monster": opponent.monster.id,
-                "current_hit_points": opponent.current_hit_points,
-                "conditions": list(opponent.conditions),
-                "attacks_this_turn": opponent.attacks_this_turn,
-                "initiative": opponent.initiative.total,
-            },
-        }
+            else Opponent(
+                monster=opponent.monster.id,
+                name=opponent.monster.name,
+                armour_class=opponent.monster.armour_class,
+                current_hit_points=opponent.current_hit_points,
+                max_hit_points=opponent.monster.hit_points,
+                conditions=list(opponent.conditions),
+                attacks_this_turn=opponent.attacks_this_turn,
+                initiative=opponent.initiative.total,
+            ),
+            plan=self._state.plan,
+        )
 
-    def _table_events(self, before: dict[str, Any], after: dict[str, Any]) -> list[TableEvent]:
-        events: list[TableEvent] = []
-        if after["party"] != before["party"]:
+    def _table_events(
+        self, before: "_Snapshot", after: "_Snapshot"
+    ) -> list[PartyUpdated | EncounterUpdated]:
+        events: list[PartyUpdated | EncounterUpdated] = []
+        if after.party != before.party:
             events.append(PartyUpdated(party=[c.model_copy(deep=True) for c in self._state.party]))
-        if after["encounter"] != before["encounter"]:
+        if after.encounter != before.encounter:
             encounter = self._state.encounter
             events.append(
                 EncounterUpdated(encounter=encounter.model_copy(deep=True) if encounter else None)
             )
         return events
 
-    def _hidden_events(self, before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
-        if after["opponent"] == before["opponent"]:
-            return []
-        return [{"type": "opponent_updated", "opponent": after["opponent"]}]
+
+@dataclass(frozen=True)
+class _Snapshot:
+    """What a call is compared on: the public state, and the hidden."""
+
+    party: list[dict[str, Any]]
+    encounter: dict[str, Any] | None
+    opponent: Opponent | None
+    plan: str | None

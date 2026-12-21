@@ -1,0 +1,309 @@
+import { type ReactNode, useEffect, useState } from 'react'
+
+import {
+  JOURNAL_RECORD_TYPES,
+  type Configuration,
+  type Opponent,
+  type PlanUpdated,
+} from '../contract/journal.ts'
+import { useStrings } from '../language/strings.ts'
+import { useEventStream } from '../stream/useEventStream.ts'
+import {
+  applyRecord,
+  describeRoll,
+  initialGameMasterState,
+  tokens,
+  type ToolCallEntry,
+  type TurnEntry,
+} from './gmState.ts'
+
+type Availability = 'checking' | 'on' | 'off' | 'unreachable'
+type CredentialMode = Configuration['credential_mode']
+
+// The game master view, /gm: everything the table does not see, rendered from
+// the journal's records on the game master's stream and from nothing else
+// (ADR-0006). The only control is the credential switch (ADR-0007).
+export function GameMasterView() {
+  const t = useStrings()
+  const [availability, setAvailability] = useState<Availability>('checking')
+
+  useEffect(() => {
+    fetch('/api/gm/view')
+      .then((response) => response.json())
+      .then((body: { enabled?: unknown }) => setAvailability(body.enabled === true ? 'on' : 'off'))
+      .catch(() => setAvailability('unreachable'))
+  }, [])
+
+  if (availability === 'on') return <LiveView />
+  return (
+    <div className="gm">
+      <Header />
+      <p className="gm-notice" role={availability === 'checking' ? 'status' : 'alert'}>
+        {t.gm[availability]}
+      </p>
+    </div>
+  )
+}
+
+function LiveView() {
+  const t = useStrings()
+  const { state, connection } = useEventStream(
+    '/api/gm/stream',
+    JOURNAL_RECORD_TYPES,
+    applyRecord,
+    initialGameMasterState,
+  )
+
+  return (
+    <div className="gm">
+      <Header>
+        {state.seed !== null && <span className="gm-seed">{t.gm.seed(String(state.seed))}</span>}
+        <p className={`connection ${connection}`}>
+          <span className="dot" aria-hidden="true" />
+          {t.connection[connection]}
+        </p>
+      </Header>
+      <div className="gm-side">
+        <OpponentPanel opponent={state.opponent} />
+        <PlanPanel plans={state.plans} />
+        <CredentialPanel mode={state.credentialMode} configuration={state.configuration} />
+      </div>
+      <div className="gm-log">
+        <TurnsPanel turns={state.turns} />
+        <CallsPanel calls={state.calls} />
+      </div>
+    </div>
+  )
+}
+
+function Header({ children }: { children?: ReactNode }) {
+  const t = useStrings()
+  return (
+    <header className="table-header gm-header">
+      <h1 className="brand">{t.gm.title}</h1>
+      {children}
+      <a className="secondary" href="/">
+        {t.gm.toTable}
+      </a>
+    </header>
+  )
+}
+
+function OpponentPanel({ opponent }: { opponent: Opponent | null }) {
+  const t = useStrings()
+  return (
+    <section className="gm-panel" aria-labelledby="gm-opponent">
+      <h2 id="gm-opponent" className="eyebrow">
+        {t.gm.opponent}
+      </h2>
+      {opponent === null ? (
+        <p className="gm-empty">{t.gm.noOpponent}</p>
+      ) : (
+        <>
+          <p className="gm-name">{opponent.name}</p>
+          <dl className="gm-facts">
+            <dt>{t.gm.armourClass}</dt>
+            <dd>{opponent.armour_class}</dd>
+            <dt>{t.gm.hitPoints}</dt>
+            <dd>
+              {opponent.current_hit_points} / {opponent.max_hit_points}
+            </dd>
+            <dt>{t.gm.initiative}</dt>
+            <dd>{opponent.initiative}</dd>
+            <dt>{t.gm.attacksThisTurn}</dt>
+            <dd>{opponent.attacks_this_turn}</dd>
+            <dt>{t.gm.conditions}</dt>
+            <dd>
+              {opponent.conditions.length === 0
+                ? t.gm.none
+                : opponent.conditions.map((c) => t.conditions[c]).join(', ')}
+            </dd>
+          </dl>
+        </>
+      )}
+    </section>
+  )
+}
+
+function PlanPanel({ plans }: { plans: PlanUpdated[] }) {
+  const t = useStrings()
+  const current = plans.at(-1)
+  const earlier = plans.slice(0, -1).reverse()
+  return (
+    <section className="gm-panel" aria-labelledby="gm-plan">
+      <h2 id="gm-plan" className="eyebrow">
+        {t.gm.plan}
+      </h2>
+      {current === undefined ? (
+        <p className="gm-empty">{t.gm.noPlan}</p>
+      ) : (
+        <p className="gm-plan">{current.plan}</p>
+      )}
+      {earlier.length > 0 && (
+        <details>
+          <summary>{t.gm.earlierPlans}</summary>
+          <ol className="gm-plans" aria-label={t.gm.earlierPlans}>
+            {earlier.map((plan) => (
+              <li key={plan.seq}>
+                <time dateTime={plan.at}>{clock(plan.at)}</time> {plan.plan}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </section>
+  )
+}
+
+function CredentialPanel({
+  mode,
+  configuration,
+}: {
+  mode: CredentialMode | null
+  configuration: Configuration | null
+}) {
+  const t = useStrings()
+  const [problem, setProblem] = useState<string | null>(null)
+
+  async function choose(choice: CredentialMode) {
+    const response = await fetch('/api/session/credentials', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: choice }),
+    }).catch(() => null)
+    if (response?.ok) setProblem(null)
+    else setProblem(response?.status === 422 ? t.gm.noKey : t.gm.switchFailed)
+  }
+
+  const modes: CredentialMode[] = ['subscription', 'api_key']
+  return (
+    <section className="gm-panel" aria-labelledby="gm-credential">
+      <h2 id="gm-credential" className="eyebrow">
+        {t.gm.credential}
+      </h2>
+      <div className="gm-switch" role="group" aria-label={t.gm.activeMode}>
+        {modes.map((choice) => (
+          <button
+            key={choice}
+            type="button"
+            className="secondary"
+            aria-pressed={choice === mode}
+            disabled={choice === 'api_key' && configuration?.api_key_configured === false}
+            onClick={() => void choose(choice)}
+          >
+            {t.gm.modes[choice]}
+          </button>
+        ))}
+      </div>
+      <p className="gm-empty">{t.gm.nextTurn}</p>
+      {problem && <p role="alert">{problem}</p>}
+    </section>
+  )
+}
+
+function TurnsPanel({ turns }: { turns: TurnEntry[] }) {
+  const t = useStrings()
+  return (
+    <section className="gm-panel" aria-labelledby="gm-turns">
+      <h2 id="gm-turns" className="eyebrow">
+        {t.gm.turns}
+      </h2>
+      {turns.length === 0 ? (
+        <p className="gm-empty">{t.gm.noTurns}</p>
+      ) : (
+        <ol className="gm-entries" aria-label={t.gm.turns} reversed>
+          {turns
+            .map((entry, index) => ({ entry, index }))
+            .reverse()
+            .map(({ entry: { turn, cost }, index }) => {
+              const used = tokens(turn)
+              return (
+                <li key={turn.seq} className="gm-entry">
+                  <p className="gm-entry-head">
+                    <strong>{t.gm.turn(index + 1)}</strong>
+                    <span>{turn.action.text}</span>
+                  </p>
+                  <p className="gm-entry-facts">
+                    <span>{turn.model ?? t.gm.noModel}</span>
+                    {turn.credential_mode && <span>{t.gm.modes[turn.credential_mode]}</span>}
+                    {used && <span>{t.gm.tokens(used.input, used.output, used.cached)}</span>}
+                    {cost !== null && (
+                      <span>
+                        {t.gm.cost} {usd(cost)}
+                      </span>
+                    )}
+                    <span>{t.gm.latency((turn.latency_ms / 1000).toFixed(1))}</span>
+                  </p>
+                  {turn.error && (
+                    <p role="alert">
+                      {t.gm.error}: {turn.error}
+                    </p>
+                  )}
+                </li>
+              )
+            })}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+function CallsPanel({ calls }: { calls: ToolCallEntry[] }) {
+  const t = useStrings()
+  return (
+    <section className="gm-panel" aria-labelledby="gm-calls">
+      <h2 id="gm-calls" className="eyebrow">
+        {t.gm.calls}
+      </h2>
+      {calls.length === 0 ? (
+        <p className="gm-empty">{t.gm.noCalls}</p>
+      ) : (
+        <ol className="gm-entries" aria-label={t.gm.calls}>
+          {[...calls].reverse().map(({ call, rolls }) => {
+            const { rolls: _rolls, ...result } = call.result
+            return (
+              <li key={call.seq} className={call.ok ? 'gm-entry' : 'gm-entry refused'}>
+                <p className="gm-entry-head">
+                  <strong className="gm-code">{call.name}</strong>
+                  {!call.ok && <span className="tag">{t.gm.refused}</span>}
+                  <time dateTime={call.at}>{clock(call.at)}</time>
+                </p>
+                <p className="gm-code" aria-label={t.gm.arguments}>
+                  {JSON.stringify(call.arguments)}
+                </p>
+                {rolls.length > 0 && (
+                  <ul className="gm-rolls" aria-label={t.gm.rolls}>
+                    {rolls.map((roll) => (
+                      <li key={roll.seq}>{describeRoll(roll, t.gm.rollModes)}</li>
+                    ))}
+                  </ul>
+                )}
+                {call.ok ? (
+                  Object.keys(result).length > 0 && (
+                    <p className="gm-code" aria-label={t.gm.result}>
+                      {JSON.stringify(result)}
+                    </p>
+                  )
+                ) : (
+                  <p role="note">{call.reason}</p>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+function usd(amount: number): string {
+  return `$${amount.toFixed(4)}`
+}
+
+function clock(at: string): string {
+  return new Date(at).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}

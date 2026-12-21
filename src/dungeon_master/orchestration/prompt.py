@@ -40,6 +40,9 @@ ask the players; never narrate something a tool refused.
 - Anything that is not an attack, a saving throw, damage or healing — talking, \
 hiding, helping, a skill check — you decide narratively. You may set a condition \
 with a tool; you may not change a number by describing it.
+- Keep your plan with update_plan: what you intend next, what you are holding \
+back, and what you expect the players to do. Write it at the start and whenever it \
+changes. Only the game master view shows it, never the players.
 
 The order of a fight:
 1. When the fight begins, call start_encounter with opponent_id "{opponent_id}", \

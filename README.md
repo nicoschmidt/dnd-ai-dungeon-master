@@ -151,12 +151,14 @@ curl -X POST http://127.0.0.1:8000/api/session/actions \
   -H 'content-type: application/json' -d '{"text": "I attack the ogre, 17"}'
 ```
 
-Every tool call and its result, every roll, every change of state and each
-turn's cost are in the session journal, one file per session in
-`DM_JOURNAL_DIR` (default `~/.dungeon-master/journal`); what the model was told
-and answered word for word is in Claude Code's session transcripts. Where
-they are and how to read them is in
-[docs/runtime.md](docs/runtime.md#where-to-look). With
+The game master view at <http://127.0.0.1:8000/gm> shows what the table does
+not: the opponent's numbers, the dungeon master's plan, every tool call and
+roll, each turn's tokens and cost, and the switch between subscription and API
+key. `DM_GAME_MASTER_VIEW=false` turns it off. What it shows comes from the
+session journal, one file per session in `DM_JOURNAL_DIR` (default
+`~/.dungeon-master/journal`); what the model was told and answered word for
+word is in Claude Code's session transcripts. Where they are and how to read
+them is in [docs/runtime.md](docs/runtime.md#where-to-look). With
 `DM_DUNGEON_MASTER=stand_in`, the stand-in answers every action by echoing it,
 word by word — useful for working on the stream without a model.
 

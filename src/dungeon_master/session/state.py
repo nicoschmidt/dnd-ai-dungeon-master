@@ -4,9 +4,9 @@ One table, one session, held in memory: surviving a restart is out of scope
 for iteration 001. Only tools change what is held here.
 
 Some of it is public — the party and the `Encounter` — and reaches the table
-as events. The rest is hidden: the opponent's state and the initiative behind
-the turn order. Nothing sends that to the table's stream; the game master view
-(#34) will show it.
+as events. The rest is hidden: the opponent's state, the initiative behind the
+turn order and the dungeon master's plan. Nothing sends that to the table's
+stream; the game master view shows it, from the journal.
 """
 
 from dataclasses import dataclass, field
@@ -73,6 +73,8 @@ class SessionState:
     opponent: OpponentState | None = None
     initiative: dict[str, InitiativeEntry] = field(default_factory=dict)
     """The characters' reported initiative, in the order it was reported."""
+    plan: str | None = None
+    """What the dungeon master intends, as it last wrote it. Hidden (ADR-0006)."""
 
     def character(self, character_id: str) -> Character | None:
         return next((c for c in self.party if c.id == character_id), None)

@@ -135,13 +135,14 @@ def test_an_unknown_character_is_refused_with_the_known_ones(toolbox: ToolBox) -
     assert "brann" in result.reason
 
 
-def test_a_tool_not_yet_implemented_refuses_and_names_its_issue(
-    toolbox: ToolBox, published: list
+def test_the_plan_replaces_the_last_one_and_never_reaches_the_table(
+    toolbox: ToolBox, state: SessionState, published: list
 ) -> None:
-    result = toolbox.call("update_plan", {"plan": "Let the ogre bargain first."})
+    toolbox.call("update_plan", {"plan": "Let the ogre bargain first."})
+    result = toolbox.call("update_plan", {"plan": "The ogre attacks Mira."})
 
-    assert not result.ok
-    assert "#34" in result.reason
+    assert result.ok
+    assert state.plan == "The ogre attacks Mira."
     assert published == []
 
 

@@ -117,7 +117,7 @@ class TurnRunner:
         self._journal.write(
             ModelTurn,
             turn_id=turn_id,
-            action=action.model_dump(mode="json"),
+            action=action,
             narration=narration,
             latency_ms=(time.perf_counter() - accepted) * 1000,
             error=error.code if error else None,
