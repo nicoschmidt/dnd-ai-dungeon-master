@@ -151,9 +151,12 @@ curl -X POST http://127.0.0.1:8000/api/session/actions \
   -H 'content-type: application/json' -d '{"text": "I attack the ogre, 17"}'
 ```
 
-What the model was told and answered, every tool call and its result, and the
-cost are in Claude Code's session transcripts; where they are and how to read
-them is in [docs/runtime.md](docs/runtime.md#where-to-look). With
+Every tool call and its result, every roll, every change of state and each
+turn's cost are in the session journal, one file per session in
+`DM_JOURNAL_DIR` (default `~/.dungeon-master/journal`); what the model was told
+and answered word for word is in Claude Code's session transcripts. Where
+they are and how to read them is in
+[docs/runtime.md](docs/runtime.md#where-to-look). With
 `DM_DUNGEON_MASTER=stand_in`, the stand-in answers every action by echoing it,
 word by word — useful for working on the stream without a model.
 
@@ -203,14 +206,15 @@ per component of the [architecture](docs/architecture.md):
 | --- | --- | --- |
 | `dungeon_master.api` | API layer | FastAPI — the only package that may |
 | `dungeon_master.orchestration` | Session orchestration | Claude Agent SDK — the only package that may |
-| `dungeon_master.tools` | Tool layer | rules core, session state, events — neither a web framework nor the SDK |
+| `dungeon_master.tools` | Tool layer | rules core, session state, events, journal — neither a web framework nor the SDK |
 | `dungeon_master.events` | The table's event contract | session state — neither a web framework nor the SDK |
 | `dungeon_master.rules` | Rules core | neither a web framework nor the SDK |
 | `dungeon_master.session` | Session state | neither a web framework nor the SDK |
 | `dungeon_master.adventure` | AdventureRepository port, content models | rules core — neither a web framework nor the SDK |
 | `dungeon_master.ingest` | The ingest tools: crops, text recognition, comparison ([docs/ingest/](docs/ingest/README.md)) | neither a web framework nor the SDK: no model calls |
+| `dungeon_master.journal` | The session journal ([docs/session-journal.md](docs/session-journal.md)) | neither a web framework nor the SDK |
 
-The last six rows are enforced, not merely intended:
+The last seven rows are enforced, not merely intended:
 `tests/test_layer_boundary.py` fails on any such import, and CI runs it on
 every pull request.
 
@@ -225,6 +229,8 @@ backend in `tests/`.
   screen receives, and what it sends
 - [What happens when it runs](docs/runtime.md) — processes, the flow of one
   declared action, and where to look when debugging
+- [The session journal](docs/session-journal.md) — what a session records,
+  and how to read it
 - [Decision records](docs/adr/README.md)
 - [Process](docs/process.md) — how work moves from idea to merge, following
   [ai-dev-process](https://github.com/nicoschmidt/ai-dev-process)

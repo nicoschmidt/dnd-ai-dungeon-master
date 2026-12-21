@@ -5,6 +5,7 @@ from fakes import FixedDice
 
 from dungeon_master.adventure.repository import InMemoryAdventureRepository
 from dungeon_master.events.contract import EncounterUpdated, PartyUpdated
+from dungeon_master.journal import Journal
 from dungeon_master.session.party import Character
 from dungeon_master.session.state import Encounter, SessionState
 from dungeon_master.tools import schemas
@@ -57,7 +58,9 @@ def published() -> list:
 
 @pytest.fixture
 def toolbox(state: SessionState, published: list) -> ToolBox:
-    return ToolBox(state, published.append, adventure=NO_ADVENTURE, dice=FixedDice())
+    return ToolBox(
+        state, published.append, adventure=NO_ADVENTURE, dice=FixedDice(), journal=Journal("test")
+    )
 
 
 def test_the_surface_is_the_one_the_specification_names() -> None:
@@ -257,6 +260,7 @@ def test_an_encounter_change_publishes_the_public_encounter(
         published.append,
         adventure=NO_ADVENTURE,
         dice=FixedDice(),
+        journal=Journal("test"),
         tools=[ToolSpec("start_encounter", "test", schemas.StartEncounter, start)],
     )
 
@@ -277,6 +281,7 @@ def test_a_change_is_published_even_when_the_handler_then_refuses(
         published.append,
         adventure=NO_ADVENTURE,
         dice=FixedDice(),
+        journal=Journal("test"),
         tools=[ToolSpec("heal", "test", schemas.Heal, half_done)],
     )
 

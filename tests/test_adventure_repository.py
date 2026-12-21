@@ -21,6 +21,7 @@ from dungeon_master.adventure.repository import (
     InMemoryAdventureRepository,
     UnknownContent,
 )
+from dungeon_master.journal import Journal
 from dungeon_master.session.party import Character
 from dungeon_master.session.state import SessionState
 from dungeon_master.tools.toolbox import ToolBox
@@ -234,7 +235,11 @@ def test_the_encounter_tools_fight_the_packages_mill_rat_on_fixed_dice() -> None
     )
     dice = FixedDice()
     tools = ToolBox(
-        state, lambda event: None, adventure=FileSystemAdventureRepository(EXAMPLE), dice=dice
+        state,
+        lambda event: None,
+        adventure=FileSystemAdventureRepository(EXAMPLE),
+        dice=dice,
+        journal=Journal("test"),
     )
 
     def call(tool: str, **arguments):

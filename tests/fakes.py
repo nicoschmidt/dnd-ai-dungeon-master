@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from dungeon_master.events.contract import DeclaredAction
+from dungeon_master.orchestration.agent import TurnRecord
 from dungeon_master.tools.result import ToolResult
 from dungeon_master.tools.toolbox import ToolBox
 
@@ -38,6 +39,7 @@ class ScriptedDungeonMaster:
         self.steps = steps
         self.actions: list[DeclaredAction] = []
         self.results: list[ToolResult] = []
+        self.last_turn: TurnRecord | None = None
 
     async def take_turn(self, action: DeclaredAction, tools: ToolBox) -> AsyncIterator[str]:
         self.actions.append(action)

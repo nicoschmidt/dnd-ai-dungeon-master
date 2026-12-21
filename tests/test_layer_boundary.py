@@ -23,6 +23,7 @@ GUARDED_PACKAGES = (
     "dungeon_master.tools",
     "dungeon_master.adventure",
     "dungeon_master.ingest",
+    "dungeon_master.journal",
 )
 
 FORBIDDEN = (

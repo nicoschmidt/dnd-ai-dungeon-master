@@ -4,7 +4,10 @@ Runs before any test module is imported, which matters: importing
 `dungeon_master.api.app` builds the application from `Settings` once.
 """
 
+import atexit
 import os
+import shutil
+import tempfile
 
 from dungeon_master.settings import Settings
 
@@ -13,3 +16,9 @@ for name in [n for n in os.environ if n.startswith("DM_")]:
 
 # Never read the repository's `.env`: it may hold a real API key.
 Settings.model_config["env_file"] = None
+
+# Every application a test builds writes a journal; none of them belongs in
+# the developer's own journal directory.
+_journals = tempfile.mkdtemp(prefix="dm-test-journals-")
+atexit.register(shutil.rmtree, _journals, ignore_errors=True)
+os.environ["DM_JOURNAL_DIR"] = _journals

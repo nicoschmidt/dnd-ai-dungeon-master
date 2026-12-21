@@ -7,9 +7,11 @@ stand-in.
 """
 
 from collections.abc import AsyncIterator
-from typing import Protocol
+from dataclasses import dataclass
+from typing import Any, Protocol
 
 from ..events.contract import DeclaredAction, ErrorCode
+from ..settings import CredentialMode
 from ..tools.toolbox import ToolBox
 
 
@@ -27,7 +29,32 @@ class DungeonMasterError(Exception):
         self.message = message
 
 
+@dataclass(frozen=True)
+class TurnRecord:
+    """What one model turn ran on and cost, for the journal. Never a credential.
+
+    Its fields are the journal's `model_turn` fields of the same names.
+
+    The model and the credential mode are known when the turn starts; the rest
+    arrives with the SDK's result and stays None when the turn ends without
+    one. `total_cost_usd` is as the SDK reports it, which for a resumed session
+    was measured to be cumulative over the session, not per turn.
+    """
+
+    model: str
+    credential_mode: CredentialMode
+    agent_session_id: str | None = None
+    total_cost_usd: float | None = None
+    usage: dict[str, Any] | None = None
+    model_usage: dict[str, Any] | None = None
+    sdk_duration_ms: int | None = None
+    sdk_is_error: bool | None = None
+
+
 class DungeonMaster(Protocol):
+    last_turn: TurnRecord | None
+    """The last turn's record, once `take_turn` has run; None without a model."""
+
     def take_turn(self, action: DeclaredAction, tools: ToolBox) -> AsyncIterator[str]:
         """Answer one declared action.
 

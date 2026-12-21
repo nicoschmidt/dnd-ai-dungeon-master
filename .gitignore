@@ -6,6 +6,8 @@
 /adventures/
 /scans/
 *.scan.*
+# Session journals hold adventure text; they belong outside the repository (ADR-0006).
+*.journal.jsonl
 
 # Secrets and local configuration
 .env

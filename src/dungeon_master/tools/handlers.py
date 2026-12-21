@@ -2,8 +2,8 @@
 
 Handlers translate between the session's state and the rules core, and write
 the rules' result back. They do no arithmetic of their own. Every roll the
-code makes goes back to the model in the result, under `rolls`, so the journal
-(#33) can record it.
+code makes goes back to the model in the result, under `rolls`, where the
+`ToolBox` journals it.
 
 The opponent's state is hidden: handlers change it, but the `ToolBox` never
 publishes it, and results that only concern the opponent change nothing the

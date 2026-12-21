@@ -2,8 +2,10 @@
 
 import asyncio
 import logging
+import time
 import traceback
 from collections.abc import Callable
+from dataclasses import asdict
 from uuid import uuid4
 
 from ..events.contract import (
@@ -14,6 +16,7 @@ from ..events.contract import (
     TurnFinished,
     TurnStarted,
 )
+from ..journal import Journal, ModelTurn
 from ..tools.toolbox import ToolBox
 from .agent import DungeonMaster, DungeonMasterError
 
@@ -32,7 +35,9 @@ class TurnRunner:
     """Runs one turn at a time and publishes what happens in it.
 
     Every `turn_started` is followed by a `turn_finished`, also when the
-    dungeon master fails; the failure is an `error` event in between.
+    dungeon master fails; the failure is an `error` event in between. Just
+    before `turn_finished`, the turn is journaled: what the table was told,
+    what the model cost, and the error, if there was one.
     """
 
     def __init__(
@@ -40,11 +45,13 @@ class TurnRunner:
         dungeon_master: DungeonMaster,
         tools: ToolBox,
         publish: Callable[[TableEvent], object],
+        journal: Journal,
         redact: Callable[[str], str] = lambda text: text,
     ) -> None:
         self._dungeon_master = dungeon_master
         self._tools = tools
         self._publish = publish
+        self._journal = journal
         self._redact = redact
         self._task: asyncio.Task[None] | None = None
 
@@ -57,8 +64,9 @@ class TurnRunner:
         if self.busy:
             raise TurnInProgress()
         turn_id = uuid4().hex[:12]
+        accepted = time.perf_counter()
         self._publish(TurnStarted(turn_id=turn_id, action=action))
-        self._task = asyncio.create_task(self._run(turn_id, action))
+        self._task = asyncio.create_task(self._run(turn_id, action, accepted))
         return turn_id
 
     async def wait(self) -> None:
@@ -74,20 +82,44 @@ class TurnRunner:
             except asyncio.CancelledError:
                 pass
 
-    async def _run(self, turn_id: str, action: DeclaredAction) -> None:
+    async def _run(self, turn_id: str, action: DeclaredAction, accepted: float) -> None:
+        narration: list[str] = []
+        error: TableError | None = None
         try:
             async for text in self._dungeon_master.take_turn(action, self._tools):
                 if text:
+                    narration.append(text)
                     self._publish(NarrationDelta(turn_id=turn_id, text=text))
-        except DungeonMasterError as error:
-            logger.warning("turn %s failed: %s", turn_id, self._redact(error.message))
-            self._publish(TableError(code=error.code, message=error.message, turn_id=turn_id))
+        except DungeonMasterError as failure:
+            logger.warning("turn %s failed: %s", turn_id, self._redact(failure.message))
+            error = TableError(code=failure.code, message=failure.message, turn_id=turn_id)
+            self._publish(error)
         except Exception:
             # The exception's text stays in the log, never in the event, and
             # passes through redaction first: it may carry a credential.
             logger.error("turn %s failed:\n%s", turn_id, self._redact(traceback.format_exc()))
-            self._publish(
-                TableError(code="agent_failed", message=AGENT_FAILED_MESSAGE, turn_id=turn_id)
-            )
+            error = TableError(code="agent_failed", message=AGENT_FAILED_MESSAGE, turn_id=turn_id)
+            self._publish(error)
         finally:
+            self._journal_turn(turn_id, action, "".join(narration), error, accepted)
             self._publish(TurnFinished(turn_id=turn_id))
+
+    def _journal_turn(
+        self,
+        turn_id: str,
+        action: DeclaredAction,
+        narration: str,
+        error: TableError | None,
+        accepted: float,
+    ) -> None:
+        # Without a model, as with the stand-in, there is nothing to say about one.
+        record = self._dungeon_master.last_turn
+        self._journal.write(
+            ModelTurn,
+            turn_id=turn_id,
+            action=action.model_dump(mode="json"),
+            narration=narration,
+            latency_ms=(time.perf_counter() - accepted) * 1000,
+            error=error.code if error else None,
+            **(asdict(record) if record else {}),
+        )

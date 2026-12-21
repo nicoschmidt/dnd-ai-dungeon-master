@@ -203,8 +203,8 @@ the dungeon master and may know everything.
 **Every roll the code makes is in the result**, under `rolls`: purpose,
 expression, every die, the kept die, modifier, mode and total. The dice are
 the session's, seeded when it starts (`TableSession.seed`), so a session's
-opponent rolls can be reproduced. The journal (#33) records them; the table
-never sees them.
+opponent rolls can be reproduced. The [session journal](session-journal.md)
+records them; the table never sees them.
 
 **Handlers do no arithmetic.** They translate between the session's models and
 the rules core in `src/dungeon_master/rules/`, which decides everything
