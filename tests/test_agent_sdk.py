@@ -27,6 +27,7 @@ from dungeon_master.orchestration.agent_sdk import AgentSdkDungeonMaster, _sdk_t
 from dungeon_master.orchestration.credentials import CredentialSwitch
 from dungeon_master.session.party import Character
 from dungeon_master.settings import Settings
+from dungeon_master.tools.registry import TOOLS
 
 KEY = "sk-ant-configured-test-key"
 
@@ -185,8 +186,7 @@ async def test_the_agent_gets_only_the_tool_surface_and_none_of_the_maintainers_
     assert options.include_partial_messages is True
     assert options.model == "claude-sonnet-5"
     assert set(options.mcp_servers) == {"dm"}
-    assert "mcp__dm__opponent_attack" in options.allowed_tools
-    assert len(options.allowed_tools) == 13
+    assert options.allowed_tools == [f"mcp__dm__{tool.name}" for tool in TOOLS]
     assert options.env == {"ANTHROPIC_AUTH_TOKEN": "", "ANTHROPIC_API_KEY": ""}
     assert Path(options.cwd) == tmp_path / "agent"
 

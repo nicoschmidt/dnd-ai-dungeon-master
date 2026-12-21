@@ -75,6 +75,8 @@ class SessionState:
     """The characters' reported initiative, in the order it was reported."""
     plan: str | None = None
     """What the dungeon master intends, as it last wrote it. Hidden (ADR-0006)."""
+    revealed: set[str] = field(default_factory=set)
+    """The paths of the secrets and read-aloud blocks the party has discovered."""
 
     def character(self, character_id: str) -> Character | None:
         return next((c for c in self.party if c.id == character_id), None)

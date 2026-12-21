@@ -16,7 +16,8 @@ from dungeon_master.tools.toolbox import ToolBox
 
 NO_ADVENTURE = InMemoryAdventureRepository([])
 
-# docs/domain/combat.md, "The tools this implies", plus the plan of ADR-0006.
+# docs/domain/combat.md, "The tools this implies", the plan of ADR-0006, and
+# revealing what the party discovers (#89).
 NAMED_IN_THE_SPECIFICATION = {
     "start_encounter",
     "record_initiative",
@@ -30,6 +31,7 @@ NAMED_IN_THE_SPECIFICATION = {
     "remove_condition",
     "end_turn",
     "end_encounter",
+    "reveal",
     "update_plan",
 }
 

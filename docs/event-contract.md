@@ -165,7 +165,7 @@ Fields with a default in `CharacterEntry` may be missing.
 
 ## The dungeon master's tools
 
-The tools the agent may call in iteration 001. Their meaning is
+The tools the agent may call. The combat tools' meaning is
 [docs/domain/combat.md](domain/combat.md)'s; their argument schemas are the
 Pydantic models in `src/dungeon_master/tools/schemas.py`, and the list itself
 is `src/dungeon_master/tools/registry.py`. Every schema forbids arguments it
@@ -184,11 +184,21 @@ does not name.
 | `add_condition`, `remove_condition` | `target`, `condition` |
 | `end_turn` | — |
 | `end_encounter` | `outcome` |
+| `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor` |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
 
 `target` is a character's id or `opponent`. `mode` is `normal`, `advantage` or
 `disadvantage`. `damage_type`, `ability`, `condition` and `outcome` take the
 SRD's names, in lower case.
+
+**`reveal` is how adventure text reaches the table.** The session holds the
+set of paths the party has discovered, empty at the start. `reveal` adds a
+secret or a read-aloud block to it — a secret together with its
+`on_discovery` blocks — and returns the text that may now be read out. It
+refuses a path the adventure does not hold, one that names anything else, and
+one already revealed. It publishes no event: the text reaches the table only
+as narration. Which connections the party knows follows from the same set: a
+connection behind a secret is known once that secret is revealed.
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or
 arguments that do not fit the schema before any handler runs, and it compares

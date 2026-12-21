@@ -1,4 +1,4 @@
-"""The arguments of every tool the dungeon master may call in iteration 001.
+"""The arguments of every tool the dungeon master may call.
 
 Their meaning is docs/domain/combat.md's; the descriptions here are what the
 model reads, so they say what to pass rather than how the code works.
@@ -93,6 +93,13 @@ class EndTurn(Arguments):
 
 class EndEncounter(Arguments):
     outcome: Outcome
+
+
+class Reveal(Arguments):
+    path: str = Field(
+        description="The full path of a secret or a read-aloud block, as the adventure "
+        "names it: old-mill/a3/trapdoor, or old-mill/a3/enter."
+    )
 
 
 class UpdatePlan(Arguments):

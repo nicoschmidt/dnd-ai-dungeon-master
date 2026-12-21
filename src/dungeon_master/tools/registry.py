@@ -99,6 +99,13 @@ TOOLS: tuple[ToolSpec, ...] = (
         handlers.end_encounter,
     ),
     ToolSpec(
+        "reveal",
+        "Reveal a secret the party has discovered, or a read-aloud block you read to them. "
+        "Returns the text that may now reach the table. Refused for anything already revealed.",
+        schemas.Reveal,
+        handlers.reveal,
+    ),
+    ToolSpec(
         "update_plan",
         "Write down your current plan. It is shown only in the game master view, never to the table.",
         schemas.UpdatePlan,

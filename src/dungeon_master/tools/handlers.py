@@ -13,6 +13,8 @@ table sees.
 from collections.abc import Set
 from dataclasses import asdict
 
+from ..adventure.models import ReadAloud, Secret
+from ..adventure.paths import Nested, with_article
 from ..adventure.repository import UnknownContent
 from ..rules import attacks, damage, healing, saving_throws
 from ..rules.dice import RollRecord, roll_d20
@@ -26,6 +28,36 @@ from .context import ToolContext
 from .result import ToolResult
 
 OPPONENT_COMBATANT_ID = schemas.OPPONENT
+
+
+def reveal(context: ToolContext, args: schemas.Reveal) -> ToolResult:
+    """Add a secret, with its `on_discovery` blocks, or a read-aloud block to what the party knows.
+
+    The result holds the text that may now reach the table: the block's, or
+    the secret's `on_discovery` blocks'. A secret's own notes stay hidden.
+    """
+    try:
+        found = context.adventure.resolve(args.path)
+    except UnknownContent as error:
+        return ToolResult.refused(str(error))
+    if not isinstance(found, Nested) or found.kind not in ("secret", "read-aloud block"):
+        kind = found.kind if isinstance(found, Nested) else "entity"
+        return ToolResult.refused(
+            f"{args.path!r} names {with_article(kind)}, not a secret or a read-aloud block."
+        )
+    if args.path in context.state.revealed:
+        return ToolResult.refused(f"{args.path!r} is already revealed.")
+    if isinstance(found.item, Secret):
+        blocks = [(f"{args.path}/{b.id}", b) for b in found.item.on_discovery]
+    else:
+        assert isinstance(found.item, ReadAloud)
+        blocks = [(args.path, found.item)]
+    revealed = [args.path, *(path for path, _ in blocks if path != args.path)]
+    context.state.revealed.update(revealed)
+    return ToolResult.done(
+        revealed=revealed,
+        read_aloud=[{"path": path, "text": list(block.text)} for path, block in blocks],
+    )
 
 
 def update_plan(context: ToolContext, args: schemas.UpdatePlan) -> ToolResult:

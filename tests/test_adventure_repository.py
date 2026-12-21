@@ -15,7 +15,9 @@ from fakes import FixedDice
 
 from dungeon_master.adventure.builtin import ITERATION_001, iteration_001_repository
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
+from dungeon_master.adventure.models import AssetEntry, Location, Monster, Npc
 from dungeon_master.adventure.package import PackageRefused, load_package
+from dungeon_master.adventure.paths import Nested, nested
 from dungeon_master.adventure.repository import (
     AdventureRepository,
     InMemoryAdventureRepository,
@@ -134,6 +136,95 @@ def test_an_unknown_id_is_refused_naming_it_and_the_known_ones(
         getattr(repository, method)(wanted)
 
     assert str(refused.value).startswith(message)
+
+
+# Paths (#89): what a location holds, and entities, by one lookup.
+
+
+@pytest.mark.parametrize(
+    ("path", "kind", "id"),
+    [
+        ("old-mill/a3", "area", "a3"),
+        ("old-mill/a3/trapdoor", "secret", "trapdoor"),
+        ("old-mill/a3/enter", "read-aloud block", "enter"),
+        ("old-mill/a3/trapdoor/found", "read-aloud block", "found"),
+        ("old-mill/arrival", "read-aloud block", "arrival"),
+        ("old-mill/a3/rats", "encounter", "rats"),
+        ("old-mill/angry-villagers", "encounter", "angry-villagers"),
+    ],
+)
+def test_a_path_resolves_to_what_it_names(
+    repository: AdventureRepository, path: str, kind: str, id: str
+) -> None:
+    found = repository.resolve(path)
+
+    assert isinstance(found, Nested)
+    assert (found.path, found.kind, found.item.id, found.location.id) == (
+        path,
+        kind,
+        id,
+        "old-mill",
+    )
+
+
+def test_an_on_discovery_block_knows_its_secret_and_area(repository: AdventureRepository) -> None:
+    found = repository.resolve("old-mill/a3/trapdoor/found")
+
+    assert isinstance(found, Nested)
+    assert (found.area.id, found.secret.id) == ("a3", "trapdoor")
+
+
+@pytest.mark.parametrize(
+    ("id", "kind"),
+    [
+        ("old-mill", Location),
+        ("miller-tobin", Npc),
+        ("mill-rat", Monster),
+        ("old-mill-map", AssetEntry),
+    ],
+)
+def test_an_entity_id_resolves_to_the_entity(
+    repository: AdventureRepository, id: str, kind: type
+) -> None:
+    entity = repository.resolve(id)
+
+    assert isinstance(entity, kind) and entity.id == id
+
+
+@pytest.mark.parametrize(
+    ("path", "message"),
+    [
+        ("old-mill/a9", "No path 'old-mill/a9' in this adventure. Paths in old-mill: old-mill/a1,"),
+        ("old-mill/a3/trapdoor/gone", "No path 'old-mill/a3/trapdoor/gone' in this adventure."),
+        ("old-barn/a1", "No path 'old-barn/a1': no location 'old-barn' in this adventure."),
+        ("owlbear", "Nothing in this adventure has the id 'owlbear'."),
+    ],
+)
+def test_an_unknown_path_is_refused_naming_it(
+    repository: AdventureRepository, path: str, message: str
+) -> None:
+    with pytest.raises(UnknownContent) as refused:
+        repository.resolve(path)
+
+    assert str(refused.value).startswith(message)
+
+
+def test_an_id_two_kinds_share_is_refused_naming_both() -> None:
+    package = load_package(EXAMPLE).package
+    rat = next(e.model for e in package.of("monster") if e.model.id == "mill-rat")
+    tobin = next(e.model for e in package.of("npc") if e.model.id == "miller-tobin")
+    repository = InMemoryAdventureRepository(
+        [rat], npcs=[tobin.model_copy(update={"id": "mill-rat"})]
+    )
+
+    with pytest.raises(UnknownContent, match="the id of more than one kind: NPC, monster"):
+        repository.resolve("mill-rat")
+
+
+def test_every_path_a_location_holds_resolves(repository: AdventureRepository) -> None:
+    for location in ("old-mill", "crow-creek"):
+        for item in nested(repository.location(location)):
+            assert repository.resolve(item.path) == item
 
 
 def test_a_package_has_no_encounter_setup() -> None:
