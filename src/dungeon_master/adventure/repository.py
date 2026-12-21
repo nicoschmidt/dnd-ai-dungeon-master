@@ -6,8 +6,10 @@ iteration 001's built-in fight, and `FileSystemAdventureRepository` in
 `filesystem.py`, which reads a package directory. Both hold what they serve in
 `_Catalogue`, so an id is looked up, and an unknown one refused, the same way.
 
-Nested things — an area, a secret, a read-aloud block — are reached through
-the entity that contains them. Looking them up by path comes with revealing.
+Nested things — an area, a secret, a read-aloud block, an encounter — are
+reached by their path, `old-mill/a3/trapdoor`, through `resolve`, which also
+takes an entity's id. The paths come from the same walk the package checks
+use (`paths.py`).
 """
 
 import io
@@ -27,6 +29,9 @@ from .models import (
     RandomTable,
     Rule,
 )
+from .paths import Nested, nested
+
+Entity = Location | Quest | Npc | Monster | Item | RandomTable | Rule | Handout | AssetEntry
 
 
 class UnknownContent(LookupError):
@@ -64,6 +69,13 @@ class AdventureRepository(Protocol):
         """Iteration 001's fight. A package's encounters live in its locations."""
         ...
 
+    def resolve(self, path: str) -> Nested | Entity:
+        """What a path names: something a location holds, or, without a `/`, an entity.
+
+        Raises `UnknownContent` naming the path when it names nothing.
+        """
+        ...
+
 
 class _Catalogue:
     """Content held by id, and the lookups every implementation shares."""
@@ -92,6 +104,7 @@ class _Catalogue:
         self._rules = {e.id: e for e in rules}
         self._handouts = {e.id: e for e in handouts}
         self._assets = {e.id: e for e in assets}
+        self._paths = {n.path: n for loc in self._locations.values() for n in nested(loc)}
 
     def manifest(self) -> Manifest:
         if self._manifest is None:
@@ -124,6 +137,41 @@ class _Catalogue:
 
     def asset(self, asset_id: str) -> AssetEntry:
         return _lookup(self._assets, "asset", asset_id)
+
+    def resolve(self, path: str) -> Nested | Entity:
+        if "/" in path:
+            found = self._paths.get(path)
+            if found is None:
+                raise UnknownContent(self._unknown_path(path))
+            return found
+        entities: dict[str, dict[str, Entity]] = {
+            "location": self._locations,
+            "quest": self._quests,
+            "NPC": self._npcs,
+            "monster": self._monsters,
+            "item": self._items,
+            "table": self._tables,
+            "rule": self._rules,
+            "handout": self._handouts,
+            "asset": self._assets,
+        }
+        named = {kind: held[path] for kind, held in entities.items() if path in held}
+        if len(named) != 1:
+            raise UnknownContent(
+                f"{path!r} is the id of more than one kind: {', '.join(named)}. "
+                "Look it up by its kind."
+                if named
+                else f"Nothing in this adventure has the id {path!r}."
+            )
+        return next(iter(named.values()))
+
+    def _unknown_path(self, path: str) -> str:
+        location = path.split("/")[0]
+        if location not in self._locations:
+            known = ", ".join(sorted(self._locations)) or "none"
+            return f"No path {path!r}: no location {location!r} in this adventure. Known: {known}."
+        known = ", ".join(p for p in self._paths if p.startswith(f"{location}/"))
+        return f"No path {path!r} in this adventure. Paths in {location}: {known}."
 
 
 class InMemoryAdventureRepository(_Catalogue):

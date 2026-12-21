@@ -71,6 +71,9 @@ hidden files such as `.git` are ignored.
   the secret `trapdoor` in it. Inside a location, a reference to one of its own
   areas may drop the location (`a5`). A connection's `secret` may drop the
   area too: `trapdoor` is a secret of the area the connection leaves from.
+- At runtime, `AdventureRepository.resolve` turns a path into what it names and
+  an id into its entity, from the same walk the package checks use. An unknown
+  path, or an id two kinds share, raises `UnknownContent` naming it.
 
 ### Formatting
 

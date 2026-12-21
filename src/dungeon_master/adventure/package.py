@@ -41,13 +41,11 @@ from .models import (
     RandomTable,
     Rule,
 )
+from .paths import nested, secret_path, with_article
 
 MANIFEST = "adventure.json"
 
 
-def _a(noun: str) -> str:
-    """The noun with its indefinite article: an area, a secret."""
-    return f"{'an' if noun[0] in 'aeiou' else 'a'} {noun}"
 
 # Directory → the model of the files in it, in the order they are read.
 ENTITY_KINDS: dict[str, type[BaseModel]] = {
@@ -331,34 +329,13 @@ class _Checker:
             self._location_paths(entry)
 
     def _location_paths(self, entry: Entry[Location]) -> None:
-        location = entry.model
         own: dict[str, str] = {}
-
-        def claim(path: str, what: str) -> None:
-            if path in own:
-                self.add(entry.file, f"{path} is both {_a(own[path])} and {_a(what)}")
+        for item in nested(entry.model):
+            if item.path in own:
+                both = f"{with_article(own[item.path])} and {with_article(item.kind)}"
+                self.add(entry.file, f"{item.path} is both {both}")
             else:
-                own[path] = what
-
-        base = location.id
-        for area in location.areas:
-            claim(f"{base}/{area.id}", "area")
-        for block in location.arrival.read_aloud if location.arrival else ():
-            claim(f"{base}/{block.id}", "read-aloud block")
-        for encounter in location.travel.encounters if location.travel else ():
-            claim(f"{base}/{encounter.id}", "encounter")
-        for encounter in location.leaving_encounters:
-            claim(f"{base}/{encounter.id}", "encounter")
-        for area in location.areas:
-            prefix = f"{base}/{area.id}"
-            for block in area.read_aloud:
-                claim(f"{prefix}/{block.id}", "read-aloud block")
-            for secret in area.secrets:
-                claim(f"{prefix}/{secret.id}", "secret")
-                for block in secret.on_discovery:
-                    claim(f"{prefix}/{secret.id}/{block.id}", "read-aloud block")
-            for encounter in area.encounters:
-                claim(f"{prefix}/{encounter.id}", "encounter")
+                own[item.path] = item.kind
         self.paths.update(own)
 
     def _unique(self, file: str, ids: list[str], what: str) -> None:
@@ -459,7 +436,7 @@ class _Checker:
             elif self.paths.get(to) != "area":
                 self.add(entry.file, f"{at}.to: no area {connection.to!r} in {location}")
             if connection.secret is not None:
-                secret = self._secret_path(location, area.id, connection.secret)
+                secret = secret_path(location, area.id, connection.secret)
                 if self.paths.get(secret) != "secret":
                     self.add(entry.file, f"{at}.secret: no secret {connection.secret!r}")
         for i, npc in enumerate(area.npcs):
@@ -469,15 +446,6 @@ class _Checker:
             for i, item in enumerate(treasure.items):
                 self._ref(entry, item, "item", f"{where}.treasure[{t}].items[{i}]")
 
-    @staticmethod
-    def _secret_path(location: str, area: str, ref: str) -> str:
-        """A bare id is a secret of this area; `a3/trapdoor` is in this location."""
-        parts = ref.split("/")
-        if len(parts) == 1:
-            return f"{location}/{area}/{ref}"
-        if len(parts) == 2:
-            return f"{location}/{ref}"
-        return ref
 
     def _encounters(self, entry: Entry, encounters: tuple[Encounter, ...], where: str) -> None:
         for e, encounter in enumerate(encounters):
