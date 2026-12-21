@@ -53,6 +53,13 @@ class Settings(BaseSettings):
             "session transcripts it resumes from under a key derived from it."
         ),
     )
+    game_master_view: bool = Field(
+        default=True,
+        description=(
+            "Whether the game master's stream runs. Off, `/gm` says so and nothing hidden "
+            "leaves the backend (ADR-0006)."
+        ),
+    )
     journal_dir: Path = Field(
         default=Path.home() / ".dungeon-master" / "journal",
         description=(

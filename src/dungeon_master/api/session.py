@@ -95,7 +95,7 @@ async def credentials(request: Request) -> Credentials:
 async def switch_credentials(request: Request, choice: CredentialChoice) -> Credentials:
     """Switch between the subscription and the API key. Takes effect at the next turn."""
     try:
-        request.app.state.credentials.switch(choice.mode)
+        _session(request).switch_credentials(request.app.state.credentials, choice.mode)
     except NoApiKey as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
     return _credentials(request)

@@ -86,15 +86,15 @@ async def test_a_tool_call_is_journaled_with_its_rolls_and_the_state_it_changed(
     assert roll.tool_call == call.seq
     assert roll.model_dump(include=set(call.result["rolls"][0])) == call.result["rolls"][0]
     assert isinstance(public, StateEvent)
-    assert (public.stream, public.event["type"], public.tool_call) == (
+    assert (public.stream, public.event.type, public.tool_call) == (
         "table",
         "encounter_updated",
         call.seq,
     )
-    assert public.event["encounter"]["opponent_name"] == "Ogre"
+    assert public.event.encounter.opponent_name == "Ogre"
     assert isinstance(hidden, StateEvent)
-    assert (hidden.stream, hidden.event["type"]) == ("game_master", "opponent_updated")
-    assert hidden.event["opponent"]["current_hit_points"] == table.state.opponent.current_hit_points
+    assert (hidden.stream, hidden.event.type) == ("game_master", "opponent_updated")
+    assert hidden.event.opponent.current_hit_points == table.state.opponent.current_hit_points
 
 
 async def test_a_hidden_change_is_journaled_but_never_sent_to_the_table() -> None:
@@ -114,7 +114,7 @@ async def test_a_hidden_change_is_journaled_but_never_sent_to_the_table() -> Non
     assert call.events == ["opponent_updated"]
     opponent = table.journal.records[call.seq]
     assert isinstance(opponent, StateEvent) and opponent.stream == "game_master"
-    assert opponent.event["opponent"]["current_hit_points"] == call.result["current_hit_points"]
+    assert opponent.event.opponent.current_hit_points == call.result["current_hit_points"]
     table.events.close()
     sent = [event.type async for _, event in table.events.subscribe()]
     assert sent.count("encounter_updated") == 1
@@ -142,8 +142,8 @@ async def test_the_players_party_is_journaled_without_a_tool_call() -> None:
 
     event = table.journal.records[1]
     assert isinstance(event, StateEvent)
-    assert (event.stream, event.tool_call, event.event["type"]) == ("table", None, "party_updated")
-    assert event.event["party"][0]["name"] == "Brann"
+    assert (event.stream, event.tool_call, event.event.type) == ("table", None, "party_updated")
+    assert event.event.party[0].name == "Brann"
 
 
 async def test_a_turn_is_journaled_with_what_the_table_was_told() -> None:
@@ -153,7 +153,7 @@ async def test_a_turn_is_journaled_with_what_the_table_was_told() -> None:
 
     turn = table.journal.records[-1]
     assert isinstance(turn, ModelTurn)
-    assert turn.action == ACTION.model_dump(mode="json")
+    assert turn.action == ACTION
     assert turn.narration == "The ogre roars."
     assert turn.error is None
     assert turn.latency_ms >= 0

@@ -29,7 +29,8 @@ OPPONENT_COMBATANT_ID = schemas.OPPONENT
 
 
 def update_plan(context: ToolContext, args: schemas.UpdatePlan) -> ToolResult:
-    return ToolResult.refused("The plan is not implemented yet (#34).")
+    context.state.plan = args.plan
+    return ToolResult.done()
 
 
 # Looking things up, with the reason a lookup fails.

@@ -990,6 +990,199 @@ button:disabled {
   font-size: var(--type-small);
 }
 
+/* The game master view, /gm: the hidden state on the left, the turns and
+   tool calls on the right, newest first. A working screen for the
+   maintainer, in the table's tokens; the page scrolls. */
+.gm {
+  display: grid;
+  grid-template-areas:
+    'header header'
+    'side log';
+  grid-template-columns: var(--state-pane-width) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-24);
+  min-height: 100vh;
+  padding-bottom: var(--space-40);
+}
+
+.gm-header {
+  grid-area: header;
+}
+
+.gm-header a {
+  min-height: var(--pill-height);
+  text-decoration: none;
+}
+
+.gm-seed {
+  font-family: var(--font-code);
+  font-size: var(--type-small);
+  color: var(--text-muted);
+}
+
+.gm-notice {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0 var(--space-24);
+}
+
+.gm-side,
+.gm-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-width: 0;
+}
+
+.gm-side {
+  grid-area: side;
+  padding-left: var(--space-24);
+}
+
+.gm-log {
+  grid-area: log;
+  padding-right: var(--space-24);
+}
+
+.gm-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-18);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--pane);
+}
+
+.gm-panel p {
+  margin: 0;
+}
+
+.gm-empty {
+  font-size: var(--type-small);
+  color: var(--text-muted);
+}
+
+.gm-name {
+  font-size: var(--type-name);
+  font-weight: 600;
+}
+
+.gm-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-6) var(--space-16);
+  margin: 0;
+  font-size: var(--type-control);
+}
+
+.gm-facts dt {
+  color: var(--text-muted);
+}
+
+.gm-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.gm-plan {
+  white-space: pre-wrap;
+}
+
+.gm-panel summary {
+  font-size: var(--type-small);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.gm-plans,
+.gm-entries,
+.gm-rolls {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gm-plans {
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  font-size: var(--type-small);
+  color: var(--text-secondary);
+}
+
+.gm-plans time,
+.gm-entry-head time {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+
+.gm-switch {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.gm-switch [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.gm-entries {
+  gap: var(--space-8);
+}
+
+.gm-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-row);
+  background: var(--card);
+}
+
+.gm-entry.refused {
+  border-color: var(--line-strong);
+  background: var(--sunken);
+}
+
+.gm-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-10);
+}
+
+.gm-entry-head time {
+  margin-left: auto;
+  font-size: var(--type-label);
+}
+
+.gm-entry-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-14);
+  font-size: var(--type-small);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.gm-code {
+  font-family: var(--font-code);
+  font-size: var(--type-small);
+  overflow-wrap: anywhere;
+}
+
+.gm-entry > .gm-code {
+  color: var(--text-secondary);
+}
+
+.gm-rolls {
+  gap: var(--space-2);
+  font-size: var(--type-small);
+}
+
 /* Narrower screens put a compact strip of the state above the story instead
    of the pane beside it, so the state stays in view on a tablet held
    upright. Last in the file, so it overrides the rules above. */
@@ -1018,5 +1211,22 @@ button:disabled {
 
   .compose {
     flex-basis: 100%;
+  }
+
+  /* The game master view stacks its two columns. */
+  .gm {
+    grid-template-areas:
+      'header'
+      'side'
+      'log';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gm-side {
+    padding: 0 var(--space-24);
+  }
+
+  .gm-log {
+    padding: 0 var(--space-24);
   }
 }

@@ -21,6 +21,18 @@ DEFAULT_OUTPUT = (
 )
 
 
+def without_field_titles(defs: dict) -> dict:
+    """The definitions without their fields' titles.
+
+    A field's title would become a TypeScript alias of its own (`Type1`,
+    `TurnId3`); without it the field's type is written inline.
+    """
+    for definition in defs.values():
+        for field in definition.get("properties", {}).values():
+            field.pop("title", None)
+    return defs
+
+
 def contract_schema() -> dict:
     """The contract as one JSON Schema document.
 
@@ -35,12 +47,7 @@ def contract_schema() -> dict:
         ],
         ref_template="#/$defs/{model}",
     )
-    defs = schema["$defs"]
-    for definition in defs.values():
-        # A field's title would become a TypeScript alias of its own (`Type1`,
-        # `TurnId3`); without it the field's type is written inline.
-        for field in definition.get("properties", {}).values():
-            field.pop("title", None)
+    defs = without_field_titles(schema["$defs"])
     defs["TableEvent"] = {"title": "TableEvent", **refs[("event", "serialization")]}
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",

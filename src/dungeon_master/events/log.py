@@ -1,18 +1,17 @@
-"""Every event the table has been sent this session, in order, with its id.
+"""Everything a stream has sent this session, in order, with its id.
 
-The stream endpoint reads from here, so a reconnecting client is given what it
-missed and a reloaded page is given the whole session. Held in memory: one
-table, one session, and surviving a restart is out of scope.
+The table's stream reads its events from here, and the game master's stream
+the journal's records, so a reconnecting client is given what it missed and a
+reloaded page is given the whole session. Held in memory: one table, one
+session, and surviving a restart is out of scope.
 """
 
 import asyncio
 from collections.abc import AsyncIterator
 from uuid import uuid4
 
-from .contract import TableEvent
 
-
-class EventLog:
+class EventLog[T]:
     """Append-only, with ids of the form `<session id>:<sequence number>`.
 
     The session id in every event id makes a restart detectable: a browser
@@ -22,11 +21,11 @@ class EventLog:
 
     def __init__(self, session_id: str | None = None) -> None:
         self.session_id = session_id or uuid4().hex[:12]
-        self._events: list[TableEvent] = []
+        self._events: list[T] = []
         self._appended = asyncio.Event()
         self._closed = False
 
-    def publish(self, event: TableEvent) -> str:
+    def publish(self, event: T) -> str:
         """Append an event and wake every subscriber. Returns the event's id."""
         if self._closed:
             raise RuntimeError("the event log is closed")
@@ -41,9 +40,14 @@ class EventLog:
         self._closed = True
         self._appended.set()
 
+    @property
+    def events(self) -> tuple[T, ...]:
+        """Everything published so far, in order."""
+        return tuple(self._events)
+
     async def subscribe(
         self, last_event_id: str | None = None
-    ) -> AsyncIterator[tuple[str, TableEvent]]:
+    ) -> AsyncIterator[tuple[str, T]]:
         """Yield (id, event) for every event after `last_event_id`, then follow."""
         position = self._position_after(last_event_id)
         while True:

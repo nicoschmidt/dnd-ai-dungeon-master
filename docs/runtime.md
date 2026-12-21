@@ -188,13 +188,13 @@ nothing else, so a number on it always came through step 22.
 
 ## Where to look
 
-What is visible today, and where. The game master view (#34) will show the
-journal on a screen; until then it is a file.
+What is visible today, and where.
 
 | You want to see | Where |
 | --- | --- |
 | What the table receives | the event stream |
 | Requests, warnings, a failed turn | the backend's terminal |
+| The opponent's numbers, the plan, every tool call and roll, each turn's tokens and cost, and the credential switch | the game master view, `/gm` |
 | Every tool call with its arguments and result, every roll, every state change — hidden ones included — and each turn's narration and cost | the session journal |
 | What the model was told and what it answered, word for word | the Claude Code session transcript |
 | Which credential is in use | `GET /api/session/credentials` |
@@ -221,6 +221,17 @@ with its traceback when the cause was unexpected. The backend redacts the API
 key from the failures it logs. Informational messages are not shown: the
 backend configures no logging of its own beyond uvicorn's, so only warnings
 and errors get through.
+
+### The game master view
+
+`/gm`, in the same client: the opponent's armour class, hit points and
+conditions, the dungeon master's plan and its history, every tool call with its
+arguments, its rolls and its result or refusal, each turn's tokens and cost,
+and the credential mode with the switch. It renders from the game master's
+stream, which is the session journal as it is written
+([the session journal](session-journal.md#the-game-masters-stream)), and opens
+on another device as well as beside the table's page. `DM_GAME_MASTER_VIEW=false`
+turns its stream off.
 
 ### The session journal
 
@@ -284,9 +295,6 @@ bundled with `claude-agent-sdk` 0.2.163.
 
 ### Not visible yet
 
-- **The hidden state at a glance** — the opponent's hit points and conditions,
-  the turn order's initiative totals — other than in the journal: the game
-  master view (#34).
 - **What the CLI does internally**, such as retries: Claude Code's own
   diagnostics, and the Agent SDK's OpenTelemetry export, which
   [ADR-0006](adr/0006-game-master-view-and-session-journal.md) keeps optional

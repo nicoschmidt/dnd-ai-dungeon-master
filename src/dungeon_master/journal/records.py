@@ -16,13 +16,21 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
+from ..events.contract import DeclaredAction, EncounterUpdated, PartyUpdated
+from ..session.party import Condition
+from ..settings import CredentialMode
+
 JOURNAL_VERSION = 1
+
+# In the serialisation schema, fields with defaults are always present, so the
+# game master view's generated types do not make `type` optional.
+_CONFIG = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
 
 class Record(BaseModel):
     """The header every record carries."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = _CONFIG
 
     seq: int = Field(ge=1, description="The record's place in the session, from 1.")
     at: datetime = Field(description="When it was written, in UTC.")
@@ -33,12 +41,12 @@ class Record(BaseModel):
 class Configuration(BaseModel):
     """What the session runs with. Never a credential: only whether one is configured."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = _CONFIG
 
     dungeon_master: str
     model: str
     language: str
-    credential_mode: str
+    credential_mode: CredentialMode
     api_key_configured: bool
 
 
@@ -80,17 +88,46 @@ class Rolled(Record):
     total: int
 
 
+class Opponent(BaseModel):
+    """The opponent as only the game master sees it."""
+
+    model_config = _CONFIG
+
+    monster: str = Field(description="The monster's id in the adventure.")
+    name: str
+    armour_class: int
+    current_hit_points: int
+    max_hit_points: int
+    conditions: list[Condition]
+    attacks_this_turn: int
+    initiative: int = Field(description="The opponent's initiative total.")
+
+
+class OpponentUpdated(BaseModel):
+    """The opponent's state changed. Hidden: never on the table's stream."""
+
+    model_config = _CONFIG
+
+    type: Literal["opponent_updated"] = "opponent_updated"
+    opponent: Opponent
+
+
+StateChange = Annotated[
+    PartyUpdated | EncounterUpdated | OpponentUpdated, Field(discriminator="type")
+]
+
+
 class StateEvent(Record):
     """A change of state, on whichever stream carries it.
 
     `table` events are the ones the table's stream sent. `game_master` events
     carry hidden state, such as the opponent's, which only the game master
-    view (#34) will show.
+    view shows.
     """
 
     type: Literal["state_event"] = "state_event"
     stream: Literal["table", "game_master"]
-    event: dict[str, Any] = Field(description="The event as it was sent, or would be.")
+    event: StateChange = Field(description="The event as it was sent, or would be.")
     tool_call: int | None = Field(
         default=None,
         description="The `seq` of the tool call that caused it; None for the players' own.",
@@ -98,10 +135,18 @@ class StateEvent(Record):
 
 
 class PlanUpdated(Record):
-    """The dungeon master's plan, as it wrote it through a tool (#34)."""
+    """The dungeon master's plan, as it wrote it through a tool."""
 
     type: Literal["plan_update"] = "plan_update"
+    tool_call: int = Field(description="The `seq` of the tool call that wrote it.")
     plan: str
+
+
+class CredentialSwitched(Record):
+    """The credential mode was switched; it takes effect at the next turn (ADR-0007)."""
+
+    type: Literal["credential_switch"] = "credential_switch"
+    credential_mode: CredentialMode
 
 
 class ModelTurn(Record):
@@ -109,14 +154,14 @@ class ModelTurn(Record):
 
     type: Literal["model_turn"] = "model_turn"
     turn_id: str
-    action: dict[str, Any] = Field(description="The declared action as the player sent it.")
+    action: DeclaredAction = Field(description="The declared action as the player sent it.")
     narration: str = Field(description="Everything the table was told in this turn.")
     latency_ms: float = Field(ge=0, description="From the action's acceptance to the turn's end.")
     error: str | None = Field(default=None, description="The error code the table was sent.")
     model: str | None = Field(
         default=None, description="None without a model, as with the stand-in."
     )
-    credential_mode: str | None = None
+    credential_mode: CredentialMode | None = None
     agent_session_id: str | None = Field(
         default=None, description="The SDK's session, resumed each turn."
     )
@@ -133,7 +178,13 @@ class ModelTurn(Record):
 
 
 JournalRecord = Annotated[
-    SessionStarted | ToolCalled | Rolled | StateEvent | PlanUpdated | ModelTurn,
+    SessionStarted
+    | ToolCalled
+    | Rolled
+    | StateEvent
+    | PlanUpdated
+    | CredentialSwitched
+    | ModelTurn,
     Field(discriminator="type"),
 ]
 journal_record_adapter: TypeAdapter[JournalRecord] = TypeAdapter(JournalRecord)

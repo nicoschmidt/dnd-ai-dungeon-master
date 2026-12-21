@@ -8,7 +8,12 @@ the model, the code or the narration.
 is a journal and what it holds; this document says what its records look like.
 
 The authoritative declaration is the code: the Pydantic models in
-`src/dungeon_master/journal/records.py`.
+`src/dungeon_master/journal/records.py`. From them,
+`python -m dungeon_master.journal.schema` writes
+`client/src/contract/journal-records.schema.json`, and `npm run contract` in
+`client/` turns that into `client/src/contract/journal-records.ts`, which the
+game master view is typed by. All three are committed; a test fails when the
+schema is stale, and CI fails when the TypeScript is.
 
 ## Where it is
 
@@ -29,6 +34,23 @@ inside the repository's working tree, and `.gitignore` ignores
 No record carries a credential. The session start records whether an API key
 is configured, never the key, and every line passes through the same redaction
 as the backend's log before it is written.
+
+## The game master's stream
+
+The game master view, `/gm`, reads the journal as it is written, from
+`GET /api/gm/stream`: every record of the session, then each new one, as
+Server-Sent Events. Each event is named by the record's `type`, its data is
+the record as in the file, and its id is `<session id>:<seq>`, so a reconnecting
+browser resumes with `Last-Event-ID` exactly as on
+[the table's stream](event-contract.md#event-ids-and-reconnecting). Without
+it, the whole session is sent, and the view builds the current state from it.
+The view renders from these records and from nothing else.
+
+`GET /api/gm/view` answers `{"enabled": true | false}`. With
+`DM_GAME_MASTER_VIEW=false` the stream answers `404` and the view says it is
+switched off; the journal is still written to its file. There is no
+authentication, as for the table ([ADR-0005](adr/0005-concrete-web-stack.md)):
+whoever opens `/gm` sees everything the dungeon master knows.
 
 ## Every record
 
@@ -85,19 +107,27 @@ A change of state.
 
 | Field | Meaning |
 | --- | --- |
-| `stream` | `table` for the events the table's stream sent; `game_master` for hidden state, which only the game master view (#34) will show. |
+| `stream` | `table` for the events the table's stream sent; `game_master` for hidden state, which only the game master's stream carries. |
 | `event` | The event as it was sent. A `table` event is exactly what the table received ([the event contract](event-contract.md)). |
 | `tool_call` | The `seq` of the call that caused it; `null` when the players caused it, by entering the party. |
 
 The one hidden event so far is `opponent_updated`, with the opponent's
-`monster`, `current_hit_points`, `conditions`, `attacks_this_turn` and
-`initiative` total, written whenever any of them changes.
+`monster` id, `name`, `armour_class`, `current_hit_points`, `max_hit_points`,
+`conditions`, `attacks_this_turn` and `initiative` total, written whenever any
+of them changes.
 
 ### `plan_update`
 
-An update of the dungeon master's plan, `plan`, as it wrote it through a tool.
-The type is part of the format; the plan tool comes with the game master view
-(#34), and until then no such record is written.
+The dungeon master's plan, `plan`, as it wrote it with `update_plan`, and the
+`seq` of that `tool_call`. Each replaces the one before; together they are the
+plan's history.
+
+### `credential_switch`
+
+The credential mode was switched, from the game master view or with
+`PUT /api/session/credentials`: `credential_mode`, which takes effect at the
+next turn ([ADR-0007](adr/0007-model-credentials.md)). A refused switch writes
+nothing.
 
 ### `model_turn`
 
