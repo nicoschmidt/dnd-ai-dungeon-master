@@ -26,8 +26,8 @@ from . import game_master, session, start
 logger = logging.getLogger(__name__)
 
 
-class JournalInsideRepository(Exception):
-    """The journal would be written into the repository's working tree (ADR-0006)."""
+class InsideRepository(Exception):
+    """A journal or a saved game would be written into the repository's working tree."""
 
 
 def repository_root() -> Path | None:
@@ -35,17 +35,17 @@ def repository_root() -> Path | None:
     return next((p for p in Path(__file__).resolve().parents if (p / ".git").exists()), None)
 
 
-def check_journal_dir(journal_dir: Path, repository: Path | None) -> Path:
-    """The journal's directory, resolved; refused when it lies inside `repository`.
+def check_outside(variable: str, directory: Path, repository: Path | None) -> Path:
+    """The directory `variable` configures, resolved; refused when it lies inside `repository`.
 
-    The journal holds adventure text, which never enters the repository
-    (ADR-0003). `.gitignore` is the second defence, not the first.
+    The journal and the saved games hold adventure text, which never enters the
+    repository (ADR-0003). `.gitignore` is the second defence, not the first.
     """
-    resolved = journal_dir.expanduser().resolve()
+    resolved = directory.expanduser().resolve()
     if repository is not None and resolved.is_relative_to(repository.resolve()):
-        raise JournalInsideRepository(
-            f"DM_JOURNAL_DIR={journal_dir} is inside the repository at {repository}. "
-            "The journal holds adventure text: choose a directory outside it."
+        raise InsideRepository(
+            f"{variable}={directory} is inside the repository at {repository}. "
+            "What is written there holds adventure text: choose a directory outside it."
         )
     return resolved
 
@@ -89,11 +89,14 @@ def create_app(
     one switch the API and the dungeon masters share; pass it with a dungeon
     master that uses it.
 
-    The session journals go to `DM_JOURNAL_DIR`; with a directory inside the
-    repository's working tree, the application refuses to start.
+    The session journals go to `DM_JOURNAL_DIR` and the saved games to
+    `DM_SAVES_DIR`; with either inside the repository's working tree, the
+    application refuses to start.
     """
     settings = settings or Settings()
-    journal_dir = check_journal_dir(settings.journal_dir, repository_root())
+    repository = repository_root()
+    journal_dir = check_outside("DM_JOURNAL_DIR", settings.journal_dir, repository)
+    saves_dir = check_outside("DM_SAVES_DIR", settings.saves_dir, repository)
     client_dist = client_dist or settings.client_dist
     switch = credentials or CredentialSwitch(settings)
 
@@ -102,7 +105,13 @@ def create_app(
             return StandInDungeonMaster()
         return AgentSdkDungeonMaster(settings, switch, system_prompt)
 
-    table = Table(settings, switch, dungeon_master or configured, journal_dir=journal_dir)
+    table = Table(
+        settings,
+        switch,
+        dungeon_master or configured,
+        journal_dir=journal_dir,
+        saves_dir=saves_dir,
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

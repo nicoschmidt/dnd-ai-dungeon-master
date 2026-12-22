@@ -20,7 +20,7 @@ from ..events.contract import DeclaredAction, EncounterUpdated, PartyUpdated, Re
 from ..session.party import Condition
 from ..settings import CredentialMode
 
-JOURNAL_VERSION = 3
+JOURNAL_VERSION = 4
 
 # In the serialisation schema, fields with defaults are always present, so the
 # game master view's generated types do not make `type` optional.
@@ -55,6 +55,13 @@ class SessionStarted(Record):
     seed: int = Field(description="Seeds the dice the code rolls, so they can be reproduced.")
     configuration: Configuration | None = Field(
         default=None, description="None when the session runs without settings, as in tests."
+    )
+    game: str | None = Field(
+        default=None, description="The game's id: the same in every session that continues it."
+    )
+    resumed: bool = Field(
+        default=False,
+        description="Whether it continues a saved game. Its state then follows as records.",
     )
 
 
@@ -144,7 +151,8 @@ class StateEvent(Record):
     event: StateChange = Field(description="The event as it was sent, or would be.")
     tool_call: int | None = Field(
         default=None,
-        description="The `seq` of the tool call that caused it; None for the players' own.",
+        description="The `seq` of the tool call that caused it; None for the players' own, "
+        "and for the state a resumed game starts with.",
     )
 
 
@@ -221,7 +229,10 @@ class PlanUpdated(Record):
     """The dungeon master's plan, as it wrote it through a tool."""
 
     type: Literal["plan_update"] = "plan_update"
-    tool_call: int = Field(description="The `seq` of the tool call that wrote it.")
+    tool_call: int | None = Field(
+        description="The `seq` of the tool call that wrote it; None for the plan a resumed "
+        "game starts with."
+    )
     plan: str
 
 

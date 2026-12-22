@@ -37,15 +37,43 @@ def playable(location: Location) -> bool:
     return location.arrival is not None or bool(location.areas)
 
 
+def title(id: str, opened: AdventureRepository | PackageRefused) -> str:
+    if isinstance(opened, PackageRefused):
+        return opened.title or id
+    return opened.manifest().title
+
+
+def offer(id: str, opened: AdventureRepository | PackageRefused) -> Offer:
+    """What the start screen offers of one adventure `open_all` found."""
+    if isinstance(opened, PackageRefused):
+        return Offer(id, title(id, opened), from_beginning=False, scenes=())
+    scenes = tuple(location for location in opened.locations() if playable(location))
+    if not scenes:
+        logger.warning("Adventure %r has no location with an arrival or areas.", id)
+    return Offer(
+        id,
+        title(id, opened),
+        from_beginning=any(scene.id == opened.manifest().start for scene in scenes),
+        scenes=scenes,
+    )
+
+
 class AdventureLibrary:
     """`directory` holds the packages; without one, the library is empty."""
 
     def __init__(self, directory: Path | None) -> None:
         self._directory = directory
 
-    def offers(self) -> list[Offer]:
-        """Every adventure in the directory. Why one cannot be played goes to the log."""
-        return [self._offer(id) for id in self._packages()]
+    def open_all(self) -> dict[str, AdventureRepository | PackageRefused]:
+        """Every adventure in the directory, or why it was refused, which the log has too."""
+        opened: dict[str, AdventureRepository | PackageRefused] = {}
+        for id in self._packages():
+            try:
+                opened[id] = self.open(id)
+            except PackageRefused as refused:
+                logger.warning("%s", refused)
+                opened[id] = refused
+        return opened
 
     def open(self, adventure_id: str) -> AdventureRepository:
         """The adventure. Raises `UnknownContent`, or `PackageRefused` when it is broken."""
@@ -63,20 +91,3 @@ class AdventureLibrary:
             for package in (entry, entry / "package")
             if (package / MANIFEST).is_file()
         }
-
-    def _offer(self, id: str) -> Offer:
-        try:
-            adventure = self.open(id)
-        except PackageRefused as refused:
-            logger.warning("%s", refused)
-            return Offer(id, refused.title or id, from_beginning=False, scenes=())
-        manifest = adventure.manifest()
-        scenes = tuple(location for location in adventure.locations() if playable(location))
-        if not scenes:
-            logger.warning("Adventure %r has no location with an arrival or areas.", id)
-        return Offer(
-            id,
-            manifest.title,
-            from_beginning=any(scene.id == manifest.start for scene in scenes),
-            scenes=scenes,
-        )

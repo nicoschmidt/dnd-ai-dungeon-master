@@ -1,28 +1,35 @@
 """The one table: the session it plays, or none, and what outlasts a session.
 
 A session starts when the group has chosen what to play and entered who plays
-it, and ends when the group leaves it. Between two sessions nothing is kept
-but the party entered last: state, log, journal, prompt and agent session are
-each session's own.
+it, or a saved game to continue, and ends when the group leaves it. Between two
+sessions only the saved games are kept, and the party entered last: state, log,
+journal, prompt and agent session are each session's own.
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Callable
+import logging
+from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
+from uuid import uuid4
 
 from ..adventure.builtin import iteration_001_repository
-from ..adventure.library import AdventureLibrary, playable
+from ..adventure.library import AdventureLibrary, playable, title
 from ..adventure.models import Location
+from ..adventure.package import PackageRefused
 from ..adventure.repository import AdventureRepository, UnknownContent
-from ..events.contract import SessionStart
-from ..journal import Configuration
+from ..events.contract import GameChoice, SessionStart
+from ..journal import Configuration, utc_now
+from ..saves import CannotContinue, Game, SavedGame, SavedGames, restore
 from ..session.party import Character, PartyEntry
-from ..settings import CredentialMode, Language, Settings
+from ..settings import CredentialMode, Settings
 from .agent import DungeonMaster
 from .credentials import CredentialSwitch
 from .prompt import fight_prompt, scene_prompt
 from .session import TableSession
+
+logger = logging.getLogger(__name__)
 
 
 class NoSessionRunning(Exception):
@@ -33,33 +40,41 @@ class SessionRunning(Exception):
     """A session is running: it is left before another one starts."""
 
 
-@dataclass(frozen=True)
-class Play:
-    """What a session plays: the adventure, the scene's location if any, and the prompt."""
+def scene_to_play(adventure: AdventureRepository, location_id: str) -> Location:
+    """The location, or `UnknownContent` when it is not there or holds nothing to play."""
+    location = adventure.location(location_id)
+    if not playable(location):
+        raise UnknownContent(f"Location {location_id!r} has neither an arrival nor areas.")
+    return location
 
+
+@dataclass(frozen=True)
+class Continuable:
+    """A saved game with what it needs: its adventure, and its scene if it plays one."""
+
+    saved: SavedGame
     adventure: AdventureRepository
     location: Location | None
-    system_prompt: str
 
 
-def open_play(
-    library: AdventureLibrary, language: Language, adventure_id: str | None, scene: str | None
-) -> Play:
-    """The built-in fight, an adventure from its beginning, or a scene at one of its locations.
-
-    Raises `UnknownContent` for an adventure or a scene that is not there to
-    play, and `PackageRefused` for a package that does not validate.
-    """
-    if adventure_id is None:
-        builtin = iteration_001_repository()
-        return Play(builtin, None, fight_prompt(language, builtin))
-    adventure = library.open(adventure_id)
-    manifest = adventure.manifest()
-    location = adventure.location(scene or manifest.start)
-    if not playable(location):
-        raise UnknownContent(f"Location {location.id!r} has neither an arrival nor areas.")
-    introduction = () if scene else manifest.introduction
-    return Play(adventure, location, scene_prompt(language, adventure, location, introduction))
+def continuable(
+    saved: SavedGame, opened: Mapping[str, AdventureRepository | PackageRefused]
+) -> Continuable:
+    """Raises `CannotContinue` when the adventures do not have what the game needs."""
+    id = saved.game.adventure
+    adventure = iteration_001_repository() if id is None else opened.get(id)
+    if adventure is None:
+        raise CannotContinue("adventure_missing", f"No adventure {id!r}.")
+    if isinstance(adventure, PackageRefused):
+        raise CannotContinue("adventure_refused", str(adventure))
+    location = None
+    if saved.game.location is not None:
+        try:
+            location = scene_to_play(adventure, saved.game.location)
+        except UnknownContent as error:
+            raise CannotContinue("scene_missing", str(error)) from None
+    restore(saved.state, adventure)
+    return Continuable(saved, adventure, location)
 
 
 class Table:
@@ -72,8 +87,10 @@ class Table:
         dungeon_master: Callable[[str], DungeonMaster],
         *,
         journal_dir: Path,
+        saves_dir: Path,
     ) -> None:
         self.library = AdventureLibrary(settings.adventures_dir)
+        self.saves = SavedGames(saves_dir / "autosave", credentials.redact)
         self.credentials = credentials
         self.session: TableSession | None = None
         self.last_party: PartyEntry | None = None
@@ -83,29 +100,109 @@ class Table:
         self._changed = asyncio.Event()
         self._closed = False
 
+    def games(
+        self, opened: Mapping[str, AdventureRepository | PackageRefused]
+    ) -> list[GameChoice]:
+        """The saved games, the last played first, each checked against the adventures."""
+        games = [self._game(id, opened) for id in self.saves.ids()]
+        return sorted(games, key=lambda game: game.last_played, reverse=True)
+
+    def _game(
+        self, id: str, opened: Mapping[str, AdventureRepository | PackageRefused]
+    ) -> GameChoice:
+        try:
+            saved = self.saves.read(id)
+        except CannotContinue as error:
+            logger.warning("%s", error)
+            return GameChoice(
+                id=id,
+                adventure=None,
+                scene=None,
+                party=[],
+                last_played=self.saves.written(id),
+                problem=error.problem,
+            )
+        location, problem = None, None
+        try:
+            location = continuable(saved, opened).location
+        except CannotContinue as error:
+            logger.warning("Saved game %s cannot be continued: %s", id, error)
+            problem = error.problem
+        adventure = saved.game.adventure
+        found = opened.get(adventure) if adventure else None
+        return GameChoice(
+            id=id,
+            adventure=title(adventure, found) if adventure and found else adventure,
+            scene=location.name if location else None,
+            party=[character.name for character in saved.state.party],
+            last_played=saved.last_played,
+            problem=problem,
+        )
+
     def start(self, choice: SessionStart) -> None:
-        """Start a session with what the group chose; its party starts the opening."""
+        """Start a new game with what the group chose; its party starts the opening."""
         self.open(choice.adventure, choice.scene)
         self.enter_party(choice.party)
 
-    def open(self, adventure: str | None = None, scene: str | None = None) -> TableSession:
-        """A new session with nobody in it yet."""
+    def open(self, adventure_id: str | None = None, scene: str | None = None) -> TableSession:
+        """A new game with nobody in it yet.
+
+        Raises `UnknownContent` for an adventure or a scene that is not there to
+        play, and `PackageRefused` for a package that does not validate.
+        """
+        adventure, location = iteration_001_repository(), None
+        if adventure_id is not None:
+            adventure = self.library.open(adventure_id)
+            location = scene_to_play(adventure, scene or adventure.manifest().start)
+        game = Game(
+            id=uuid4().hex[:12],
+            started=utc_now(),
+            adventure=adventure_id,
+            location=location.id if location else None,
+            from_beginning=scene is None,
+        )
+        return self._open(game.id, game, adventure, location)
+
+    def resume(self, id: str) -> None:
+        """Continue a saved game in a new session, or raise `CannotContinue`."""
+        ready = continuable(self.saves.read(id), self.library.open_all())
+        session = self._open(id, ready.saved.game, ready.adventure, ready.location, ready.saved)
+        # A game saved before its opening was over still has it to come.
+        session.open_unless_begun()
+
+    def _open(
+        self,
+        file: str,
+        game: Game,
+        adventure: AdventureRepository,
+        location: Location | None,
+        resumed: SavedGame | None = None,
+    ) -> TableSession:
+        """The session of `game`, which saves itself as `file`."""
         if self.session is not None:
             raise SessionRunning()
-        play = open_play(self.library, self._settings.language, adventure, scene)
+        language = self._settings.language
+        if location is None:
+            system_prompt = fight_prompt(language, adventure)
+        else:
+            introduction = adventure.manifest().introduction if game.from_beginning else ()
+            system_prompt = scene_prompt(language, adventure, location, introduction)
         self.session = TableSession(
-            self._dungeon_master(play.system_prompt),
-            adventure=play.adventure,
-            location=play.location,
+            self._dungeon_master(system_prompt),
+            adventure=adventure,
+            location=location,
             redact=self.credentials.redact,
             journal_dir=self._journal_dir,
             configuration=Configuration(
                 dungeon_master=self._settings.dungeon_master,
                 model=self._settings.model,
-                language=self._settings.language,
+                language=language,
                 credential_mode=self.credentials.mode,
                 api_key_configured=self.credentials.api_key_configured,
             ),
+            game=game,
+            save=partial(self.saves.write, file),
+            resumed=resumed,
         )
         self._wake()
         return self.session

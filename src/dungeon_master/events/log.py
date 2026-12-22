@@ -3,7 +3,8 @@
 The table's stream reads its events from here, and the game master's stream
 the journal's records, so a reconnecting client is given what it missed and a
 reloaded page is given the whole session. Held in memory: one table, one
-session, and surviving a restart is out of scope.
+session. What outlasts a restart is the saved game, which holds the story told
+here (`story.py`).
 """
 
 import asyncio

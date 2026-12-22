@@ -11,7 +11,7 @@ maintainer's Claude Code settings or CLAUDE.md: only the tool surface of
 `dungeon_master.tools`, run in this process.
 """
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import aclosing
 from pathlib import Path
 from typing import Any
@@ -30,12 +30,13 @@ from claude_agent_sdk import (
 from claude_agent_sdk import query as sdk_query
 
 from ..events.contract import DeclaredAction
+from ..events.story import StoryEvent
 from ..settings import CredentialMode, Settings
 from ..tools.registry import ToolSpec
 from ..tools.toolbox import ToolBox
 from .agent import DungeonMasterError, TurnRecord
 from .credentials import CredentialSwitch
-from .prompt import turn_prompt
+from .prompt import recap, turn_prompt
 
 SERVER = "dm"
 MAX_AGENT_TURNS_PER_ACTION = 30
@@ -81,12 +82,16 @@ class AgentSdkDungeonMaster:
         )
 
     async def take_turn(
-        self, action: DeclaredAction | None, tools: ToolBox
+        self, action: DeclaredAction | None, tools: ToolBox, story: Sequence[StoryEvent]
     ) -> AsyncIterator[str]:
         mode = self._credentials.mode
         self.last_turn = TurnRecord(model=self._model, credential_mode=mode)
         options = self.options(tools)
         prompt = turn_prompt(action, tools.party(), tools.encounter())
+        if story and self.session_id is None:
+            # No agent session holds these turns: the game was saved and
+            # continued (ADR-0009), or no turn has reached the model yet.
+            prompt = f"{recap(story, tools.state())}\n\n{prompt}"
         narrated = False
         try:
             async with aclosing(self._query(prompt=prompt, options=options)) as messages:

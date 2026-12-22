@@ -1,0 +1,174 @@
+{
+ "version": 1,
+ "game": {
+  "id": "f44b84c335bb",
+  "started": "2026-12-22T23:40:51.878165Z",
+  "adventure": "the-old-mill",
+  "location": "old-mill",
+  "from_beginning": false
+ },
+ "last_played": "2026-12-22T23:40:51.881673Z",
+ "state": {
+  "party": [
+   {
+    "id": "brann",
+    "name": "Brann",
+    "character_class": "Fighter",
+    "level": 3,
+    "armour_class": 16,
+    "max_hit_points": 28,
+    "current_hit_points": 23,
+    "temporary_hit_points": 0,
+    "conditions": [
+     "poisoned"
+    ]
+   }
+  ],
+  "encounter": {
+   "opponents": [
+    {
+     "id": "mill-rat-1",
+     "name": "Mill Rat 1",
+     "down": false
+    },
+    {
+     "id": "mill-rat-2",
+     "name": "Mill Rat 2",
+     "down": false
+    }
+   ],
+   "round": 1,
+   "turn_order": [
+    {
+     "kind": "character",
+     "id": "brann",
+     "name": "Brann"
+    },
+    {
+     "kind": "opponent",
+     "id": "mill-rat-1",
+     "name": "Mill Rat 1"
+    },
+    {
+     "kind": "opponent",
+     "id": "mill-rat-2",
+     "name": "Mill Rat 2"
+    }
+   ],
+   "current_turn": 0,
+   "outcome": null
+  },
+  "opponents": [
+   {
+    "id": "mill-rat-1",
+    "name": "Mill Rat 1",
+    "monster": "mill-rat",
+    "current_hit_points": 6,
+    "initiative": {
+     "purpose": "Mill Rat 1: initiative",
+     "expression": "1d20+2",
+     "dice": [
+      9
+     ],
+     "kept": [
+      9
+     ],
+     "modifier": 2,
+     "mode": "normal",
+     "total": 11
+    },
+    "conditions": [],
+    "attacks_this_turn": 0
+   },
+   {
+    "id": "mill-rat-2",
+    "name": "Mill Rat 2",
+    "monster": "mill-rat",
+    "current_hit_points": 7,
+    "initiative": {
+     "purpose": "Mill Rat 2: initiative",
+     "expression": "1d20+2",
+     "dice": [
+      3
+     ],
+     "kept": [
+      3
+     ],
+     "modifier": 2,
+     "mode": "normal",
+     "total": 5
+    },
+    "conditions": [
+     "prone"
+    ],
+    "attacks_this_turn": 0
+   }
+  ],
+  "initiative": {
+   "brann": {
+    "id": "brann",
+    "kind": "character",
+    "total": 25,
+    "dexterity_modifier": 2
+   }
+  },
+  "plan": "Tobin is in the cellar. The rats come first.",
+  "revealed": [
+   "old-mill/arrival",
+   "old-mill/a3/trapdoor",
+   "old-mill/a3/trapdoor/found"
+  ]
+ },
+ "story": [
+  {
+   "type": "turn_started",
+   "turn_id": "2b285beb06b0",
+   "action": null
+  },
+  {
+   "type": "read_aloud",
+   "path": "old-mill/arrival",
+   "text": [
+    "The mill wheel stands still in the weir, green with moss. The door hangs open."
+   ]
+  },
+  {
+   "type": "narration_delta",
+   "turn_id": "2b285beb06b0",
+   "text": "What do you do?"
+  },
+  {
+   "type": "turn_finished",
+   "turn_id": "2b285beb06b0"
+  },
+  {
+   "type": "turn_started",
+   "turn_id": "08021d3faa9c",
+   "action": {
+    "text": "We move the sacks",
+    "character_id": null
+   }
+  },
+  {
+   "type": "narration_delta",
+   "turn_id": "08021d3faa9c",
+   "text": "You heave the sacks aside. "
+  },
+  {
+   "type": "read_aloud",
+   "path": "old-mill/a3/trapdoor/found",
+   "text": [
+    "Under the last sack: an iron ring set in the floor."
+   ]
+  },
+  {
+   "type": "narration_delta",
+   "turn_id": "08021d3faa9c",
+   "text": "Two rats!"
+  },
+  {
+   "type": "turn_finished",
+   "turn_id": "08021d3faa9c"
+  }
+ ]
+}

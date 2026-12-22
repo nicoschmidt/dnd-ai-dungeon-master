@@ -105,7 +105,6 @@
   --state-pane-width: 360px;
   --column: 720px;
   --dialog-width: 980px;
-  --dialog-width-small: 480px;
   --dialog-rows-min: 760px;
   --declare-width: 116px;
   --dice-cell: 36px;
@@ -888,21 +887,6 @@ button:disabled {
   max-width: var(--dialog-width);
 }
 
-.leave {
-  max-width: var(--dialog-width-small);
-  padding: var(--space-24) var(--space-28);
-}
-
-.leave h2 {
-  margin: 0;
-  font-size: var(--type-title);
-  font-weight: 600;
-}
-
-.leave .buttons {
-  justify-content: flex-end;
-}
-
 /* The start screen, while no session is running */
 
 .start {
@@ -916,8 +900,14 @@ button:disabled {
 }
 
 .start h2 {
-  margin: 0 0 var(--space-24);
+  margin: 0;
   font-size: var(--type-title);
+  font-weight: 600;
+}
+
+.start h3 {
+  margin: var(--space-36) 0 var(--space-16);
+  font-size: var(--type-number);
   font-weight: 600;
 }
 
@@ -944,7 +934,7 @@ button:disabled {
   background: var(--card);
 }
 
-.offer h3 {
+.offer h4 {
   margin: 0;
   font-size: var(--type-number);
   font-weight: 600;

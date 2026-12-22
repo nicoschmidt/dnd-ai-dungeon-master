@@ -13,8 +13,8 @@ from fakes import Call, Fail, Say, ScriptedDungeonMaster, seat
 from table_client import app_at_table
 
 from dungeon_master.api.app import (
-    JournalInsideRepository,
-    check_journal_dir,
+    InsideRepository,
+    check_outside,
     create_app,
     repository_root,
 )
@@ -173,7 +173,7 @@ async def test_a_failed_turn_is_journaled_with_its_error() -> None:
 
 async def test_a_turn_on_a_model_is_journaled_with_what_it_cost() -> None:
     class Costed(ScriptedDungeonMaster):
-        async def take_turn(self, action, tools):
+        async def take_turn(self, action, tools, story):
             self.last_turn = TurnRecord(
                 model="claude-opus-5",
                 credential_mode="api_key",
@@ -288,27 +288,28 @@ async def test_a_credential_that_reaches_a_record_anyway_is_redacted_in_the_file
     assert read(path)[-1].narration == "The key is [redacted]"
 
 
-def test_the_backend_refuses_a_journal_inside_the_repository(tmp_path: Path) -> None:
+@pytest.mark.parametrize("name", ["journal_dir", "saves_dir"])
+def test_the_backend_writes_nothing_inside_the_repository(tmp_path: Path, name: str) -> None:
     root = repository_root()
     assert root is not None, "the tests run from a checkout"
 
-    with pytest.raises(JournalInsideRepository):
-        create_app(tmp_path / "no-build", settings=Settings(journal_dir=root / "journals"))
-    with pytest.raises(JournalInsideRepository):
-        check_journal_dir(root, root)
-    assert not (root / "journals").exists()
+    with pytest.raises(InsideRepository, match=f"DM_{name.upper()}="):
+        create_app(tmp_path / "no-build", settings=Settings(**{name: root / "written"}))
+    with pytest.raises(InsideRepository):
+        check_outside("DM_JOURNAL_DIR", root, root)
+    assert not (root / "written").exists()
 
 
 def test_a_journal_outside_the_repository_is_accepted(tmp_path: Path) -> None:
     journal_dir = tmp_path / "journal"
-    assert check_journal_dir(journal_dir, repository_root()) == journal_dir.resolve()
+    assert check_outside("DM_JOURNAL_DIR", journal_dir, repository_root()) == journal_dir.resolve()
 
 
-def test_the_default_journal_directory_is_outside_the_repository() -> None:
-    default = Settings.model_fields["journal_dir"].default
-    check_journal_dir(default, repository_root())
+@pytest.mark.parametrize("name", ["journal_dir", "saves_dir"])
+def test_the_default_directories_are_outside_the_repository(name: str) -> None:
+    check_outside(name, Settings.model_fields[name].default, repository_root())
 
 
-def test_journals_are_ignored_by_git() -> None:
+def test_journals_and_saved_games_are_ignored_by_git() -> None:
     ignored = (repository_root() / ".gitignore").read_text().splitlines()
-    assert "*.journal.jsonl" in ignored
+    assert {"*.journal.jsonl", "*.game.json"} <= set(ignored)

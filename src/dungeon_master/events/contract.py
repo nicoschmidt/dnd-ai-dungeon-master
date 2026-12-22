@@ -13,7 +13,8 @@ and the client's types, and describe the change in docs/event-contract.md.
 
 `CharacterEntry` and `PartyEntry`, the body of `PUT /api/session/party`, live
 with the party in session state and are part of this contract too. So are
-`StartScreen`, what the group can choose from, and `SessionStart`, its choice.
+`StartScreen`, what the group can choose from, and `SessionStart` or
+`SessionResume`, its choice.
 """
 
 __all__ = [
@@ -23,12 +24,16 @@ __all__ = [
     "CharacterEntry",
     "DeclaredAction",
     "EncounterUpdated",
+    "GameChoice",
+    "GameProblem",
     "NarrationDelta",
     "NoSession",
+    "NotSaved",
     "PartyEntry",
     "PartyUpdated",
     "ReadAloudRevealed",
     "SceneChoice",
+    "SessionResume",
     "SessionStart",
     "StartScreen",
     "TableError",
@@ -38,6 +43,7 @@ __all__ = [
     "table_event_adapter",
 ]
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
@@ -146,6 +152,12 @@ class NoSession(_Model):
     type: Literal["no_session"] = "no_session"
 
 
+class NotSaved(_Model):
+    """The game could not be saved. It goes on, and is saved again after the next turn."""
+
+    type: Literal["not_saved"] = "not_saved"
+
+
 TableEvent = Annotated[
     TurnStarted
     | NarrationDelta
@@ -154,7 +166,8 @@ TableEvent = Annotated[
     | EncounterUpdated
     | ReadAloudRevealed
     | TableError
-    | NoSession,
+    | NoSession
+    | NotSaved,
     Field(discriminator="type"),
 ]
 
@@ -179,9 +192,34 @@ class AdventureChoice(_Model):
     )
 
 
+GameProblem = Literal[
+    "unreadable",
+    "newer_version",
+    "adventure_missing",
+    "adventure_refused",
+    "scene_missing",
+    "monster_missing",
+]
+
+
+class GameChoice(_Model):
+    """A saved game the group can continue, as far as the table may know it."""
+
+    id: str
+    adventure: str | None = Field(
+        description="Its title, or its id when it is not there. None is the built-in fight, "
+        "or a file that cannot be read."
+    )
+    scene: str | None = Field(description="The name of the location it plays at.")
+    party: list[str] = Field(description="The characters' names.")
+    last_played: datetime
+    problem: GameProblem | None = Field(description="Why it cannot be continued.")
+
+
 class StartScreen(_Model):
     """What the start screen shows. The built-in fight is always there and not listed."""
 
+    games: list[GameChoice] = Field(description="The saved games, the last played first.")
     adventures: list[AdventureChoice]
     party: PartyEntry | None = Field(
         description="The party entered last since the backend started, to fill the form with."
@@ -202,3 +240,9 @@ class SessionStart(_Model):
         if not self.party.characters:
             raise ValueError("a session needs at least one character")
         return self
+
+
+class SessionResume(_Model):
+    """The saved game the group chose to continue."""
+
+    game: str = Field(description="Its id on the start screen.")

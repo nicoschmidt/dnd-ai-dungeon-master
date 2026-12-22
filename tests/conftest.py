@@ -17,8 +17,9 @@ for name in [n for n in os.environ if n.startswith("DM_")]:
 # Never read the repository's `.env`: it may hold a real API key.
 Settings.model_config["env_file"] = None
 
-# Every application a test builds writes a journal; none of them belongs in
-# the developer's own journal directory.
-_journals = tempfile.mkdtemp(prefix="dm-test-journals-")
-atexit.register(shutil.rmtree, _journals, ignore_errors=True)
-os.environ["DM_JOURNAL_DIR"] = _journals
+# Every application a test builds writes journals and saved games; none of them
+# belongs in the developer's own directories.
+_written = tempfile.mkdtemp(prefix="dm-test-")
+atexit.register(shutil.rmtree, _written, ignore_errors=True)
+os.environ["DM_JOURNAL_DIR"] = f"{_written}/journal"
+os.environ["DM_SAVES_DIR"] = f"{_written}/saves"

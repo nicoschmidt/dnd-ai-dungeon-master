@@ -18,6 +18,7 @@ export type TableEvent =
   | ReadAloudRevealed
   | TableError
   | NoSession
+  | NotSaved
 
 /**
  * The table's event contract, version 3. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.
@@ -29,6 +30,7 @@ export interface TableContract {
   party_entry: PartyEntry
   start_screen: StartScreen
   session_start: SessionStart
+  session_resume: SessionResume
 }
 /**
  * The dungeon master is answering a declared action, or opening the scene.
@@ -250,6 +252,15 @@ export interface NoSession {
   type: 'no_session'
 }
 /**
+ * The game could not be saved. It goes on, and is saved again after the next turn.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "NotSaved".
+ */
+export interface NotSaved {
+  type: 'not_saved'
+}
+/**
  * The whole party as the group types it in. Replaces the party held so far.
  *
  * This interface was referenced by `TableContract`'s JSON-Schema
@@ -283,11 +294,43 @@ export interface CharacterEntry {
  * via the `definition` "StartScreen".
  */
 export interface StartScreen {
+  /**
+   * The saved games, the last played first.
+   */
+  games: GameChoice[]
   adventures: AdventureChoice[]
   /**
    * The party entered last since the backend started, to fill the form with.
    */
   party: PartyEntry | null
+}
+/**
+ * A saved game the group can continue, as far as the table may know it.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "GameChoice".
+ */
+export interface GameChoice {
+  id: string
+  /**
+   * Its title, or its id when it is not there. None is the built-in fight, or a file that cannot be read.
+   */
+  adventure: string | null
+  /**
+   * The name of the location it plays at.
+   */
+  scene: string | null
+  /**
+   * The characters' names.
+   */
+  party: string[]
+  last_played: string
+  /**
+   * Why it cannot be continued.
+   */
+  problem:
+    | ('unreadable' | 'newer_version' | 'adventure_missing' | 'adventure_refused' | 'scene_missing' | 'monster_missing')
+    | null
 }
 /**
  * An adventure the group can choose. Titles and names only, no other adventure text.
@@ -333,4 +376,16 @@ export interface SessionStart {
    */
   scene: string | null
   party: PartyEntry
+}
+/**
+ * The saved game the group chose to continue.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "SessionResume".
+ */
+export interface SessionResume {
+  /**
+   * Its id on the start screen.
+   */
+  game: string
 }

@@ -1,7 +1,8 @@
 """The state of one session at the table.
 
-One table, one session, held in memory: surviving a restart is out of scope
-for iteration 001. Only tools change what is held here.
+Held in memory, and saved after every turn (`dungeon_master.saves`): a new
+field here needs its place in the saved game too. Only tools change what is
+held here.
 
 Some of it is public — the party and the `Encounter` — and reaches the table
 as events. The rest is hidden: the opponents' state, the initiative behind the

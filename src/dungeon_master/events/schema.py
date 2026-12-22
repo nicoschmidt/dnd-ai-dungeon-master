@@ -18,6 +18,7 @@ from .contract import (
     CONTRACT_VERSION,
     DeclaredAction,
     PartyEntry,
+    SessionResume,
     SessionStart,
     StartScreen,
     TableEvent,
@@ -53,6 +54,7 @@ def contract_schema() -> dict:
             ("party", "serialization", TypeAdapter(PartyEntry)),
             ("start_screen", "serialization", TypeAdapter(StartScreen)),
             ("session_start", "serialization", TypeAdapter(SessionStart)),
+            ("session_resume", "serialization", TypeAdapter(SessionResume)),
         ],
         ref_template="#/$defs/{model}",
     )
@@ -74,6 +76,7 @@ def contract_schema() -> dict:
             "party_entry": refs[("party", "serialization")],
             "start_screen": refs[("start_screen", "serialization")],
             "session_start": refs[("session_start", "serialization")],
+            "session_resume": refs[("session_resume", "serialization")],
         },
         "required": [
             "contract_version",
@@ -82,6 +85,7 @@ def contract_schema() -> dict:
             "party_entry",
             "start_screen",
             "session_start",
+            "session_resume",
         ],
         "additionalProperties": False,
         "$defs": dict(sorted(defs.items())),

@@ -17,6 +17,7 @@ const LISTENED_FOR: Record<TableEvent['type'], true> = {
   read_aloud: true,
   error: true,
   no_session: true,
+  not_saved: true,
 }
 
 export const TABLE_EVENT_TYPES = Object.keys(LISTENED_FOR) as TableEvent['type'][]

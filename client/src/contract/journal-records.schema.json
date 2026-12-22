@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "JournalContract",
-  "description": "The session journal's records, version 3. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.",
+  "description": "The session journal's records, version 4. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.",
   "type": "object",
   "properties": {
     "journal_version": {
-      "const": 3
+      "const": 4
     },
     "record": {
       "$ref": "#/$defs/JournalRecord"
@@ -176,7 +176,7 @@
           "type": "string"
         },
         "version": {
-          "default": 3,
+          "default": 4,
           "type": "integer"
         },
         "type": {
@@ -410,7 +410,7 @@
           "type": "string"
         },
         "version": {
-          "default": 3,
+          "default": 4,
           "type": "integer"
         },
         "type": {
@@ -708,7 +708,7 @@
           "type": "string"
         },
         "version": {
-          "default": 3,
+          "default": 4,
           "type": "integer"
         },
         "type": {
@@ -717,8 +717,15 @@
           "type": "string"
         },
         "tool_call": {
-          "description": "The `seq` of the tool call that wrote it.",
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The `seq` of the tool call that wrote it; None for the plan a resumed game starts with."
         },
         "plan": {
           "type": "string"
@@ -807,7 +814,7 @@
           "type": "string"
         },
         "version": {
-          "default": 3,
+          "default": 4,
           "type": "integer"
         },
         "type": {
@@ -1076,7 +1083,7 @@
           "type": "string"
         },
         "version": {
-          "default": 3,
+          "default": 4,
           "type": "integer"
         },
         "type": {
@@ -1137,7 +1144,7 @@
           "type": "string"
         },
         "version": {
-          "default": 3,
+          "default": 4,
           "type": "integer"
         },
         "type": {
@@ -1160,6 +1167,23 @@
           ],
           "default": null,
           "description": "None when the session runs without settings, as in tests."
+        },
+        "game": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The game's id: the same in every session that continues it."
+        },
+        "resumed": {
+          "default": false,
+          "description": "Whether it continues a saved game. Its state then follows as records.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -1169,7 +1193,9 @@
         "version",
         "type",
         "seed",
-        "configuration"
+        "configuration",
+        "game",
+        "resumed"
       ],
       "title": "SessionStarted",
       "type": "object"
@@ -1192,7 +1218,7 @@
           "type": "string"
         },
         "version": {
-          "default": 3,
+          "default": 4,
           "type": "integer"
         },
         "type": {
@@ -1247,7 +1273,7 @@
             }
           ],
           "default": null,
-          "description": "The `seq` of the tool call that caused it; None for the players' own."
+          "description": "The `seq` of the tool call that caused it; None for the players' own, and for the state a resumed game starts with."
         }
       },
       "required": [
@@ -1281,7 +1307,7 @@
           "type": "string"
         },
         "version": {
-          "default": 3,
+          "default": 4,
           "type": "integer"
         },
         "type": {

@@ -22,9 +22,10 @@ that every existing reader can ignore does not change it.
 
 | Route | Does |
 | --- | --- |
-| `GET /api/start` | What the start screen shows, a `StartScreen`: every adventure in `DM_ADVENTURES_DIR` and the party entered last since the backend started. See [the start screen](#the-start-screen). |
+| `GET /api/start` | What the start screen shows, a `StartScreen`: the saved games, every adventure in `DM_ADVENTURES_DIR` and the party entered last since the backend started. See [the start screen](#the-start-screen). |
 | `POST /api/session` | Start a session. Body: a `SessionStart`. Answers `204`; the party and [the opening](#the-opening) arrive on the stream. `409` while a session is running. `422` for a body that does not fit, a party of nobody, or an adventure or scene that cannot be played. |
-| `DELETE /api/session` | End the running session, a running turn included. Answers `204`, also when none is running. |
+| `POST /api/session/resume` | Continue a saved game in a new session. Body: a `SessionResume`. Answers `204`; the story, the party and the encounter arrive on the stream. `409` while a session is running. `422` for a body that does not fit, or a game that is not there or cannot be continued. |
+| `DELETE /api/session` | End the running session, a running turn included. The game stays saved as of its last finished turn. Answers `204`, also when none is running. |
 | `GET /api/session/stream` | The table's event stream, `text/event-stream`. Opened once by the page and kept open, from one session into the next. |
 | `POST /api/session/actions` | Declare an action. Body: a `DeclaredAction`. Answers `202` with the `turn_id`; everything the turn produces arrives on the stream. `409` while a turn is still running — interrupting the dungeon master is deliberately not possible (ADR-0005) — and while the party is empty. `422` for a body that does not fit, or a `character_id` that is not in the party. |
 | `POST /api/session/opening` | Start the opening again after it failed. No body. Answers `202` with the `turn_id`, like an action. `409` unless the last turn was an opening that failed, and while the party is empty. |
@@ -33,7 +34,8 @@ that every existing reader can ignore does not change it.
 | `PUT /api/session/party` | Enter the party. Body: a `PartyEntry`. Replaces the whole party, answers `200` with it, and publishes `party_updated`. The first party comes with `POST /api/session`; this changes it. `409` once the encounter has started: from then on only the dungeon master's tools change the party. `422` for a party that does not fit. |
 
 One table, in one process, with one session at a time or none. A session lives
-until the group leaves it, or the backend stops. While none is running, every
+until the group leaves it, or the backend stops; the game it plays is saved and
+can be continued in another ([saved games](saved-games.md)). While none is running, every
 route that needs one answers `409`.
 
 ### Event ids and reconnecting
@@ -43,6 +45,11 @@ Every event has an id of the form `<session id>:<sequence number>`, starting at
 its own after a dropped connection, and sends that id as `Last-Event-ID`. The
 stream then begins with the first event after it, so nothing is missed and
 nothing arrives twice.
+
+A session that continues a saved game begins with the story so far, as the
+events that told it with each run of narration in one piece, then
+`party_updated` and `encounter_updated`. The page needs no case of its own for
+it: it is a reload.
 
 Without `Last-Event-ID` — a fresh page, a reload, `curl -N` — the stream begins
 with the first event of the session, so a reloaded page rebuilds its narration
@@ -97,6 +104,7 @@ has a type off it, or when the stream sends one during a fight.
 | `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. |
 | `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
 | `no_session` | — | No session is running: the page shows [the start screen](#the-start-screen). The only event that belongs to no session. |
+| `not_saved` | — | The game could not be saved, after a turn or a change of the party. It goes on; the page says so until the next turn starts. Why is in the backend's terminal. |
 | `error` | `code`, `message`, `turn_id` | Something the table should know went wrong. `message` is written for the table and never carries an exception's text. |
 
 **Party state** is exactly what
@@ -134,10 +142,19 @@ configured — never the key. A switch takes effect at the next turn.
 
 ## The start screen
 
-`StartScreen` is what the group can choose from: each adventure with its `id`
+`StartScreen` is what the group can choose from. `games` are the saved games,
+the last played first, each a `GameChoice`: its `id`, the title of its
+`adventure` (`null` for the built-in fight), the name of its `scene`, the names
+of its `party`, when it was `last_played`, and as `problem` why it cannot be
+continued, or `null` ([the reasons](saved-games.md#continuing-a-game)). A saved
+game also holds hidden state, and none of it is here. Of a file that cannot be
+read, only the id and the date are known. `SessionResume` is the choice: the
+`game`'s id.
+
+`adventures` are what a new game can play: each adventure with its `id`
 (the name of its directory), its `title`, whether it can be played
 `from_beginning`, and its `scenes` — the locations, each with its id and name.
-It holds titles and names only, no other adventure text. A location with
+The answer holds titles and names only, no other adventure text. A location with
 neither an arrival nor areas is not a scene, and an adventure that starts in
 one cannot be played from the beginning. An adventure without scenes cannot be
 played at all: its package does not validate, or it has nothing to play yet.
@@ -169,22 +186,24 @@ the die was rolled at the table or by the client at the player's click.
 
 ## The opening
 
-The first turn of a session has no declared action. It starts with the
-session, once the party is entered: the dungeon master sets the scene, and
+The first turn of a game has no declared action. It starts with the
+game, once the party is entered: the dungeon master sets the scene, and
 ends by asking the group what they do. Nobody has typed anything, so
 `turn_started` carries `action: null`, and the page shows the turn without a
 speaker. Everything else is as in any turn: one at a time, narration and state
 on the stream, `turn_finished` at the end.
 
-Changing the party later starts no second opening. A failed opening is an `error` like any failed turn; the page offers to
+Neither changing the party later nor continuing a saved game starts a second
+opening; only a game saved before its opening had finished still has it to come.
+A failed opening is an `error` like any failed turn; the page offers to
 start it again, with `POST /api/session/opening`, until another turn has
 started. The group may also simply declare an action and play on.
 
 ## Entering the party
 
 `PartyEntry` is the party as the group types it in before the fight
-([ADR-0004](adr/0004-character-state-ownership.md): once per campaign; without
-persistence, once per session). Each `CharacterEntry` has the fields the system
+([ADR-0004](adr/0004-character-state-ownership.md)): once per game, which
+keeps it from then on. Each `CharacterEntry` has the fields the system
 owns except `id` and `conditions`. `current_hit_points` may be `null`, meaning
 the maximum. Names must be unique, ignoring case.
 
@@ -207,8 +226,8 @@ such a file into the party form, where it can be changed before it is entered
 as above. It leaves out `id` and `conditions`, like every entry; a character
 loaded under the same name keeps both, as one typed in again does.
 
-The file lives wherever the browser saves it; the backend stores nothing and
-sees the file only as the `PUT` it becomes. Loading refuses what `PUT` would
+The file lives wherever the browser saves it; the backend does not
+store it and sees the file only as the `PUT` it becomes. Loading refuses what `PUT` would
 refuse, before anything is sent: a file that is not JSON, an unknown field, a
 value of the wrong type or out of range, two characters of the same name.
 Fields with a default in `CharacterEntry` may be missing.

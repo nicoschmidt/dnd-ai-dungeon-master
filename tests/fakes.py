@@ -1,11 +1,12 @@
 """A dungeon master that follows a script, so turns are testable without a model."""
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 from dungeon_master.events.contract import DeclaredAction
+from dungeon_master.events.story import StoryEvent
 from dungeon_master.orchestration.agent import TurnRecord
 from dungeon_master.orchestration.session import TableSession
 from dungeon_master.session.party import Character
@@ -40,13 +41,15 @@ class ScriptedDungeonMaster:
     def __init__(self, *steps: Say | Call | Hold | Fail) -> None:
         self.steps = steps
         self.actions: list[DeclaredAction | None] = []
+        self.stories: list[list[StoryEvent]] = []
         self.results: list[ToolResult] = []
         self.last_turn: TurnRecord | None = None
 
     async def take_turn(
-        self, action: DeclaredAction | None, tools: ToolBox
+        self, action: DeclaredAction | None, tools: ToolBox, story: Sequence[StoryEvent]
     ) -> AsyncIterator[str]:
         self.actions.append(action)
+        self.stories.append(list(story))
         for step in self.steps:
             match step:
                 case Say(text):
@@ -64,10 +67,14 @@ class ScriptedScene:
 
     def __init__(self, *turns: tuple[Say | Call, ...]) -> None:
         self._turns = [ScriptedDungeonMaster(*steps) for steps in turns]
+        self.played: list[ScriptedDungeonMaster] = []
         self.last_turn: TurnRecord | None = None
 
-    def take_turn(self, action: DeclaredAction | None, tools: ToolBox) -> AsyncIterator[str]:
-        return self._turns.pop(0).take_turn(action, tools)
+    def take_turn(
+        self, action: DeclaredAction | None, tools: ToolBox, story: Sequence[StoryEvent]
+    ) -> AsyncIterator[str]:
+        self.played.append(self._turns.pop(0))
+        return self.played[-1].take_turn(action, tools, story)
 
 
 def seat(table: TableSession) -> None:

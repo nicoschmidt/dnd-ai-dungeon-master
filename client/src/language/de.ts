@@ -35,9 +35,25 @@ export const de: Strings = {
     round: (round) => `Runde ${round}`,
     partyFixed: 'Die Gruppe steht für diesen Kampf fest',
     editParty: 'Gruppe bearbeiten',
+    startScreen: 'Startbildschirm',
   },
   start: {
     heading: 'Was wollt ihr spielen?',
+    saved: 'Ein Spiel fortsetzen',
+    fresh: 'Ein neues Spiel beginnen',
+    resume: 'Weiterspielen',
+    lastPlayed: (at) =>
+      `Zuletzt gespielt: ${at.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`,
+    unknownGame: 'Ein gespeichertes Spiel',
+    resumeFailed: 'Das Spiel konnte nicht fortgesetzt werden. Warum, steht im Terminal des Backends.',
+    problems: {
+      unreadable: 'Die Datei dieses Spiels ist nicht lesbar.',
+      newer_version: 'Dieses Spiel wurde von einer neueren Version der App gespeichert.',
+      adventure_missing: 'Das Abenteuer dazu ist nicht mehr da.',
+      adventure_refused: 'Das Abenteuer dazu hat Fehler. Sie stehen im Terminal des Backends.',
+      scene_missing: 'Das Abenteuer enthält die gespielte Szene nicht mehr.',
+      monster_missing: 'Das Abenteuer enthält einen Gegner des laufenden Kampfes nicht mehr.',
+    },
     fromBeginning: 'Von Anfang an',
     showScenes: 'Szenen anzeigen',
     hideScenes: 'Szenen ausblenden',
@@ -52,13 +68,8 @@ export const de: Strings = {
     failed: 'Das Spiel konnte nicht gestartet werden. Warum, steht im Terminal des Backends.',
     unreachable: 'Die Abenteuer konnten nicht geladen werden. Bitte die Seite neu laden.',
   },
-  leave: {
-    button: 'Startbildschirm',
-    question: 'Dieses Spiel beenden?',
-    ends: 'Der Startbildschirm beendet das laufende Spiel. Es kann später nicht fortgesetzt werden.',
-    stay: 'Weiterspielen',
-    end: 'Spiel beenden',
-  },
+  notSaved:
+    'Das Spiel konnte nicht gespeichert werden. Ihr könnt weiterspielen; warum, steht im Terminal des Backends.',
   action: {
     form: 'Eine Aktion ansagen',
     whoActs: 'Wer handelt?',
