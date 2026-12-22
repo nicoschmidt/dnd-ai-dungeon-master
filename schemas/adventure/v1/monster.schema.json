@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Adventure package 1.2, monsters/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "$comment": "Adventure package 1.3, monsters/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
   "description": "A stat block as the book prints it. Modifiers and unprinted saves are derived.",
   "$defs": {
     "AbilityScores": {

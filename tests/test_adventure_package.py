@@ -47,7 +47,7 @@ def findings(package: Path) -> list[str]:
 
 def test_the_example_package_is_valid(capsys) -> None:
     assert main([str(EXAMPLE)]) == 0
-    assert "a valid adventure package (schema 1.2)" in capsys.readouterr().out
+    assert "a valid adventure package (schema 1.3)" in capsys.readouterr().out
 
 
 def test_the_example_package_holds_every_kind_of_entity() -> None:
@@ -154,7 +154,7 @@ def test_only_read_aloud_and_handout_text_may_reach_the_table() -> None:
     [
         ("2.0", "schema_version 2.0 has major version 2; this loader reads 1.x only"),
         ("0.9", "schema_version 0.9 has major version 0; this loader reads 1.x only"),
-        ("1.3", "schema_version 1.3 is newer than this loader's 1.2; update the engine"),
+        ("1.4", "schema_version 1.4 is newer than this loader's 1.3; update the engine"),
         ("one", "schema_version is missing or not MAJOR.MINOR"),
     ],
 )
@@ -589,6 +589,10 @@ def without_additions_since(version: str) -> Callable[[dict], None]:
             for area in data["areas"]:
                 area["region"] = area["region"][0]
             del data["leaving_encounters"]
+        if version < "1.3":
+            for area in data["areas"]:
+                for connection in area["connections"]:
+                    connection.pop("direction", None)
 
     return change
 
@@ -677,6 +681,7 @@ def test_a_1_1_package_loads_and_validates_unchanged(package: Path) -> None:
 
 def test_several_regions_in_a_1_1_package_are_a_finding(package: Path) -> None:
     edit(package, "adventure.json", lambda d: d.update(schema_version="1.1"))
+    edit(package, "locations/old-mill.json", without_additions_since("1.2"))
     edit(package, "locations/old-mill.json", lambda d: d.pop("leaving_encounters"))
 
     assert findings(package) == [
@@ -704,9 +709,29 @@ def test_an_encounter_when_leaving_in_a_1_1_package_is_a_finding(package: Path) 
             area["region"] = area["region"][:1]
 
     edit(package, "adventure.json", lambda d: d.update(schema_version="1.1"))
+    edit(package, "locations/old-mill.json", without_additions_since("1.2"))
     edit(package, "locations/old-mill.json", one_region_each)
 
     assert findings(package) == [
         "locations/old-mill.json: leaving_encounters: encounters when leaving need "
         "schema_version 1.2"
     ]
+
+
+# Where a connection leaves its area (schema 1.3, #116).
+
+
+def test_a_1_2_package_loads_and_validates_unchanged(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.2"))
+    edit(package, "locations/old-mill.json", without_additions_since("1.2"))
+
+    assert findings(package) == []
+
+
+def test_a_connections_direction_in_a_1_2_package_is_a_finding(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.2"))
+
+    assert findings(package)[0] == (
+        "locations/old-mill.json: areas[0].connections[0].direction: "
+        "a connection's direction needs schema_version 1.3"
+    )

@@ -435,6 +435,10 @@ class _Checker:
                 self.add(entry.file, f"{at}.to: {connection.to!r} is in another location; use exits")
             elif self.paths.get(to) != "area":
                 self.add(entry.file, f"{at}.to: no area {connection.to!r} in {location}")
+            if connection.direction is not None and self._declares_before("1.3"):
+                self.add(
+                    entry.file, f"{at}.direction: a connection's direction needs schema_version 1.3"
+                )
             if connection.secret is not None:
                 secret = secret_path(location, area.id, connection.secret)
                 if self.paths.get(secret) != "secret":
