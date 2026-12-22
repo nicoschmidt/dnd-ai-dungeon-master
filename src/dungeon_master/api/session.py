@@ -8,22 +8,26 @@ from collections.abc import AsyncIterable
 from typing import Annotated
 
 from fastapi import APIRouter, Header, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel
 
-from ..events.contract import Character, DeclaredAction, PartyEntry
-from ..orchestration.credentials import CredentialSwitch, NoApiKey
+from ..events.contract import Character, DeclaredAction, NoSession, PartyEntry
+from ..orchestration.credentials import NoApiKey
 from ..orchestration.session import (
     PartyLocked,
     PartyMissing,
     SceneOpened,
-    TableSession,
     UnknownCharacter,
 )
+from ..orchestration.table import NoSessionRunning, Table
 from ..orchestration.turn import TurnInProgress
 from ..settings import CredentialMode
 
 router = APIRouter(prefix="/api/session")
+
+NO_SESSION_ID = "none:0"
+"""The id of `no_session`: of no session, so a page drops what an earlier one told it."""
 
 
 class TurnAccepted(BaseModel):
@@ -41,8 +45,13 @@ class CredentialChoice(BaseModel):
     mode: CredentialMode
 
 
-def _session(request: Request) -> TableSession:
-    return request.app.state.session
+def _table(request: Request) -> Table:
+    return request.app.state.table
+
+
+def no_session_running(request: Request, error: NoSessionRunning) -> JSONResponse:
+    """The answer of every route that needs a running session, while there is none."""
+    return JSONResponse({"detail": "No session is running."}, status.HTTP_409_CONFLICT)
 
 
 def _no_party() -> HTTPException:
@@ -56,17 +65,23 @@ async def stream(
 ) -> AsyncIterable[ServerSentEvent]:
     """Every table event after `Last-Event-ID`, then each new one as it happens.
 
-    Without `Last-Event-ID` — a fresh page — the whole session so far.
+    Without `Last-Event-ID` — a fresh page — the whole session so far. When the
+    session ends, or while there is none, `no_session`; then the next session.
     """
-    async for event_id, event in _session(request).events.subscribe(last_event_id):
-        yield ServerSentEvent(event=event.type, id=event_id, data=event)
+    async for session in _table(request).sessions():
+        if session is None:
+            event = NoSession()
+            yield ServerSentEvent(event=event.type, id=NO_SESSION_ID, data=event)
+            continue
+        async for event_id, event in session.events.subscribe(last_event_id):
+            yield ServerSentEvent(event=event.type, id=event_id, data=event)
 
 
 @router.post("/actions", status_code=status.HTTP_202_ACCEPTED)
 async def declare_action(request: Request, action: DeclaredAction) -> TurnAccepted:
     """Start a turn. Its narration and state changes arrive on the stream."""
     try:
-        turn_id = _session(request).declare_action(action)
+        turn_id = _table(request).running().declare_action(action)
     except UnknownCharacter as error:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"No character {error.args[0]!r} in the party."
@@ -82,9 +97,9 @@ async def declare_action(request: Request, action: DeclaredAction) -> TurnAccept
 
 @router.post("/opening", status_code=status.HTTP_202_ACCEPTED)
 async def open_scene(request: Request) -> TurnAccepted:
-    """Start the opening again after it failed. The first one starts with the party."""
+    """Start the opening again after it failed. The first one starts with the session."""
     try:
-        return TurnAccepted(turn_id=_session(request).open_scene())
+        return TurnAccepted(turn_id=_table(request).running().open_scene())
     except PartyMissing:
         raise _no_party() from None
     except SceneOpened:
@@ -93,12 +108,9 @@ async def open_scene(request: Request) -> TurnAccepted:
 
 @router.put("/party")
 async def enter_party(request: Request, entry: PartyEntry) -> list[Character]:
-    """Replace the party, until the encounter starts. The table hears of it on the stream.
-
-    The first party also starts the opening, which arrives there too.
-    """
+    """Replace the party, until the encounter starts. The table hears of it on the stream."""
     try:
-        return _session(request).enter_party(entry)
+        return _table(request).enter_party(entry)
     except PartyLocked:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -107,7 +119,7 @@ async def enter_party(request: Request, entry: PartyEntry) -> list[Character]:
 
 
 def _credentials(request: Request) -> Credentials:
-    switch: CredentialSwitch = request.app.state.credentials
+    switch = _table(request).credentials
     return Credentials(mode=switch.mode, api_key_configured=switch.api_key_configured)
 
 
@@ -121,7 +133,7 @@ async def credentials(request: Request) -> Credentials:
 async def switch_credentials(request: Request, choice: CredentialChoice) -> Credentials:
     """Switch between the subscription and the API key. Takes effect at the next turn."""
     try:
-        _session(request).switch_credentials(request.app.state.credentials, choice.mode)
+        _table(request).switch_credentials(choice.mode)
     except NoApiKey as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
     return _credentials(request)

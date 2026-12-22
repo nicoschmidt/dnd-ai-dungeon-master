@@ -14,7 +14,14 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from .contract import CONTRACT_VERSION, DeclaredAction, PartyEntry, TableEvent
+from .contract import (
+    CONTRACT_VERSION,
+    DeclaredAction,
+    PartyEntry,
+    SessionStart,
+    StartScreen,
+    TableEvent,
+)
 
 DEFAULT_OUTPUT = (
     Path(__file__).resolve().parents[3] / "client" / "src" / "contract" / "table-events.schema.json"
@@ -44,6 +51,8 @@ def contract_schema() -> dict:
             ("event", "serialization", TypeAdapter(TableEvent)),
             ("action", "serialization", TypeAdapter(DeclaredAction)),
             ("party", "serialization", TypeAdapter(PartyEntry)),
+            ("start_screen", "serialization", TypeAdapter(StartScreen)),
+            ("session_start", "serialization", TypeAdapter(SessionStart)),
         ],
         ref_template="#/$defs/{model}",
     )
@@ -63,8 +72,17 @@ def contract_schema() -> dict:
             "event": {"$ref": "#/$defs/TableEvent"},
             "action": refs[("action", "serialization")],
             "party_entry": refs[("party", "serialization")],
+            "start_screen": refs[("start_screen", "serialization")],
+            "session_start": refs[("session_start", "serialization")],
         },
-        "required": ["contract_version", "event", "action", "party_entry"],
+        "required": [
+            "contract_version",
+            "event",
+            "action",
+            "party_entry",
+            "start_screen",
+            "session_start",
+        ],
         "additionalProperties": False,
         "$defs": dict(sorted(defs.items())),
     }

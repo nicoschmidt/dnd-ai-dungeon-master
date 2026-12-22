@@ -13,7 +13,7 @@ use (`paths.py`).
 """
 
 import io
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import BinaryIO, Protocol
 
 from .models import (
@@ -29,7 +29,7 @@ from .models import (
     RandomTable,
     Rule,
 )
-from .paths import Nested, nested
+from .paths import Nested, introduction, nested
 
 Entity = Location | Quest | Npc | Monster | Item | RandomTable | Rule | Handout | AssetEntry
 
@@ -40,6 +40,10 @@ class UnknownContent(LookupError):
 
 class AdventureRepository(Protocol):
     def manifest(self) -> Manifest: ...
+
+    def locations(self) -> Sequence[Location]:
+        """Every location, in the order of their ids."""
+        ...
 
     def location(self, location_id: str) -> Location: ...
 
@@ -70,7 +74,8 @@ class AdventureRepository(Protocol):
         ...
 
     def resolve(self, path: str) -> Nested | Entity:
-        """What a path names: something a location holds, or, without a `/`, an entity.
+        """What a path names: something a location holds or a block of the introduction,
+        or, without a `/`, an entity.
 
         Raises `UnknownContent` naming the path when it names nothing.
         """
@@ -105,11 +110,16 @@ class _Catalogue:
         self._handouts = {e.id: e for e in handouts}
         self._assets = {e.id: e for e in assets}
         self._paths = {n.path: n for loc in self._locations.values() for n in nested(loc)}
+        if manifest is not None:
+            self._paths |= {n.path: n for n in introduction(manifest)}
 
     def manifest(self) -> Manifest:
         if self._manifest is None:
             raise UnknownContent("This adventure has no manifest: it is built in, not a package.")
         return self._manifest
+
+    def locations(self) -> Sequence[Location]:
+        return sorted(self._locations.values(), key=lambda location: location.id)
 
     def location(self, location_id: str) -> Location:
         return _lookup(self._locations, "location", location_id)

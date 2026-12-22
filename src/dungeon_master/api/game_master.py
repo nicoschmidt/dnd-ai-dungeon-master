@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel
 
-from ..orchestration.session import TableSession
+from ..orchestration.table import Table
 
 router = APIRouter(prefix="/api/gm")
 
@@ -53,8 +53,12 @@ async def stream(
     """Every journal record after `Last-Event-ID`, then each new one as it is written.
 
     Without `Last-Event-ID` — a fresh page — the whole session so far, from
-    which the view builds the current state.
+    which the view builds the current state. It then follows into the next
+    session; between two, it says nothing and the view keeps the last one.
     """
-    table: TableSession = request.app.state.session
-    async for event_id, record in table.journal.subscribe(last_event_id):
-        yield ServerSentEvent(event=record.type, id=event_id, data=record)
+    table: Table = request.app.state.table
+    async for session in table.sessions():
+        if session is None:
+            continue
+        async for event_id, record in session.journal.subscribe(last_event_id):
+            yield ServerSentEvent(event=record.type, id=event_id, data=record)

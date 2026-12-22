@@ -11,9 +11,8 @@ from typing import get_args
 import pytest
 from fastapi import FastAPI
 from fakes import Call, Say, ScriptedDungeonMaster, seat
-from table_client import client, frames
+from table_client import app_at_table, client, frames
 
-from dungeon_master.api.app import create_app
 from dungeon_master.events.contract import TableEvent
 from dungeon_master.journal import journal_record_adapter
 from dungeon_master.journal import schema as journal_schema
@@ -32,6 +31,7 @@ TABLE_EVENT_TYPES = {
     "encounter_updated",
     "read_aloud",  # only a block the dungeon master revealed (#116)
     "error",
+    "no_session",  # nothing about any session: that none is running (#129)
 }
 
 FIGHT = ScriptedDungeonMaster(
@@ -51,7 +51,7 @@ def anyio_backend() -> str:
 
 
 def app_with(tmp_path: Path, dungeon_master=None, **settings) -> FastAPI:
-    return create_app(
+    return app_at_table(
         tmp_path / "no-build",
         dungeon_master or ScriptedDungeonMaster(*FIGHT.steps),
         settings=Settings(journal_dir=tmp_path / "journal", **settings),
@@ -59,16 +59,16 @@ def app_with(tmp_path: Path, dungeon_master=None, **settings) -> FastAPI:
 
 
 async def play_fight(app: FastAPI) -> None:
-    seat(app.state.session)
+    seat(app.state.table.session)
     async with client(app) as http:
         response = await http.post("/api/session/actions", json={"text": "I attack, 17"})
         assert response.status_code == 202
-        await app.state.session.turns.wait()
+        await app.state.table.session.turns.wait()
 
 
 async def read_stream(app: FastAPI, path: str, last_event_id: str | None = None):
-    """Close the session so the stream ends, then read it from the start or after an id."""
-    await app.state.session.close()
+    """Close the table so the stream ends, then read it from the start or after an id."""
+    await app.state.table.close()
     headers = {"Last-Event-ID": last_event_id} if last_event_id else {}
     async with client(app) as http:
         return await http.get(path, headers=headers)
@@ -87,7 +87,7 @@ def test_the_table_contract_has_exactly_the_closed_list() -> None:
 async def test_the_table_stream_carries_nothing_off_its_list(tmp_path: Path) -> None:
     app = app_with(tmp_path)
     await play_fight(app)
-    opponent = app.state.session.state.opponents[0]
+    opponent = app.state.table.session.state.opponents[0]
 
     stream = await read_stream(app, "/api/session/stream")
 
@@ -104,7 +104,7 @@ async def test_the_table_stream_carries_nothing_off_its_list(tmp_path: Path) -> 
 async def test_the_game_master_stream_is_the_journal_from_its_start(tmp_path: Path) -> None:
     app = app_with(tmp_path)
     await play_fight(app)
-    table = app.state.session
+    table = app.state.table.session
 
     stream = await read_stream(app, "/api/gm/stream")
 
@@ -132,7 +132,7 @@ async def test_the_game_master_stream_carries_the_hidden_state(tmp_path: Path) -
         if r["type"] == "state_event" and r["event"]["type"] == "opponent_updated"
     ][-1]
     assert opponent["name"] == "Ogre"
-    assert opponent["armour_class"] == app.state.session.state.opponents[0].monster.armour_class
+    assert opponent["armour_class"] == app.state.table.session.state.opponents[0].monster.armour_class
     assert opponent["current_hit_points"] == opponent["max_hit_points"] - 9
     assert opponent["conditions"] == ["prone"]
     rolls = [r for r in records if r["type"] == "roll"]
@@ -144,7 +144,7 @@ async def test_the_game_master_stream_carries_the_hidden_state(tmp_path: Path) -
 async def test_the_game_master_stream_resumes_after_the_last_record_seen(tmp_path: Path) -> None:
     app = app_with(tmp_path)
     await play_fight(app)
-    table = app.state.session
+    table = app.state.table.session
     seen = f"{table.events.session_id}:5"
 
     stream = await read_stream(app, "/api/gm/stream", last_event_id=seen)
@@ -176,7 +176,7 @@ async def test_a_refused_switch_is_not_journaled(tmp_path: Path) -> None:
         response = await http.put("/api/session/credentials", json={"mode": "api_key"})
 
     assert response.status_code == 422
-    assert [r.type for r in app.state.session.journal.records] == ["session_started"]
+    assert [r.type for r in app.state.table.session.journal.records] == ["session_started"]
 
 
 # The switch.
@@ -211,11 +211,11 @@ async def test_the_game_master_view_is_served_by_the_client(tmp_path: Path) -> N
     dist = tmp_path / "dist"
     dist.mkdir()
     (dist / "index.html").write_text("<!doctype html><title>client</title>")
-    app = create_app(dist, ScriptedDungeonMaster(), settings=Settings(journal_dir=tmp_path / "j"))
+    app = app_at_table(dist, ScriptedDungeonMaster(), settings=Settings(journal_dir=tmp_path / "j"))
 
     async with client(app) as http:
         page = await http.get("/gm")
-        await app.state.session.close()
+        await app.state.table.close()
 
     assert page.status_code == 200
     assert "client" in page.text

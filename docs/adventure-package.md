@@ -65,7 +65,8 @@ hidden files such as `.git` are ignored.
   the same path. An area's read-aloud blocks, secrets and encounters share the
   path `<location>/<area>/<id>`; a location's areas, arrival blocks, travel
   encounters and encounters when leaving share `<location>/<id>`; a secret's `on_discovery` blocks sit
-  below it, `<location>/<area>/<secret>/<id>`.
+  below it, `<location>/<area>/<secret>/<id>`. The blocks of the manifest's
+  `introduction` belong to no location; their path is `introduction/<id>`.
 - A reference names an entity by its id, or something nested in it by a path:
   `old-mill/a3` is area `a3` of location `old-mill`, `old-mill/a3/trapdoor`
   the secret `trapdoor` in it. Inside a location, a reference to one of its own

@@ -6,9 +6,8 @@ from pathlib import Path
 import pytest
 from fakes import ScriptedDungeonMaster, seat
 from pydantic import ValidationError
-from table_client import client, frames
+from table_client import app_at_table, client, frames
 
-from dungeon_master.api.app import create_app
 from dungeon_master.orchestration.stand_in import StandInDungeonMaster
 from dungeon_master.session.party import Character, CharacterEntry, PartyEntry, build_party
 from dungeon_master.session.state import Encounter, EncounterOpponent
@@ -120,19 +119,19 @@ def test_two_characters_with_the_same_name_are_rejected() -> None:
 
 
 def _app(tmp_path: Path, dungeon_master=None):
-    return create_app(tmp_path / "no-build", dungeon_master or ScriptedDungeonMaster())
+    return app_at_table(tmp_path / "no-build", dungeon_master or ScriptedDungeonMaster())
 
 
 async def test_entering_the_party_produces_exactly_one_party_updated(tmp_path: Path) -> None:
     app = _app(tmp_path)
-    table = app.state.session
+    table = app.state.table.session
 
     async with client(app) as http:
         response = await http.put(
             "/api/session/party", json={"characters": [entry(), entry("Mira", max_hit_points=9)]}
         )
         await table.turns.wait()
-        table.events.close()
+        await app.state.table.close()
         stream = await http.get("/api/session/stream")
 
     assert response.status_code == 200
@@ -153,23 +152,23 @@ async def test_an_invalid_party_changes_nothing(tmp_path: Path) -> None:
         )
 
     assert response.status_code == 422
-    assert app.state.session.state.party == []
+    assert app.state.table.session.state.party == []
 
 
 async def test_the_party_is_fixed_once_the_encounter_has_started(tmp_path: Path) -> None:
     app = _app(tmp_path)
-    app.state.session.state.encounter = Encounter(opponents=[OGRE])
+    app.state.table.session.state.encounter = Encounter(opponents=[OGRE])
 
     async with client(app) as http:
         response = await http.put("/api/session/party", json={"characters": [entry()]})
 
     assert response.status_code == 409
-    assert app.state.session.state.party == []
+    assert app.state.table.session.state.party == []
 
 
 async def test_an_action_for_a_character_not_in_the_party_is_rejected(tmp_path: Path) -> None:
     app = _app(tmp_path)
-    seat(app.state.session)
+    seat(app.state.table.session)
 
     async with client(app) as http:
         response = await http.post(
@@ -181,7 +180,7 @@ async def test_an_action_for_a_character_not_in_the_party_is_rejected(tmp_path: 
 
 async def test_the_acting_character_reaches_the_dungeon_master(tmp_path: Path) -> None:
     app = _app(tmp_path, StandInDungeonMaster(delay=0))
-    table = app.state.session
+    table = app.state.table.session
     seat(table)
 
     async with client(app) as http:
@@ -189,7 +188,7 @@ async def test_the_acting_character_reaches_the_dungeon_master(tmp_path: Path) -
             "/api/session/actions", json={"text": "I attack, 17", "character_id": "brann"}
         )
         await table.turns.wait()
-        table.events.close()
+        await app.state.table.close()
         stream = await http.get("/api/session/stream")
 
     assert response.status_code == 202

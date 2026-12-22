@@ -143,9 +143,11 @@ function names(): string[] {
   return screen.getAllByRole('textbox', { name: 'Name' }).map((i) => (i as HTMLInputElement).value)
 }
 
+const form = { confirm: 'Save the party', onConfirm: vi.fn() }
+
 describe('loading in the party form', () => {
   it('puts the file’s characters into the form, to be changed before saving', async () => {
-    render(<PartyForm party={[]} onClose={vi.fn()} />)
+    render(<PartyForm {...form} party={[]} onClose={vi.fn()} />)
 
     choose(partyFile(party))
 
@@ -157,7 +159,7 @@ describe('loading in the party form', () => {
   })
 
   it('refuses a file that is not a party, says why, and keeps what it had', async () => {
-    render(<PartyForm party={[mira]} onClose={vi.fn()} />)
+    render(<PartyForm {...form} party={[mira]} onClose={vi.fn()} />)
 
     choose('{"party": []}')
 

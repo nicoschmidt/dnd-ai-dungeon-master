@@ -368,6 +368,20 @@ def test_every_reference_resolves(package: Path, relative: str, change, expected
     assert findings(package) == [expected]
 
 
+def test_a_location_cannot_take_a_path_of_the_introduction(package: Path) -> None:
+    location = {
+        "id": "introduction",
+        "name": "The Introduction, an inn",
+        "kind": "site",
+        "areas": [{"id": "intro", "name": "Taproom"}],
+    }
+    (package / "locations" / "introduction.json").write_text(json.dumps(location))
+
+    assert findings(package) == [
+        "locations/introduction.json: introduction/intro is both a read-aloud block and an area"
+    ]
+
+
 def test_a_file_name_must_equal_its_id(package: Path) -> None:
     edit(package, "monsters/mill-rat.json", lambda d: d.update(id="rat"))
 

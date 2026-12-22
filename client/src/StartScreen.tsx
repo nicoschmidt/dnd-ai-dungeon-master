@@ -1,0 +1,133 @@
+import { useEffect, useState } from 'react'
+
+import type {
+  AdventureChoice,
+  PartyEntry,
+  SessionStart,
+  StartScreen as Offers,
+} from './contract/index.ts'
+import { Header } from './Header.tsx'
+import { useStrings } from './language/strings.ts'
+import { PartyDialog } from './party/PartyDialog.tsx'
+import { sendJson } from './sendJson.ts'
+import type { Connection } from './stream/useTableStream.ts'
+
+type Choice = Omit<SessionStart, 'party'>
+
+const BUILT_IN: Choice = { adventure: null, scene: null }
+
+// While no session is running: what there is to play, then who plays it.
+// Confirming the party starts the session, which arrives on the stream.
+export function StartScreen({ connection }: { connection: Connection }) {
+  const t = useStrings()
+  const [offers, setOffers] = useState<Offers | null>(null)
+  const [unreachable, setUnreachable] = useState(false)
+  const [choice, setChoice] = useState<Choice | null>(null)
+
+  useEffect(() => {
+    fetch('/api/start')
+      .then((response) => (response.ok ? response.json() : Promise.reject(response)))
+      .then(setOffers)
+      .catch(() => setUnreachable(true))
+  }, [])
+
+  async function start(party: PartyEntry): Promise<string | null> {
+    if (party.characters.length === 0) return t.start.nobody
+    const response = await sendJson('POST', '/api/session', { ...choice, party })
+    if (!response) return t.party.unreachable
+    return response.ok ? null : t.start.failed
+  }
+
+  return (
+    <div className="start">
+      <Header connection={connection} />
+      <main>
+        <h2>{t.start.heading}</h2>
+        {unreachable && <p role="alert">{t.start.unreachable}</p>}
+        {offers && (
+          <ul className="offers">
+            {offers.adventures.map((adventure) => (
+              <Adventure key={adventure.id} adventure={adventure} onChoose={setChoice} />
+            ))}
+            <li className="offer">
+              <h3>{t.start.builtIn}</h3>
+              <p>{t.start.builtInAbout}</p>
+              <div className="buttons">
+                <button type="button" className="secondary" onClick={() => setChoice(BUILT_IN)}>
+                  {t.start.fight}
+                </button>
+              </div>
+            </li>
+          </ul>
+        )}
+      </main>
+      {choice && (
+        <PartyDialog
+          party={offers?.party?.characters ?? []}
+          confirm={t.start.begin}
+          onConfirm={start}
+          onClose={() => setChoice(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function Adventure({
+  adventure: { id, title, from_beginning, scenes },
+  onChoose,
+}: {
+  adventure: AdventureChoice
+  onChoose: (choice: Choice) => void
+}) {
+  const t = useStrings()
+  // The names can give the story away, so they wait until the group asks.
+  const [showingScenes, setShowingScenes] = useState(false)
+
+  return (
+    <li className="offer">
+      <h3>{title}</h3>
+      {scenes.length === 0 ? (
+        <p>{t.start.unplayable}</p>
+      ) : (
+        <>
+          <div className="buttons">
+            {from_beginning && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => onChoose({ adventure: id, scene: null })}
+              >
+                {t.start.fromBeginning}
+              </button>
+            )}
+            <button
+              type="button"
+              className="secondary"
+              aria-expanded={showingScenes}
+              onClick={() => setShowingScenes(!showingScenes)}
+            >
+              {showingScenes ? t.start.hideScenes : t.start.showScenes}
+            </button>
+          </div>
+          <p>{t.start.spoiler}</p>
+          {showingScenes && (
+            <ul className="scenes" aria-label={t.start.scenes(title)}>
+              {scenes.map((scene) => (
+                <li key={scene.id}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => onChoose({ adventure: id, scene: scene.id })}
+                  >
+                    {scene.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </li>
+  )
+}

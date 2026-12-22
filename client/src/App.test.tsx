@@ -51,20 +51,78 @@ function show(...events: TableEvent[]) {
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('before the party is entered', () => {
-  it('offers entering it in the place of the input', () => {
-    show()
+function button(name: string) {
+  return screen.getByRole('button', { name })
+}
 
-    expect(screen.queryByRole('form', { name: 'Declare an action' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Enter the party' }))
-    expect(screen.getByRole('dialog', { name: 'The party' })).toBeTruthy()
+describe('while no session is running', () => {
+  it('shows the start screen in the place of the story', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    show({ type: 'no_session' })
+
+    expect(screen.getByRole('heading', { name: 'What do you want to play?' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Narration' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Start screen' })).toBeNull()
   })
 
-  it('offers the input once somebody can act', () => {
+  it('offers neither the start screen nor the input before the backend has said anything', () => {
+    show()
+
+    expect(screen.queryByRole('heading', { name: 'What do you want to play?' })).toBeNull()
+    expect(screen.queryByRole('form', { name: 'Declare an action' })).toBeNull()
+  })
+})
+
+describe('a running session', () => {
+  it('offers the input', () => {
     show(entered, opened, finished('t0'))
 
     expect(screen.getByRole('form', { name: 'Declare an action' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Enter the party' })).toBeNull()
+  })
+
+  it('saves a changed party', async () => {
+    const fetch = vi.fn(async () => Response.json([]))
+    vi.stubGlobal('fetch', fetch)
+    show(entered, opened, finished('t0'))
+
+    fireEvent.click(button('Edit the party'))
+    fireEvent.click(button('Save the party'))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      '/api/session/party',
+      expect.objectContaining({ method: 'PUT' }),
+    )
+  })
+
+  it('is ended only after the group was asked', async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetch)
+    show(entered, opened, finished('t0'))
+
+    fireEvent.click(button('Start screen'))
+    expect(screen.getByRole('dialog').textContent).toContain('ends the running game')
+    fireEvent.click(button('Keep playing'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+
+    fireEvent.click(button('Start screen'))
+    fireEvent.click(button('End the game'))
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/session', { method: 'DELETE' }),
+    )
+  })
+
+  it('says so when the backend could not be reached to end it', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))))
+    show(entered, opened, finished('t0'))
+
+    fireEvent.click(button('Start screen'))
+    fireEvent.click(button('End the game'))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The backend could not be reached.',
+    )
   })
 })
 

@@ -10,8 +10,8 @@ the players what they do, and adjudicating the results they roll.
 Early. Iteration 001 — one combat encounter — is under way; see
 [`docs/iterations/`](docs/iterations/README.md). What exists so far: one
 process that serves the API and the built client; the table's event stream,
-with narration arriving word by word; a form to enter the party, after which
-the dungeon master opens the scene, and a status panel that shows it; an input
+with narration arriving word by word; a start screen to choose what to play
+and enter who plays it, after which the dungeon master opens the scene, and a status panel that shows it; an input
 for the declared action, with the acting character preselected; the rules of
 combat in deterministic code; an opponent, the SRD's Ogre, through the
 adventure port; and the dungeon master's tools, which run a whole encounter
@@ -82,17 +82,33 @@ no switch in the interface: to change the language, change `.env`, restart
 the backend and reload the page. Prompts, tool names and the journal stay
 English. The stand-in's echo is English in both.
 
-### Playing a scene from an adventure package
+### Choosing what to play
 
-Without further configuration the backend runs iteration 001's built-in
-fight. To play a scene from an adventure package instead, name its directory
-in `DM_ADVENTURE_DIR` — outside this repository, which never holds adventure
-content ([ADR-0003](docs/adr/0003-adventure-content-separation.md)) — and,
-optionally, the location in `DM_LOCATION`; it defaults to the package's
-`start`. A package that does not validate stops the backend at its start,
-naming every finding. The dungeon master reads the location's read-aloud
-blocks to the table word for word, as boxed text, and keeps its secrets until
-the party discovers them.
+While no game is running, the page shows the start screen: the built-in fight,
+and every adventure found in `DM_ADVENTURES_DIR`. That directory lies outside
+this repository, which never holds adventure content
+([ADR-0003](docs/adr/0003-adventure-content-separation.md)), and holds one
+directory per adventure, with the package directly in it or in its
+`package/`:
+
+```
+adventures/
+├── one-adventure/adventure.json …
+└── another-adventure/package/adventure.json …
+```
+
+An adventure is played from its beginning, or as a scene at one of its
+locations. The names of the scenes can give the story away, so the page shows
+them only when asked. A package that does not validate is listed as not
+playable, and the backend's terminal names every finding; correct it and
+reload the page.
+
+Then enter who plays, and the dungeon master opens the scene. It reads the
+location's read-aloud blocks to the table word for word, as boxed text, and
+keeps its secrets until the party discovers them. **Start screen** in the
+header leaves a running game, after asking: the game ends and cannot be
+continued. The next one needs no restart, and the party form still holds the
+party entered last.
 
 ### At the table: one process
 
@@ -104,8 +120,8 @@ Then open <http://127.0.0.1:8000>.
 
 - `uvicorn` is the web server. `dungeon_master.api.app:app` names the module
   to import and the application object in it; importing the module builds the
-  whole backend — configuration, credential, opponent, dungeon master and the
-  table's session.
+  backend — configuration, credential and the table. A session with its
+  dungeon master is built when the group starts one.
 - It listens on `127.0.0.1:8000`, so only this machine can reach it. The API
   has no authentication; do not open it to a network you do not trust.
 - It serves the API under `/api` and the built client from `client/dist` (or
@@ -117,7 +133,7 @@ Then open <http://127.0.0.1:8000>.
   the error it logs about a cancelled request is that open stream, and
   harmless.
 - The session lives in this process's memory. Stopping it ends the session:
-  the next start begins with an empty party. **Save party** in the header
+  the next start begins at the start screen with an empty party. **Save party** in the header
   keeps the party, current hit points included, and **Load party** in the
   party form brings it back.
 
@@ -142,9 +158,8 @@ Then open <http://localhost:5173>, not port 8000.
   Every request to `/api` it passes on to the backend on port 8000, so the
   page behaves as it does at the table.
 - `--reload` makes uvicorn restart the backend whenever a Python file changes.
-  A restart is a new, empty session. The page reconnects on its own, but keeps
-  showing the old session until the new one's first event arrives: reload the
-  page after a restart. Changes to `.env` are not watched; restart by hand.
+  A restart ends the session; the page reconnects on its own and shows the
+  start screen. Changes to `.env` are not watched; restart by hand.
 - The build in `client/dist` plays no part here, and need not be current.
 
 ### Watching what happens
@@ -156,14 +171,14 @@ Then open <http://localhost:5173>, not port 8000.
 curl -N http://127.0.0.1:8000/api/session/stream
 ```
 
-and in another, enter a party, which starts the opening, and then declare an
-action:
+and in another, start the built-in fight, which starts the opening, and then
+declare an action:
 
 ```bash
-curl -X PUT http://127.0.0.1:8000/api/session/party \
+curl -X POST http://127.0.0.1:8000/api/session \
   -H 'content-type: application/json' \
-  -d '{"characters": [{"name": "Brann", "character_class": "Fighter", "level": 3,
-       "armour_class": 16, "max_hit_points": 28}]}'
+  -d '{"party": {"characters": [{"name": "Brann", "character_class": "Fighter",
+       "level": 3, "armour_class": 16, "max_hit_points": 28}]}}'
 curl -X POST http://127.0.0.1:8000/api/session/actions \
   -H 'content-type: application/json' -d '{"text": "I attack the ogre, 17"}'
 ```

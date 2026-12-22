@@ -12,19 +12,25 @@ when an existing shape changes (an addition does not), regenerate the schema
 and the client's types, and describe the change in docs/event-contract.md.
 
 `CharacterEntry` and `PartyEntry`, the body of `PUT /api/session/party`, live
-with the party in session state and are part of this contract too.
+with the party in session state and are part of this contract too. So are
+`StartScreen`, what the group can choose from, and `SessionStart`, its choice.
 """
 
 __all__ = [
     "CONTRACT_VERSION",
+    "AdventureChoice",
     "Character",
     "CharacterEntry",
     "DeclaredAction",
     "EncounterUpdated",
     "NarrationDelta",
+    "NoSession",
     "PartyEntry",
     "PartyUpdated",
     "ReadAloudRevealed",
+    "SceneChoice",
+    "SessionStart",
+    "StartScreen",
     "TableError",
     "TableEvent",
     "TurnFinished",
@@ -34,7 +40,7 @@ __all__ = [
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from ..session.party import Character, CharacterEntry, PartyEntry
 from ..session.state import Encounter
@@ -130,6 +136,16 @@ class TableError(_Model):
     turn_id: str | None = None
 
 
+class NoSession(_Model):
+    """No session is running, so the page shows the start screen.
+
+    The only event that belongs to no session: the stream sends it when it is
+    opened with none running, and when the running one ends.
+    """
+
+    type: Literal["no_session"] = "no_session"
+
+
 TableEvent = Annotated[
     TurnStarted
     | NarrationDelta
@@ -137,8 +153,52 @@ TableEvent = Annotated[
     | PartyUpdated
     | EncounterUpdated
     | ReadAloudRevealed
-    | TableError,
+    | TableError
+    | NoSession,
     Field(discriminator="type"),
 ]
 
 table_event_adapter: TypeAdapter[TableEvent] = TypeAdapter(TableEvent)
+
+
+class SceneChoice(_Model):
+    """One location of an adventure, as a scene to play. Its name can give the story away."""
+
+    id: str
+    name: str
+
+
+class AdventureChoice(_Model):
+    """An adventure the group can choose. Titles and names only, no other adventure text."""
+
+    id: str
+    title: str
+    from_beginning: bool = Field(description="Whether the place it starts in can be played.")
+    scenes: list[SceneChoice] = Field(
+        description="Empty when it cannot be played; the backend's terminal says why."
+    )
+
+
+class StartScreen(_Model):
+    """What the start screen shows. The built-in fight is always there and not listed."""
+
+    adventures: list[AdventureChoice]
+    party: PartyEntry | None = Field(
+        description="The party entered last since the backend started, to fill the form with."
+    )
+
+
+class SessionStart(_Model):
+    """What the group chose to play, and who plays it."""
+
+    adventure: str | None = Field(default=None, description="None is the built-in fight.")
+    scene: str | None = Field(
+        default=None, description="A location of the adventure; none is from its beginning."
+    )
+    party: PartyEntry
+
+    @model_validator(mode="after")
+    def _somebody_plays(self) -> "SessionStart":
+        if not self.party.characters:
+            raise ValueError("a session needs at least one character")
+        return self

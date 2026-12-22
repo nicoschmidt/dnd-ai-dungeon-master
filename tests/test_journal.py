@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from fakes import Call, Fail, Say, ScriptedDungeonMaster, seat
+from table_client import app_at_table
 
 from dungeon_master.api.app import (
     JournalInsideRepository,
@@ -252,14 +253,14 @@ async def test_the_session_start_records_the_configuration_but_never_a_credentia
     settings = Settings(
         credential_mode="api_key", anthropic_api_key=KEY, journal_dir=tmp_path / "journal"
     )
-    app = create_app(tmp_path / "no-build", ScriptedDungeonMaster(), settings=settings)
-    await app.state.session.close()
+    app = app_at_table(tmp_path / "no-build", ScriptedDungeonMaster(), settings=settings)
+    await app.state.table.session.close()
 
     (path,) = (tmp_path / "journal").iterdir()
     text = path.read_text()
     (start,) = read(path)
     assert isinstance(start, SessionStarted)
-    assert start.seed == app.state.session.seed
+    assert start.seed == app.state.table.session.seed
     assert start.configuration.model_dump() == {
         "dungeon_master": "agent",
         "model": settings.model,
@@ -276,8 +277,8 @@ async def test_a_credential_that_reaches_a_record_anyway_is_redacted_in_the_file
 ) -> None:
     settings = Settings(anthropic_api_key=KEY, journal_dir=tmp_path)
     dungeon_master = ScriptedDungeonMaster(Say(f"The key is {KEY}"))
-    app = create_app(tmp_path / "no-build", dungeon_master, settings=settings)
-    table = app.state.session
+    app = app_at_table(tmp_path / "no-build", dungeon_master, settings=settings)
+    table = app.state.table.session
 
     await play(table)
     await table.close()

@@ -39,10 +39,30 @@ export const en = {
     partyFixed: 'The party is fixed for this encounter',
     editParty: 'Edit the party',
   },
-  // Until there is a party: what the page offers in the place of the input.
+  // The start screen, while no session is running.
   start: {
-    invitation: 'Once your party is entered, the dungeon master begins the story.',
-    enterParty: 'Enter the party',
+    heading: 'What do you want to play?',
+    fromBeginning: 'From the beginning',
+    showScenes: 'Show the scenes',
+    hideScenes: 'Hide the scenes',
+    spoiler: 'The names of the scenes can give the story away.',
+    scenes: (adventure: string) => `Scenes of ${adventure}`,
+    unplayable: 'This adventure cannot be played. The backend’s terminal says why.',
+    builtIn: 'A fight at the bridge',
+    builtInAbout: 'The built-in fight: one encounter, without an adventure.',
+    fight: 'To the fight',
+    begin: 'Begin the game',
+    nobody: 'The party needs at least one character.',
+    failed: 'The game could not be started. The backend’s terminal says why.',
+    unreachable: 'The adventures could not be loaded. Reload the page.',
+  },
+  // Leaving a running session for the start screen.
+  leave: {
+    button: 'Start screen',
+    question: 'End this game?',
+    ends: 'The start screen ends the running game. It cannot be continued later.',
+    stay: 'Keep playing',
+    end: 'End the game',
   },
   action: {
     form: 'Declare an action',

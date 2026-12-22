@@ -13,10 +13,10 @@ import pytest
 from fastapi import FastAPI
 
 from fakes import Call, Fail, Hold, Say, ScriptedDungeonMaster, seat
+from table_client import app_at_table
 from table_client import client as _client
 from table_client import frames as _frames
 
-from dungeon_master.api.app import create_app
 from dungeon_master.events.contract import NarrationDelta, TableError
 from dungeon_master.events.log import EventLog
 from dungeon_master.orchestration.session import TableSession
@@ -31,13 +31,13 @@ def anyio_backend() -> str:
 
 
 def _app(tmp_path: Path, dungeon_master) -> FastAPI:
-    app = create_app(tmp_path / "no-build", dungeon_master)
-    seat(app.state.session)
+    app = app_at_table(tmp_path / "no-build", dungeon_master)
+    seat(app.state.table.session)
     return app
 
 
 def _table(app: FastAPI) -> TableSession:
-    return app.state.session
+    return app.state.table.session
 
 
 async def _declare_and_read(app: FastAPI, text: str, last_event_id: str | None = None):
@@ -45,7 +45,7 @@ async def _declare_and_read(app: FastAPI, text: str, last_event_id: str | None =
         response = await client.post("/api/session/actions", json={"text": text})
         assert response.status_code == 202
         await _table(app).turns.wait()
-        _table(app).events.close()
+        await app.state.table.close()
         headers = {"Last-Event-ID": last_event_id} if last_event_id else {}
         stream = await client.get("/api/session/stream", headers=headers)
     return response, stream

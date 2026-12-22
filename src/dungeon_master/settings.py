@@ -9,7 +9,7 @@ by accident (ADR-0007).
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import DirectoryPath, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 CredentialMode = Literal["subscription", "api_key"]
@@ -45,17 +45,12 @@ class Settings(BaseSettings):
         default="agent",
         description="`stand_in` answers without a model: for development without credentials.",
     )
-    adventure_dir: Path | None = Field(
+    adventures_dir: DirectoryPath | None = Field(
         default=None,
         description=(
-            "An adventure package directory, outside the repository (ADR-0003). The backend "
-            "plays a scene at one of its locations. Without one, it runs iteration 001's "
-            "built-in fight; with one that does not validate, it refuses to start."
+            "The directory the adventure packages are in, outside the repository (ADR-0003). "
+            "The start screen lists them, beside the built-in fight."
         ),
-    )
-    location: str | None = Field(
-        default=None,
-        description="The id of the location the scene plays in. The manifest's `start` if unset.",
     )
     client_dist: Path = Path("client") / "dist"
     agent_dir: Path = Field(

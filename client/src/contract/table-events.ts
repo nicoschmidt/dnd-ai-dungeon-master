@@ -10,7 +10,14 @@
  * via the `definition` "TableEvent".
  */
 export type TableEvent =
-  TurnStarted | NarrationDelta | TurnFinished | PartyUpdated | EncounterUpdated | ReadAloudRevealed | TableError
+  | TurnStarted
+  | NarrationDelta
+  | TurnFinished
+  | PartyUpdated
+  | EncounterUpdated
+  | ReadAloudRevealed
+  | TableError
+  | NoSession
 
 /**
  * The table's event contract, version 3. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.
@@ -20,6 +27,8 @@ export interface TableContract {
   event: TableEvent
   action: DeclaredAction
   party_entry: PartyEntry
+  start_screen: StartScreen
+  session_start: SessionStart
 }
 /**
  * The dungeon master is answering a declared action, or opening the scene.
@@ -229,6 +238,18 @@ export interface TableError {
   turn_id: string | null
 }
 /**
+ * No session is running, so the page shows the start screen.
+ *
+ * The only event that belongs to no session: the stream sends it when it is
+ * opened with none running, and when the running one ends.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "NoSession".
+ */
+export interface NoSession {
+  type: 'no_session'
+}
+/**
  * The whole party as the group types it in. Replaces the party held so far.
  *
  * This interface was referenced by `TableContract`'s JSON-Schema
@@ -254,4 +275,62 @@ export interface CharacterEntry {
    */
   current_hit_points: number | null
   temporary_hit_points: number
+}
+/**
+ * What the start screen shows. The built-in fight is always there and not listed.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "StartScreen".
+ */
+export interface StartScreen {
+  adventures: AdventureChoice[]
+  /**
+   * The party entered last since the backend started, to fill the form with.
+   */
+  party: PartyEntry | null
+}
+/**
+ * An adventure the group can choose. Titles and names only, no other adventure text.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "AdventureChoice".
+ */
+export interface AdventureChoice {
+  id: string
+  title: string
+  /**
+   * Whether the place it starts in can be played.
+   */
+  from_beginning: boolean
+  /**
+   * Empty when it cannot be played; the backend's terminal says why.
+   */
+  scenes: SceneChoice[]
+}
+/**
+ * One location of an adventure, as a scene to play. Its name can give the story away.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "SceneChoice".
+ */
+export interface SceneChoice {
+  id: string
+  name: string
+}
+/**
+ * What the group chose to play, and who plays it.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "SessionStart".
+ */
+export interface SessionStart {
+  /**
+   * None is the built-in fight.
+   */
+  adventure: string | null
+  /**
+   * A location of the adventure; none is from its beginning.
+   */
+  scene: string | null
+  party: PartyEntry
 }

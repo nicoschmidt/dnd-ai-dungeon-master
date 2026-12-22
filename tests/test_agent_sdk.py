@@ -19,7 +19,7 @@ from claude_agent_sdk import (
     SystemMessage,
 )
 from fakes import seat
-from table_client import client, frames
+from table_client import app_at_table, client, frames
 
 from dungeon_master.adventure.builtin import iteration_001_repository
 from dungeon_master.api.app import create_app
@@ -90,22 +90,22 @@ def app_with(tmp_path: Path, query: ScriptedQuery, **overrides):
     credentials = CredentialSwitch(config)
     prompt = fight_prompt(config.language, iteration_001_repository())
     dungeon_master = AgentSdkDungeonMaster(config, credentials, prompt, query=query)
-    app = create_app(
+    app = app_at_table(
         tmp_path / "no-build", dungeon_master, settings=config, credentials=credentials
     )
-    seat(app.state.session)
+    seat(app.state.table.session)
     return app, dungeon_master
 
 
 async def play(app, *texts: str) -> list[dict]:
     """Declare actions one after another; return the table's events as parsed frames."""
-    table = app.state.session
+    table = app.state.table.session
     async with client(app) as http:
         for text in texts:
             response = await http.post("/api/session/actions", json={"text": text})
             assert response.status_code == 202
             await table.turns.wait()
-        table.events.close()
+        await app.state.table.close()
         stream = await http.get("/api/session/stream")
     return [json.loads(f["data"]) for f in frames(stream.text)]
 
@@ -211,7 +211,7 @@ async def test_each_turn_names_the_actor_and_the_public_state(tmp_path: Path) ->
         await http.post(
             "/api/session/actions", json={"text": "I attack, 17", "character_id": "brann"}
         )
-        await app.state.session.turns.wait()
+        await app.state.table.session.turns.wait()
 
     prompt = query.calls[0]["prompt"]
     assert prompt.startswith("Brann declares: I attack, 17")
@@ -242,7 +242,7 @@ async def test_each_turn_is_journaled_with_what_it_ran_on_and_cost(tmp_path: Pat
 
     await play(app, "first", "second")
 
-    first, second = [r for r in app.state.session.journal.records if r.type == "model_turn"]
+    first, second = [r for r in app.state.table.session.journal.records if r.type == "model_turn"]
     assert (first.model, first.credential_mode) == ("claude-opus-5", "subscription")
     assert (first.agent_session_id, first.total_cost_usd) == ("session-1", 0.0123)
     assert first.error is None
@@ -259,14 +259,14 @@ async def test_a_switch_takes_effect_at_the_next_turn(tmp_path: Path) -> None:
     )
     app, _ = app_with(tmp_path, query, anthropic_api_key=KEY)
 
-    table = app.state.session
+    table = app.state.table.session
     async with client(app) as http:
         await http.post("/api/session/actions", json={"text": "first"})
         await table.turns.wait()
         switched = await http.put("/api/session/credentials", json={"mode": "api_key"})
         await http.post("/api/session/actions", json={"text": "second"})
         await table.turns.wait()
-        table.events.close()
+        await app.state.table.close()
         stream = await http.get("/api/session/stream")
     events = [json.loads(f["data"]) for f in frames(stream.text)]
 
@@ -282,7 +282,7 @@ async def test_a_switch_takes_effect_at_the_next_turn(tmp_path: Path) -> None:
 async def test_a_tool_called_by_the_agent_changes_state_and_tells_the_table(tmp_path: Path) -> None:
     query = ScriptedQuery([init(), result()])
     app, _ = app_with(tmp_path, query)
-    table = app.state.session
+    table = app.state.table.session
     tool = next(
         _sdk_tool(spec, table.tools) for spec in table.tools.specs if spec.name == "add_condition"
     )
@@ -299,7 +299,7 @@ async def test_a_tool_called_by_the_agent_changes_state_and_tells_the_table(tmp_
 async def test_a_refusal_goes_back_to_the_agent_as_a_result(tmp_path: Path) -> None:
     query = ScriptedQuery([init(), result()])
     app, _ = app_with(tmp_path, query)
-    table = app.state.session
+    table = app.state.table.session
     tool = next(_sdk_tool(spec, table.tools) for spec in table.tools.specs if spec.name == "end_turn")
 
     answer = await tool.handler({})
@@ -405,6 +405,6 @@ async def test_switching_to_a_key_that_is_not_there_is_refused(tmp_path: Path) -
 def test_without_injection_the_api_and_the_agent_share_one_switch(tmp_path: Path) -> None:
     app = create_app(tmp_path / "no-build", settings=settings(agent_dir=tmp_path / "agent"))
 
-    dungeon_master = app.state.session.turns._dungeon_master
+    dungeon_master = app.state.table.open().turns._dungeon_master
     assert isinstance(dungeon_master, AgentSdkDungeonMaster)
-    assert dungeon_master._credentials is app.state.credentials
+    assert dungeon_master._credentials is app.state.table.credentials

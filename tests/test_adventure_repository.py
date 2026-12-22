@@ -167,6 +167,23 @@ def test_a_path_resolves_to_what_it_names(
     )
 
 
+def test_a_block_of_the_introduction_resolves_without_a_location(
+    repository: AdventureRepository,
+) -> None:
+    found = repository.resolve("introduction/intro")
+
+    assert isinstance(found, Nested)
+    assert (found.kind, found.item) == (
+        "read-aloud block",
+        repository.manifest().introduction[0],
+    )
+    assert found.location is None
+
+
+def test_the_locations_come_in_the_order_of_their_ids(repository: AdventureRepository) -> None:
+    assert [location.id for location in repository.locations()] == ["crow-creek", "old-mill"]
+
+
 def test_an_on_discovery_block_knows_its_secret_and_area(repository: AdventureRepository) -> None:
     found = repository.resolve("old-mill/a3/trapdoor/found")
 

@@ -98,15 +98,14 @@ def test_without_a_package_there_is_no_scene_record() -> None:
 
 def test_the_app_records_the_scene_it_plays(tmp_path: Path) -> None:
     settings = Settings(
-        adventure_dir=EXAMPLE,
-        location="old-mill",
+        adventures_dir=EXAMPLE.parent,
         journal_dir=tmp_path / "journal",
         dungeon_master="stand_in",
     )
 
     app = create_app(tmp_path / "no-build", settings=settings)
 
-    assert scene_of(app.state.session).location == "old-mill"
+    assert scene_of(app.state.table.open("the-old-mill", "old-mill")).location == "old-mill"
 
 
 async def test_revealing_the_trapdoor_journals_one_hidden_event_with_its_paths() -> None:

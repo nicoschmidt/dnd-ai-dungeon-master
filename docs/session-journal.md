@@ -44,6 +44,8 @@ the record as in the file, and its id is `<session id>:<seq>`, so a reconnecting
 browser resumes with `Last-Event-ID` exactly as on
 [the table's stream](event-contract.md#event-ids-and-reconnecting). Without
 it, the whole session is sent, and the view builds the current state from it.
+When another session starts, the stream goes on with that one's records; between
+two sessions the view keeps showing the last.
 The view renders from these records and from nothing else.
 
 `GET /api/gm/view` answers `{"enabled": true | false}`. With

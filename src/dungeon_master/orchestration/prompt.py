@@ -124,13 +124,20 @@ you. Use it to narrate and to voice the people the party meets, in your own word
 
 The scene in this session plays at one location. The party stays there.
 
-{location}
+{introduction}{location}
+"""
+
+INTRODUCTION = """\
+The adventure begins in this session. Its introduction comes before the arrival:
+{blocks}
+
 """
 
 OPENING = """\
 The party has just been entered, and nobody has declared anything yet. Open the \
-scene. If the adventure's text has an arrival with a read-aloud block that fits, \
-reveal it first; otherwise set the scene in your own words, from what you know of \
+scene. If the adventure's text has an introduction, reveal all its blocks first, in \
+their order. Then, if it has an arrival with a read-aloud block that fits, reveal \
+that one; otherwise set the scene in your own words, from what you know of \
 the place and of how the party comes to be there. Do not say or decide what the \
 characters do, and do not start a fight yet. End by asking the group what they do.\
 """
@@ -148,10 +155,20 @@ def fight_prompt(language: Language, adventure: AdventureRepository) -> str:
     )
 
 
-def scene_prompt(language: Language, adventure: AdventureRepository, location: Location) -> str:
-    """The system prompt for a scene at `location` of an adventure package."""
+def scene_prompt(
+    language: Language,
+    adventure: AdventureRepository,
+    location: Location,
+    introduction: tuple[ReadAloud, ...] = (),
+) -> str:
+    """The system prompt for a scene at `location` of an adventure package.
+
+    `introduction` is the manifest's, when the session begins the adventure.
+    """
+    blocks = "\n".join(_blocks("introduction", introduction))
     return GAME.format(language=LANGUAGE_NAMES[language]) + SCENE.format(
-        location=describe_location(adventure, location)
+        introduction=INTRODUCTION.format(blocks=blocks) if blocks else "",
+        location=describe_location(adventure, location),
     )
 
 
