@@ -233,6 +233,34 @@ async def test_the_next_turn_resumes_the_same_agent_session(tmp_path: Path) -> N
     assert dungeon_master.last_turn.credential_mode == "subscription"
 
 
+async def test_a_new_agent_session_is_told_the_story_once(tmp_path: Path) -> None:
+    """A continued game has no agent session, whatever became of the old one (#67, ADR-0009)."""
+    before, _ = app_with(tmp_path, ScriptedQuery([init(), delta("The ogre waits."), result()]))
+    await play(before, "We wait")
+    id = before.state.table.session.game.id
+    query = ScriptedQuery(
+        [init(session="session-2"), result("session-2")],
+        [init(source="resume", session="session-2"), result("session-2")],
+    )
+    config = settings(agent_dir=tmp_path / "agent")
+    credentials = CredentialSwitch(config)
+    after = create_app(
+        tmp_path / "no-build",
+        lambda prompt: AgentSdkDungeonMaster(config, credentials, prompt, query=query),
+        settings=config,
+        credentials=credentials,
+    )
+    after.state.table.resume(id)
+
+    await play(after, "We attack", "Again")
+
+    first, second = query.calls
+    assert first["options"].resume is None
+    assert first["prompt"].index("The ogre waits.") < first["prompt"].index("We attack")
+    assert second["options"].resume == "session-2"
+    assert "The ogre waits." not in second["prompt"]
+
+
 async def test_each_turn_is_journaled_with_what_it_ran_on_and_cost(tmp_path: Path) -> None:
     limit = RateLimitEvent(
         rate_limit_info=RateLimitInfo(status="rejected"), uuid="u", session_id="session-1"

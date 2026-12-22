@@ -75,3 +75,10 @@ class Settings(BaseSettings):
             "with a directory inside the repository's working tree (ADR-0006)."
         ),
     )
+    saves_dir: Path = Field(
+        default=Path.home() / ".dungeon-master" / "saves",
+        description=(
+            "Where the saved games are. Outside the repository, like the journal and for the "
+            "same reason: they hold adventure text (ADR-0009)."
+        ),
+    )

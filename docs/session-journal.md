@@ -63,7 +63,7 @@ Every line is one JSON object with this header:
 | `seq` | The record's place in the session, from 1, without gaps. |
 | `at` | When it was written, in UTC (ISO 8601). |
 | `session_id` | The session's id. |
-| `version` | The journal format's version, `JOURNAL_VERSION`, currently 3. |
+| `version` | The journal format's version, `JOURNAL_VERSION`, currently 4. |
 | `type` | One of the types below. |
 
 Records refer to each other by `seq`.
@@ -72,12 +72,21 @@ Records refer to each other by `seq`.
 
 ### `session_started`
 
-The first record of every session.
+The first record of every session. A game continued on another evening has a
+session, and so a journal, for each: `game` ties them together.
 
 | Field | Meaning |
 | --- | --- |
+| `game` | The id of the game, the same in every session that continues it; the name of its own [saved game](saved-games.md). |
+| `resumed` | Whether the session continues a saved game. Its state then follows. |
 | `seed` | Seeds the dice the code rolls, so the session's rolls can be reproduced. |
 | `configuration` | `dungeon_master`, `model`, `language`, `credential_mode` at the start, and `api_key_configured`, a yes or no. |
+
+A session that continues a game restates its state before the first turn, so
+that the journal can be read on its own: the party, the encounter, the opponents
+and what has been revealed as `state_event` records, and the plan as a
+`plan_update`. None of them has a `tool_call`. The story so far is not repeated;
+it is in the journals before.
 
 ### `scene_started`
 
@@ -131,7 +140,7 @@ A change of state.
 | --- | --- |
 | `stream` | `table` for the events the table's stream sent; `game_master` for hidden state, which only the game master's stream carries. |
 | `event` | The event as it was sent. A `table` event is exactly what the table received ([the event contract](event-contract.md)). |
-| `tool_call` | The `seq` of the call that caused it; `null` when the players caused it, by entering the party. |
+| `tool_call` | The `seq` of the call that caused it; `null` when the players caused it, by entering the party, and in the state a continued game starts with. |
 
 The hidden events:
 
@@ -150,7 +159,8 @@ party has not discovered yet.
 ### `plan_update`
 
 The dungeon master's plan, `plan`, as it wrote it with `update_plan`, and the
-`seq` of that `tool_call`. Each replaces the one before; together they are the
+`seq` of that `tool_call`, or `null` for the plan a continued game starts with.
+Each replaces the one before; together they are the
 plan's history.
 
 ### `credential_switch`

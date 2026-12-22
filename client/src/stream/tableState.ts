@@ -30,6 +30,8 @@ export interface TableState {
   encounter: Encounter | null
   error: TableError | null
   busy: boolean
+  // True while the game as it is now is not on the disk.
+  notSaved: boolean
 }
 
 export const initialTableState: TableState = {
@@ -39,6 +41,7 @@ export const initialTableState: TableState = {
   encounter: null,
   error: null,
   busy: false,
+  notSaved: false,
 }
 
 export function applyEvent(state: TableState, event: TableEvent): TableState {
@@ -48,6 +51,7 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
         ...state,
         busy: true,
         error: null,
+        notSaved: false,
         turns: [
           ...state.turns,
           { id: event.turn_id, action: event.action, passages: [], finished: false },
@@ -86,6 +90,8 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
       return { ...state, encounter: event.encounter }
     case 'error':
       return { ...state, error: event }
+    case 'not_saved':
+      return { ...state, notSaved: true }
     case 'no_session':
       return { ...initialTableState, noSession: true }
   }

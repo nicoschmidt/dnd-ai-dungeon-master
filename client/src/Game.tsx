@@ -2,7 +2,6 @@ import { useState } from 'react'
 
 import { ActionForm } from './ActionForm.tsx'
 import type { DeclaredAction, PartyEntry } from './contract/index.ts'
-import { Dialog } from './Dialog.tsx'
 import { Header } from './Header.tsx'
 import { useStrings } from './language/strings.ts'
 import { Narration } from './Narration.tsx'
@@ -25,7 +24,6 @@ export function Game({ state, connection }: Props) {
   const t = useStrings()
   const [sendError, setSendError] = useState<string | null>(null)
   const [editingParty, setEditingParty] = useState(false)
-  const [leaving, setLeaving] = useState(false)
   // Every session begins with the opening; before that, the page is loading.
   const running = state.turns.length > 0
   const partyFixed = state.encounter !== null
@@ -57,9 +55,9 @@ export function Game({ state, connection }: Props) {
     return response.status === 409 ? t.party.locked : t.party.notSaved
   }
 
-  // The stream then says that no session is running, on every open page.
+  // The game is saved after every turn, so leaving loses nothing. The stream
+  // then says that no session is running, on every open page.
   async function leave() {
-    setLeaving(false)
     const response = await sendJson('DELETE', '/api/session')
     if (!response?.ok) setSendError(t.party.unreachable)
   }
@@ -94,8 +92,13 @@ export function Game({ state, connection }: Props) {
               {partyFixed && <LockIcon />}
               {partyFixed ? t.header.partyFixed : t.header.editParty}
             </button>
-            <button type="button" className="party-button" onClick={() => setLeaving(true)}>
-              {t.leave.button}
+            <button
+              type="button"
+              className="party-button"
+              disabled={state.busy}
+              onClick={() => void leave()}
+            >
+              {t.header.startScreen}
             </button>
           </>
         )}
@@ -118,6 +121,7 @@ export function Game({ state, connection }: Props) {
           </div>
         )}
         {sendError && <p role="alert">{sendError}</p>}
+        {state.notSaved && <p role="alert">{t.notSaved}</p>}
         {state.party.length > 0 && (
           <ActionForm
             party={state.party}
@@ -137,20 +141,6 @@ export function Game({ state, connection }: Props) {
           onConfirm={saveParty}
           onClose={() => setEditingParty(false)}
         />
-      )}
-      {leaving && (
-        <Dialog label={t.leave.button} className="leave" onClose={() => setLeaving(false)}>
-          <h2>{t.leave.question}</h2>
-          <p>{t.leave.ends}</p>
-          <div className="buttons">
-            <button type="button" className="secondary" onClick={() => setLeaving(false)}>
-              {t.leave.stay}
-            </button>
-            <button type="button" className="primary" onClick={() => void leave()}>
-              {t.leave.end}
-            </button>
-          </div>
-        </Dialog>
       )}
     </div>
   )

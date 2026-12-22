@@ -7,9 +7,10 @@ at the table — and with `curl -N` — without a model or a credential.
 
 import asyncio
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 
 from ..events.contract import DeclaredAction
+from ..events.story import StoryEvent
 from ..tools.toolbox import ToolBox
 from .agent import TurnRecord
 
@@ -20,7 +21,7 @@ class StandInDungeonMaster:
         self.last_turn: TurnRecord | None = None
 
     async def take_turn(
-        self, action: DeclaredAction | None, tools: ToolBox
+        self, action: DeclaredAction | None, tools: ToolBox, story: Sequence[StoryEvent]
     ) -> AsyncIterator[str]:
         text = f"No dungeon master is connected yet. {_answer(action, tools)}"
         for word in re.findall(r"\S+\s*", text):

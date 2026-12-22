@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App.tsx'
@@ -95,30 +95,38 @@ describe('a running session', () => {
     )
   })
 
-  it('is ended only after the group was asked', async () => {
+  it('is left with one click, since the game is kept', async () => {
     const fetch = vi.fn(async () => new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetch)
     show(entered, opened, finished('t0'))
 
     fireEvent.click(button('Start screen'))
-    expect(screen.getByRole('dialog').textContent).toContain('ends the running game')
-    fireEvent.click(button('Keep playing'))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(fetch).not.toHaveBeenCalled()
 
-    fireEvent.click(button('Start screen'))
-    fireEvent.click(button('End the game'))
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/session', { method: 'DELETE' }),
     )
   })
 
-  it('says so when the backend could not be reached to end it', async () => {
+  it('is not left in the middle of a turn, which is not saved yet', () => {
+    show(entered, opened)
+
+    expect(button('Start screen')).toHaveProperty('disabled', true)
+  })
+
+  it('says that it is not saved, until the next turn starts', () => {
+    show(entered, opened, finished('t0'), { type: 'not_saved' })
+    expect(screen.getByRole('alert').textContent).toContain('could not be saved')
+    cleanup()
+
+    show(entered, opened, finished('t0'), { type: 'not_saved' }, declared)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says so when the backend could not be reached to leave it', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))))
     show(entered, opened, finished('t0'))
 
     fireEvent.click(button('Start screen'))
-    fireEvent.click(button('End the game'))
 
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The backend could not be reached.',

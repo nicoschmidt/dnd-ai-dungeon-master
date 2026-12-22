@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { PartyEntry, StartScreen as Offers } from './contract/index.ts'
+import type { GameChoice, PartyEntry, StartScreen as Offers } from './contract/index.ts'
 import { StartScreen } from './StartScreen.tsx'
 
 const party: PartyEntry = {
@@ -19,6 +19,7 @@ const party: PartyEntry = {
 }
 
 const offers: Offers = {
+  games: [],
   adventures: [
     {
       id: 'mill',
@@ -42,10 +43,10 @@ async function open(offered: Offers = offers, answer = new Response(null, { stat
   )
   vi.stubGlobal('fetch', fetch)
   render(<StartScreen connection="open" />)
-  await screen.findByRole('heading', { name: 'A fight at the bridge' })
-  return () =>
+  await screen.findByRole('list', { name: 'Start a new game' })
+  return (path = '/api/session') =>
     fetch.mock.calls
-      .filter(([url]) => url === '/api/session')
+      .filter(([url]) => url === path)
       .map(([, request]) => JSON.parse(request!.body as string))
 }
 
@@ -59,11 +60,69 @@ function click(name: string, where: Pick<typeof screen, 'getByRole'> = screen) {
 
 afterEach(() => vi.unstubAllGlobals())
 
+const game: GameChoice = {
+  id: 'g1',
+  adventure: 'The Old Mill',
+  scene: 'The mill',
+  party: ['Brann', 'Mira'],
+  last_played: '2026-01-02T19:30:00Z',
+  problem: null,
+}
+
+describe('the saved games', () => {
+  it('are listed in their order, with what is played, who plays it and since when', async () => {
+    await open({
+      ...offers,
+      games: [game, { ...game, id: 'g2', adventure: null, scene: null, party: ['Tove'] }],
+    })
+
+    const listed = within(screen.getByRole('list', { name: 'Continue a game' }))
+    expect(listed.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^The Old MillThe millBrann, MiraLast played 2 Jan 2026/),
+      expect.stringMatching(/^A fight at the bridgeToveLast played 2 Jan 2026/),
+    ])
+  })
+
+  it('are not mentioned while there is none', async () => {
+    await open()
+
+    expect(screen.queryByText('Continue a game')).toBeNull()
+  })
+
+  it('continue with one click', async () => {
+    const sent = await open({ ...offers, games: [game] })
+
+    click('Continue')
+
+    await waitFor(() => expect(sent('/api/session/resume')).toEqual([{ game: 'g1' }]))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('say why one cannot be continued, and still offer the others', async () => {
+    const unreadable = { ...game, adventure: null, scene: null, party: [], problem: 'unreadable' }
+    await open({ ...offers, games: [unreadable as GameChoice, { ...game, id: 'g2' }] })
+
+    const listed = within(screen.getByRole('list', { name: 'Continue a game' }))
+    const broken = within(listed.getByRole('heading', { name: 'A saved game' }).closest('li')!)
+    expect(broken.getByText('The file of this game cannot be read.')).toBeTruthy()
+    expect(broken.queryByRole('button')).toBeNull()
+    expect(listed.getAllByRole('button', { name: 'Continue' })).toHaveLength(1)
+  })
+
+  it('say so when continuing failed', async () => {
+    await open({ ...offers, games: [game] }, new Response('{}', { status: 422 }))
+
+    click('Continue')
+
+    expect((await screen.findByRole('alert')).textContent).toContain('could not be continued')
+  })
+})
+
 describe('the start screen', () => {
   it('lists every adventure by its title, and the built-in fight', async () => {
     await open()
 
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual([
       'The Old Mill',
       'Half an Adventure',
       'A Broken One',

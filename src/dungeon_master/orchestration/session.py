@@ -1,15 +1,18 @@
 """One session at the table: its state, its event log, its tools and its turns."""
 
+import logging
 import random
 import secrets
 from collections.abc import Callable
 from pathlib import Path
+from uuid import uuid4
 
 from ..adventure.builtin import iteration_001_repository
 from ..adventure.models import Location
 from ..adventure.repository import AdventureRepository
-from ..events.contract import DeclaredAction, PartyUpdated
+from ..events.contract import DeclaredAction, NotSaved, PartyUpdated, TableEvent
 from ..events.log import EventLog
+from ..events.story import begun, opening_failed, story
 from ..journal import (
     Configuration,
     CredentialSwitched,
@@ -21,12 +24,15 @@ from ..journal import (
     scene_started,
     utc_now,
 )
+from ..saves import Game, SavedGame, restore, snapshot
 from ..session.party import Character, PartyEntry, build_party
 from ..settings import CredentialMode
 from ..session.state import SessionState
 from ..tools.toolbox import ToolBox
 from .agent import DungeonMaster
 from .turn import TurnRunner
+
+logger = logging.getLogger(__name__)
 
 
 class PartyLocked(Exception):
@@ -46,7 +52,7 @@ class UnknownCharacter(Exception):
 
 
 class TableSession:
-    """One table's session.
+    """One table's session: a new game, or a saved one continued.
 
     `seed` seeds the dice the code rolls for the opponent, so a session's rolls
     can be reproduced; it is drawn at random unless given, and is the first
@@ -58,6 +64,11 @@ class TableSession:
     The journal goes to a file of its own in `journal_dir`, or, without one,
     stays in memory, as in tests. `configuration` is what the session runs
     with, for the journal; it never holds a credential.
+
+    `game` is the game this session plays, and `save` keeps it: after every
+    finished turn and every change of the party, or never without one, as in
+    tests. `resumed` is the saved game to go on from: its story and state come
+    first on both streams, and the opening runs only if it never has.
     """
 
     def __init__(
@@ -70,29 +81,51 @@ class TableSession:
         redact: Callable[[str], str] = lambda text: text,
         journal_dir: Path | None = None,
         configuration: Configuration | None = None,
+        game: Game | None = None,
+        save: Callable[[SavedGame], None] | None = None,
+        resumed: SavedGame | None = None,
     ) -> None:
+        adventure = adventure or iteration_001_repository()
         self.seed = secrets.randbits(64) if seed is None else seed
-        self.state = SessionState()
-        self.events = EventLog()
+        self.game = game or Game(
+            id=uuid4().hex[:12],
+            started=utc_now(),
+            adventure=None,
+            location=location.id if location else None,
+            from_beginning=False,
+        )
+        self.state = restore(resumed.state, adventure) if resumed else SessionState()
+        self.events: EventLog[TableEvent] = EventLog()
+        self._save = save
         session_id = self.events.session_id
         self.journal = Journal(
             session_id,
             journal_file(journal_dir, session_id, utc_now()) if journal_dir else None,
             redact=redact,
         )
-        self.journal.write(SessionStarted, seed=self.seed, configuration=configuration)
+        self.journal.write(
+            SessionStarted,
+            seed=self.seed,
+            configuration=configuration,
+            game=self.game.id,
+            resumed=resumed is not None,
+        )
         if location is not None:
             self.journal.write(SceneStarted, **scene_started(location))
         self.tools = ToolBox(
             self.state,
             self.events.publish,
-            adventure=adventure or iteration_001_repository(),
+            adventure=adventure,
             dice=random.Random(self.seed),
             journal=self.journal,
         )
         self.turns = TurnRunner(
-            dungeon_master, self.tools, self.events.publish, self.journal, redact
+            dungeon_master, self.tools, self.events, self.journal, redact, finished=self.save
         )
+        if resumed:
+            for event in resumed.story:
+                self.events.publish(event)
+            self.tools.restate()
 
     def enter_party(self, entry: PartyEntry) -> list[Character]:
         """Replace the party with what the group typed in, until the encounter starts.
@@ -107,17 +140,41 @@ class TableSession:
         event = PartyUpdated(party=[c.model_copy(deep=True) for c in self.state.party])
         self.journal.write(StateEvent, stream="table", event=event)
         self.events.publish(event)
-        if self.state.party and not self.turns.started:
-            self.turns.start(None)
+        # No game is saved with half a turn in it: a running turn saves at its end.
+        if not self.turns.busy:
+            self.save()
+        self.open_unless_begun()
         return self.state.party
+
+    def open_unless_begun(self) -> None:
+        """Start the opening, unless a turn has ever started or nobody is there."""
+        if self.state.party and not begun(self.events.events):
+            self.turns.start(None)
 
     def open_scene(self) -> str:
         """Start the opening again after it failed. Returns the turn's id."""
         if not self.state.party:
             raise PartyMissing()
-        if not self.turns.opening_failed:
+        if not opening_failed(self.events.events):
             raise SceneOpened()
         return self.turns.start(None)
+
+    def save(self) -> None:
+        """Save the game as it stands between two turns. Failing to does not end it."""
+        if self._save is None:
+            return
+        try:
+            self._save(
+                SavedGame(
+                    game=self.game,
+                    last_played=utc_now(),
+                    state=snapshot(self.state),
+                    story=story(self.events.events),
+                )
+            )
+        except OSError as error:
+            logger.error("The game could not be saved: %s", error)
+            self.events.publish(NotSaved())
 
     def credentials_switched(self, mode: CredentialMode) -> None:
         """Journal what pays for the model from the next turn on."""

@@ -28,6 +28,8 @@ export const session: JournalRecord[] = [
   {
     ...header(),
     type: 'session_started',
+    game: 'g1',
+    resumed: false,
     seed: 1234,
     configuration: {
       dungeon_master: 'agent',

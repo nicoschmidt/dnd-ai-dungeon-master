@@ -78,7 +78,10 @@ class Cast:
 
 
 def app_with(adventures: Path | None, cast: Callable | None = None) -> FastAPI:
-    where = {} if adventures is None else {"journal_dir": adventures.parent / "journal"}
+    where = {}
+    if adventures is not None:
+        written = adventures.parent
+        where = {"journal_dir": written / "journal", "saves_dir": written / "saves"}
     settings = Settings(adventures_dir=adventures, language="en", **where)
     return create_app(Path("no-build"), cast or Cast(), settings=settings)
 
@@ -99,7 +102,7 @@ async def test_the_list_holds_titles_and_names_and_no_other_text(adventures: Pat
     async with client(app_with(adventures)) as http:
         response = await http.get("/api/start")
 
-    assert response.json() == {"adventures": [LISTED], "party": None}
+    assert response.json() == {"games": [], "adventures": [LISTED], "party": None}
 
 
 async def test_a_package_can_sit_directly_in_the_directory(adventures: Path) -> None:
@@ -236,6 +239,7 @@ async def test_what_cannot_be_played_starts_nothing(adventures: Path, choice: di
     assert response.status_code == 422
     assert app.state.table.session is None
     assert not (adventures.parent / "journal").exists()
+    assert not (adventures.parent / "saves").exists()
 
 
 async def test_a_running_session_is_left_before_another_starts(adventures: Path) -> None:

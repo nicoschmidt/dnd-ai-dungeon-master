@@ -50,8 +50,10 @@ flowchart LR
 
 Everything the session holds — the party, the encounter, the opponent, the
 events — lives in the memory of the `uvicorn` process. Stopping it, or a
-`--reload` restart, ends the session. An open page reconnects on its own and
-shows the start screen.
+`--reload` restart, ends the session. The game is saved after every finished
+turn, so what is lost is at most the turn that was running. An open page
+reconnects on its own and shows the start screen, where the game can be
+[continued](#continuing-a-game).
 
 ## Starting the backend
 
@@ -114,9 +116,15 @@ place and no CLI is ever started.
 Everything is built for this one session: its state, its log, its journal file
 and its dungeon master, and with that its agent session. Leaving the game
 (`DELETE /api/session`) stops a running turn, closes the log and the journal,
-and forgets the session; only the party entered last stays, for the form. The
+and forgets the session; the saved game stays, and the party entered last, for
+the form. The
 table's stream and the game master's then go on with the next session, so a
 second page and `/gm` follow without a reload.
+
+The session saves its game whenever a turn has finished, and when the party is
+entered or changed ([saved games](saved-games.md)). A turn that was stopped
+leaves the file as it was. When saving fails, the terminal says why, the table
+gets `not_saved`, and the game goes on.
 
 **What is played.** `DM_ADVENTURES_DIR` names the directory the adventure
 packages are in, outside the repository
@@ -134,6 +142,27 @@ a stat block, never another location. From the beginning, it also holds the
 manifest's introduction. A read-aloud block reaches the table
 only when the dungeon master reveals it, as a `read_aloud` event
 ([the event contract](event-contract.md#the-dungeon-masters-tools)).
+
+## Continuing a game
+
+`POST /api/session/resume` starts a session with a saved game in it. The `Table`
+reads the file, opens the adventure as it is now, and builds everything as for a
+new game, with a new session id, journal and dice seed. Then, before anything
+else happens:
+
+1. The story goes into the event log, then the party and the encounter. The page
+   builds itself from them as after a reload.
+2. The journal names the game and restates its state, the hidden part included,
+   so the game master view is right from the first moment.
+
+The dungeon master does not open the scene again. Its agent session is a new one
+too: the old transcript is never looked for, so it does not matter whether
+Claude Code still has it. The first turn's prompt instead begins with a recap:
+the story word for word, the plan, what has been revealed, and a running fight
+with the opponents' numbers. From the second turn on, the agent session has it,
+as in any game. What the dungeon master thought, but neither said nor wrote into
+its plan, is gone; the system prompt tells it to keep such things in the plan
+([ADR-0009](adr/0009-saved-games.md)).
 
 ## Loading the page
 
@@ -154,7 +183,7 @@ introduction's read-aloud blocks first; in any scene from a package, the
 arrival's block that fits; the built-in fight opens from its premise. From there
 on the turn runs exactly as below, from step 6.
 
-The opening is started once per session. When it fails, the page shows the error
+The opening is started once per game. When it fails, the page shows the error
 with a button that starts it again through `POST /api/session/opening`
 ([the event contract](event-contract.md#the-opening)).
 
@@ -256,9 +285,10 @@ What is visible today, and where.
 | You want to see | Where |
 | --- | --- |
 | What the table receives | the event stream |
-| Requests, warnings, a failed turn, why an adventure is not playable | the backend's terminal |
+| Requests, warnings, a failed turn, why an adventure is not playable or a game cannot be saved or continued | the backend's terminal |
 | The opponents' numbers, what the party has and has not discovered, the plan, every tool call and roll, each turn's tokens and cost, and the credential switch | the game master view, `/gm` |
 | Every tool call with its arguments and result, every roll, every state change — hidden ones included — and each turn's narration and cost | the session journal |
+| What a game would be continued from | its [saved game](saved-games.md) |
 | What the model was told and what it answered, word for word | the Claude Code session transcript |
 | Which credential is in use | `GET /api/session/credentials` |
 | Which language the table is in | `GET /api/language` |

@@ -16,6 +16,8 @@ from ..events.contract import (
     TurnFinished,
     TurnStarted,
 )
+from ..events.log import EventLog
+from ..events.story import StoryEvent, story
 from ..journal import Journal, ModelTurn
 from ..tools.toolbox import ToolBox
 from .agent import DungeonMaster, DungeonMasterError
@@ -39,26 +41,28 @@ class TurnRunner:
 
     A turn without a declared action is the opening: the dungeon master sets
     the scene before anyone has acted. It runs like any other turn.
-    `started` says whether any turn has run yet, and `opening_failed` whether
-    the last one was an opening that failed.
+
+    `finished` is called after every turn that ran to its end, a failed one
+    included, but not after one that was cancelled.
     """
 
     def __init__(
         self,
         dungeon_master: DungeonMaster,
         tools: ToolBox,
-        publish: Callable[[TableEvent], object],
+        events: EventLog[TableEvent],
         journal: Journal,
         redact: Callable[[str], str] = lambda text: text,
+        finished: Callable[[], None] = lambda: None,
     ) -> None:
         self._dungeon_master = dungeon_master
         self._tools = tools
-        self._publish = publish
+        self._events = events
+        self._publish = events.publish
+        self._finished = finished
         self._journal = journal
         self._redact = redact
         self._task: asyncio.Task[None] | None = None
-        self.started = False
-        self.opening_failed = False
 
     @property
     def busy(self) -> bool:
@@ -68,12 +72,11 @@ class TurnRunner:
         """Run a turn in the background, the opening without an action. Returns its id."""
         if self.busy:
             raise TurnInProgress()
-        self.started = True
-        self.opening_failed = False
         turn_id = uuid4().hex[:12]
         began = time.perf_counter()
+        so_far = story(self._events.events)
         self._publish(TurnStarted(turn_id=turn_id, action=action))
-        self._task = asyncio.create_task(self._run(turn_id, action, began))
+        self._task = asyncio.create_task(self._run(turn_id, action, so_far, began))
         return turn_id
 
     async def wait(self) -> None:
@@ -89,11 +92,17 @@ class TurnRunner:
             except asyncio.CancelledError:
                 pass
 
-    async def _run(self, turn_id: str, action: DeclaredAction | None, began: float) -> None:
+    async def _run(
+        self,
+        turn_id: str,
+        action: DeclaredAction | None,
+        so_far: list[StoryEvent],
+        began: float,
+    ) -> None:
         narration: list[str] = []
         error: TableError | None = None
         try:
-            async for text in self._dungeon_master.take_turn(action, self._tools):
+            async for text in self._dungeon_master.take_turn(action, self._tools, so_far):
                 if text:
                     narration.append(text)
                     self._publish(NarrationDelta(turn_id=turn_id, text=text))
@@ -108,9 +117,9 @@ class TurnRunner:
             error = TableError(code="agent_failed", message=AGENT_FAILED_MESSAGE, turn_id=turn_id)
             self._publish(error)
         finally:
-            self.opening_failed = action is None and error is not None
             self._journal_turn(turn_id, action, "".join(narration), error, began)
             self._publish(TurnFinished(turn_id=turn_id))
+        self._finished()
 
     def _journal_turn(
         self,

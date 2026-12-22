@@ -1,4 +1,4 @@
-import type { Character, TableError } from '../contract/index.ts'
+import type { Character, GameChoice, TableError } from '../contract/index.ts'
 
 type Condition = Character['conditions'][number]
 
@@ -38,10 +38,27 @@ export const en = {
     round: (round: number) => `round ${round}`,
     partyFixed: 'The party is fixed for this encounter',
     editParty: 'Edit the party',
+    startScreen: 'Start screen',
   },
   // The start screen, while no session is running.
   start: {
     heading: 'What do you want to play?',
+    saved: 'Continue a game',
+    fresh: 'Start a new game',
+    resume: 'Continue',
+    lastPlayed: (at: Date) =>
+      `Last played ${at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`,
+    unknownGame: 'A saved game',
+    resumeFailed: 'The game could not be continued. The backend’s terminal says why.',
+    // Why a saved game cannot be continued.
+    problems: {
+      unreadable: 'The file of this game cannot be read.',
+      newer_version: 'This game was saved by a newer version of the app.',
+      adventure_missing: 'Its adventure is not there any more.',
+      adventure_refused: 'Its adventure has errors. The backend’s terminal lists them.',
+      scene_missing: 'Its adventure no longer has the scene you were playing.',
+      monster_missing: 'Its adventure no longer has an opponent of the running fight.',
+    } satisfies Record<NonNullable<GameChoice['problem']>, string>,
     fromBeginning: 'From the beginning',
     showScenes: 'Show the scenes',
     hideScenes: 'Hide the scenes',
@@ -56,14 +73,8 @@ export const en = {
     failed: 'The game could not be started. The backend’s terminal says why.',
     unreachable: 'The adventures could not be loaded. Reload the page.',
   },
-  // Leaving a running session for the start screen.
-  leave: {
-    button: 'Start screen',
-    question: 'End this game?',
-    ends: 'The start screen ends the running game. It cannot be continued later.',
-    stay: 'Keep playing',
-    end: 'End the game',
-  },
+  notSaved:
+    'The game could not be saved. You can play on; the backend’s terminal says why.',
   action: {
     form: 'Declare an action',
     whoActs: 'Who acts?',

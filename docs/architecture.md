@@ -152,7 +152,9 @@ hidden state. Opening a game starts a new session, with a new journal and a new
 agent session that is told the story, the plan and the state; the agent's
 transcript is never needed. What is neither state nor story, nor in the dungeon
 master's plan, does not survive. Content is saved by id, so the adventure package
-has to be there. Built with #67 and the issue that follows it.
+has to be there. [Saved games](saved-games.md) describes the format. A game's own
+save is built (#67); saving under a name and opening a game from a running one
+follow (#135).
 
 **Party state.** Of each character the system holds only what it computes
 *against* ([ADR-0004](adr/0004-character-state-ownership.md)): name, class and

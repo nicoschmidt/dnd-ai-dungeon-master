@@ -21,6 +21,9 @@
     },
     "session_start": {
       "$ref": "#/$defs/SessionStart"
+    },
+    "session_resume": {
+      "$ref": "#/$defs/SessionResume"
     }
   },
   "required": [
@@ -29,7 +32,8 @@
     "action",
     "party_entry",
     "start_screen",
-    "session_start"
+    "session_start",
+    "session_resume"
   ],
   "additionalProperties": false,
   "$defs": {
@@ -374,6 +378,77 @@
       "title": "EncounterUpdated",
       "type": "object"
     },
+    "GameChoice": {
+      "additionalProperties": false,
+      "description": "A saved game the group can continue, as far as the table may know it.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "adventure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its title, or its id when it is not there. None is the built-in fight, or a file that cannot be read."
+        },
+        "scene": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the location it plays at."
+        },
+        "party": {
+          "description": "The characters' names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "last_played": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "enum": [
+                "unreadable",
+                "newer_version",
+                "adventure_missing",
+                "adventure_refused",
+                "scene_missing",
+                "monster_missing"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it cannot be continued."
+        }
+      },
+      "required": [
+        "id",
+        "adventure",
+        "scene",
+        "party",
+        "last_played",
+        "problem"
+      ],
+      "title": "GameChoice",
+      "type": "object"
+    },
     "NarrationDelta": {
       "additionalProperties": false,
       "description": "The next piece of narration, as the model writes it.",
@@ -412,6 +487,22 @@
         "type"
       ],
       "title": "NoSession",
+      "type": "object"
+    },
+    "NotSaved": {
+      "additionalProperties": false,
+      "description": "The game could not be saved. It goes on, and is saved again after the next turn.",
+      "properties": {
+        "type": {
+          "const": "not_saved",
+          "default": "not_saved",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "NotSaved",
       "type": "object"
     },
     "PartyEntry": {
@@ -501,6 +592,21 @@
       "title": "SceneChoice",
       "type": "object"
     },
+    "SessionResume": {
+      "additionalProperties": false,
+      "description": "The saved game the group chose to continue.",
+      "properties": {
+        "game": {
+          "description": "Its id on the start screen.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "game"
+      ],
+      "title": "SessionResume",
+      "type": "object"
+    },
     "SessionStart": {
       "additionalProperties": false,
       "description": "What the group chose to play, and who plays it.",
@@ -545,6 +651,13 @@
       "additionalProperties": false,
       "description": "What the start screen shows. The built-in fight is always there and not listed.",
       "properties": {
+        "games": {
+          "description": "The saved games, the last played first.",
+          "items": {
+            "$ref": "#/$defs/GameChoice"
+          },
+          "type": "array"
+        },
         "adventures": {
           "items": {
             "$ref": "#/$defs/AdventureChoice"
@@ -564,6 +677,7 @@
         }
       },
       "required": [
+        "games",
         "adventures",
         "party"
       ],
@@ -638,6 +752,9 @@
         },
         {
           "$ref": "#/$defs/NoSession"
+        },
+        {
+          "$ref": "#/$defs/NotSaved"
         }
       ],
       "discriminator": {
@@ -650,7 +767,8 @@
           "encounter_updated": "#/$defs/EncounterUpdated",
           "read_aloud": "#/$defs/ReadAloudRevealed",
           "error": "#/$defs/TableError",
-          "no_session": "#/$defs/NoSession"
+          "no_session": "#/$defs/NoSession",
+          "not_saved": "#/$defs/NotSaved"
         }
       }
     },

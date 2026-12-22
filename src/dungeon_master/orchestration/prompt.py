@@ -5,13 +5,23 @@ is played comes from the adventure, never from this file: iteration 001's
 built-in fight, or a scene at one location of an adventure package.
 """
 
+from collections.abc import Sequence
+
 from ..adventure.builtin import ITERATION_001
 from ..adventure.models import Check, Encounter as EncounterContent, Location, Opponent, ReadAloud
 from ..adventure.paths import secret_path
 from ..adventure.repository import AdventureRepository
-from ..events.contract import DeclaredAction
+from ..events.contract import (
+    DeclaredAction,
+    NarrationDelta,
+    ReadAloudRevealed,
+    TableError,
+    TurnFinished,
+    TurnStarted,
+)
+from ..events.story import StoryEvent
 from ..session.party import Character
-from ..session.state import Encounter
+from ..session.state import Encounter, SessionState
 from ..settings import Language
 
 # The prompt stays English; only the narration it asks for changes.
@@ -51,6 +61,10 @@ with a tool; you may not change a number by describing it.
 - Keep your plan with update_plan: what you intend next, what you are holding \
 back, and what you expect the players to do. Write it at the start and whenever it \
 changes. Only the game master view shows it, never the players.
+- The group can stop at any time and play on another day. You then remember what \
+the players read, and your plan, and nothing else. So write into the plan what you \
+must still know next time and have not told them: what a person they met really \
+wants, a promise, a clock that is running.
 
 The order of a fight:
 1. When a fight begins, call start_encounter: with the encounter's path when the \
@@ -128,7 +142,7 @@ The scene in this session plays at one location. The party stays there.
 """
 
 INTRODUCTION = """\
-The adventure begins in this session. Its introduction comes before the arrival:
+The adventure begins with its introduction, before the arrival:
 {blocks}
 
 """
@@ -273,6 +287,69 @@ def _opponent(adventure: AdventureRepository, opponent: Opponent) -> str:
         count = f"{count.per_character} per character{plus}{most}"
     name = adventure.monster(opponent.monster).name
     return f"{count} × {name} (monster id {opponent.monster})"
+
+
+RECAP = """\
+This game is already under way, and you do not remember it. Here is all of it: what \
+has been said, what you kept behind the screen, and how things stand. Carry on from \
+there. Do not begin again, do not sum it up for the players unless they ask, and do \
+not contradict it.
+
+The story so far, as the table read it:
+{story}
+
+{hidden}
+
+Now the game goes on.\
+"""
+
+
+def recap(story: Sequence[StoryEvent], state: SessionState) -> str:
+    """The game so far, for an agent session that has no memory of it (ADR-0009)."""
+    hidden = [f"Your plan: {state.plan}" if state.plan else "You had written no plan."]
+    if state.revealed:
+        hidden.append(f"Already revealed: {', '.join(state.revealed)}.")
+    if state.encounter is not None and state.encounter.outcome is None:
+        hidden += ["The fight that is running:", *_fight(state, state.encounter)]
+    return RECAP.format(
+        story="\n".join(_told(event, state.party) for event in story),
+        hidden="\n".join(hidden),
+    )
+
+
+def _told(event: StoryEvent, party: list[Character]) -> str:
+    match event:
+        case TurnStarted(action=None):
+            return "\n[You open the scene.]"
+        case TurnStarted(action=DeclaredAction() as action):
+            return f"\n{_declared(action, party)}"
+        case NarrationDelta(text=text):
+            return f"You: {text}"
+        case ReadAloudRevealed(path=path, text=text):
+            return f"Read aloud, {path}: «{_text(tuple(text))}»"
+        case TableError():
+            return "[This turn broke off here.]"
+        case TurnFinished():
+            return ""
+
+
+def _fight(state: SessionState, encounter: Encounter) -> list[str]:
+    """The numbers behind the screen. The characters' own are in every turn's prompt."""
+    lines = []
+    for o in state.opponents:
+        conditions = f", {', '.join(o.conditions)}" if o.conditions else ""
+        lines.append(
+            f"- {o.name} (id {o.id}, monster id {o.monster.id}): "
+            f"{o.current_hit_points}/{o.monster.hit_points} HP, AC {o.monster.armour_class}, "
+            f"initiative {o.initiative.total}, attacks made this turn: {o.attacks_this_turn}"
+            f"{conditions}"
+        )
+    if encounter.turn_order:
+        lines.append(f"Turn order: {', '.join(c.name for c in encounter.turn_order)}.")
+    else:
+        reported = ", ".join(f"{id} {e.total}" for id, e in state.initiative.items())
+        lines.append(f"Initiative reported so far: {reported or 'none'}.")
+    return lines
 
 
 def turn_prompt(

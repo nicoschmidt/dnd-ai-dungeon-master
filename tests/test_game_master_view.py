@@ -32,6 +32,7 @@ TABLE_EVENT_TYPES = {
     "read_aloud",  # only a block the dungeon master revealed (#116)
     "error",
     "no_session",  # nothing about any session: that none is running (#129)
+    "not_saved",  # that the game could not be saved, and nothing of it (#67)
 }
 
 FIGHT = ScriptedDungeonMaster(

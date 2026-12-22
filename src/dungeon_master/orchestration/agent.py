@@ -6,11 +6,12 @@ implements it; tests use a scripted fake; until #32 the backend runs a
 stand-in.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 from ..events.contract import DeclaredAction, ErrorCode
+from ..events.story import StoryEvent
 from ..settings import CredentialMode
 from ..tools.toolbox import ToolBox
 
@@ -55,8 +56,13 @@ class DungeonMaster(Protocol):
     last_turn: TurnRecord | None
     """The last turn's record, once `take_turn` has run; None without a model."""
 
-    def take_turn(self, action: DeclaredAction | None, tools: ToolBox) -> AsyncIterator[str]:
+    def take_turn(
+        self, action: DeclaredAction | None, tools: ToolBox, story: Sequence[StoryEvent]
+    ) -> AsyncIterator[str]:
         """Answer one declared action, or open the scene when there is none.
+
+        `story` is every finished turn before this one, for a dungeon master
+        that does not remember them: the game may have been saved and continued.
 
         Yields the narration piece by piece, as it is written. Every change to
         durable state goes through `tools`, which tells the table about it.

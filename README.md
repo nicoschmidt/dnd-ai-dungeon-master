@@ -11,7 +11,7 @@ Early. Iteration 001 — one combat encounter — is under way; see
 [`docs/iterations/`](docs/iterations/README.md). What exists so far: one
 process that serves the API and the built client; the table's event stream,
 with narration arriving word by word; a start screen to choose what to play
-and enter who plays it, after which the dungeon master opens the scene, and a status panel that shows it; an input
+and enter who plays it, or to continue a saved game, after which the dungeon master opens the scene, and a status panel that shows it; an input
 for the declared action, with the acting character preselected; the rules of
 combat in deterministic code; an opponent, the SRD's Ogre, through the
 adventure port; and the dungeon master's tools, which run a whole encounter
@@ -105,10 +105,16 @@ reload the page.
 
 Then enter who plays, and the dungeon master opens the scene. It reads the
 location's read-aloud blocks to the table word for word, as boxed text, and
-keeps its secrets until the party discovers them. **Start screen** in the
-header leaves a running game, after asking: the game ends and cannot be
-continued. The next one needs no restart, and the party form still holds the
-party entered last.
+keeps its secrets until the party discovers them.
+
+A game saves itself after every turn and whenever the party changes, into a file
+of its own in `DM_SAVES_DIR` (default `~/.dungeon-master/saves`), outside this
+repository like the adventures. The start screen lists the saved games, the last
+played first, and **Continue** plays on where the group stopped, also in the
+middle of a fight. A game that cannot be continued is listed with the reason.
+**Start screen** in the header leaves a running game between two turns; the next
+one needs no restart. What a saved game holds is in
+[docs/saved-games.md](docs/saved-games.md).
 
 ### At the table: one process
 
@@ -132,10 +138,10 @@ Then open <http://127.0.0.1:8000>.
   browser before it stops. With it, `Ctrl+C` stops the server after a second;
   the error it logs about a cancelled request is that open stream, and
   harmless.
-- The session lives in this process's memory. Stopping it ends the session:
-  the next start begins at the start screen with an empty party. **Save party** in the header
-  keeps the party, current hit points included, and **Load party** in the
-  party form brings it back.
+- Stopping it ends the session, but not the game: the start screen continues it
+  from the last finished turn. **Save party** in the header and **Load party**
+  in the party form take a party, current hit points included, into another
+  game.
 
 ### While developing: two processes
 
@@ -159,7 +165,7 @@ Then open <http://localhost:5173>, not port 8000.
   page behaves as it does at the table.
 - `--reload` makes uvicorn restart the backend whenever a Python file changes.
   A restart ends the session; the page reconnects on its own and shows the
-  start screen. Changes to `.env` are not watched; restart by hand.
+  start screen, where the game can be continued. Changes to `.env` are not watched; restart by hand.
 - The build in `client/dist` plays no part here, and need not be current.
 
 ### Watching what happens
@@ -247,8 +253,9 @@ per component of the [architecture](docs/architecture.md):
 | `dungeon_master.adventure` | AdventureRepository port, content models | rules core — neither a web framework nor the SDK |
 | `dungeon_master.ingest` | The ingest tools: crops, text recognition, comparison ([docs/ingest/](docs/ingest/README.md)) | neither a web framework nor the SDK: no model calls |
 | `dungeon_master.journal` | The session journal ([docs/session-journal.md](docs/session-journal.md)) | neither a web framework nor the SDK |
+| `dungeon_master.saves` | The saved games ([docs/saved-games.md](docs/saved-games.md)) | adventure, events, rules core, session state — neither a web framework nor the SDK |
 
-The last seven rows are enforced, not merely intended:
+The last eight rows are enforced, not merely intended:
 `tests/test_layer_boundary.py` fails on any such import, and CI runs it on
 every pull request.
 
@@ -265,6 +272,8 @@ backend in `tests/`.
   declared action, and where to look when debugging
 - [The session journal](docs/session-journal.md) — what a session records,
   and how to read it
+- [Saved games](docs/saved-games.md) — what is saved, and how the format
+  changes
 - [Decision records](docs/adr/README.md)
 - [Process](docs/process.md) — how work moves from idea to merge, following
   [ai-dev-process](https://github.com/nicoschmidt/ai-dev-process)

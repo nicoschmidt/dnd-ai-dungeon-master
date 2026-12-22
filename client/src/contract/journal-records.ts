@@ -13,10 +13,10 @@ export type JournalRecord =
   SessionStarted | SceneStarted | ToolCalled | Rolled | StateEvent | PlanUpdated | CredentialSwitched | ModelTurn
 
 /**
- * The session journal's records, version 3. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.
+ * The session journal's records, version 4. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.
  */
 export interface JournalContract {
-  journal_version: 3
+  journal_version: 4
   record: JournalRecord
 }
 /**
@@ -43,6 +43,14 @@ export interface SessionStarted {
    * None when the session runs without settings, as in tests.
    */
   configuration: Configuration | null
+  /**
+   * The game's id: the same in every session that continues it.
+   */
+  game: string | null
+  /**
+   * Whether it continues a saved game. Its state then follows as records.
+   */
+  resumed: boolean
 }
 /**
  * What the session runs with. Never a credential: only whether one is configured.
@@ -265,7 +273,7 @@ export interface StateEvent {
    */
   event: PartyUpdated | EncounterUpdated | ReadAloudRevealed | OpponentUpdated | Revealed
   /**
-   * The `seq` of the tool call that caused it; None for the players' own.
+   * The `seq` of the tool call that caused it; None for the players' own, and for the state a resumed game starts with.
    */
   tool_call: number | null
 }
@@ -501,9 +509,9 @@ export interface PlanUpdated {
   version: number
   type: 'plan_update'
   /**
-   * The `seq` of the tool call that wrote it.
+   * The `seq` of the tool call that wrote it; None for the plan a resumed game starts with.
    */
-  tool_call: number
+  tool_call: number | null
   plan: string
 }
 /**

@@ -1,7 +1,8 @@
 """The one door through which the dungeon master changes durable state."""
 
 import time
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
@@ -26,6 +27,10 @@ from ..session.state import Encounter, SessionState
 from .context import ToolContext
 from .registry import TOOLS, ToolSpec
 from .result import ToolResult
+
+
+PublicEvent = PartyUpdated | EncounterUpdated
+HiddenEvent = OpponentUpdated | Revealed
 
 
 class ToolBox:
@@ -77,6 +82,20 @@ class ToolBox:
         encounter = self._state.encounter
         return encounter.model_copy(deep=True) if encounter else None
 
+    def state(self) -> SessionState:
+        """All of the state, hidden parts included, to read. A copy: changes go through `call`."""
+        return deepcopy(self._state)
+
+    def restate(self) -> None:
+        """Tell the table and the journal the state a resumed game starts with.
+
+        What was read aloud is not repeated: the story has it.
+        """
+        now = self._snapshot()
+        self._record(
+            self._public_events(_NOTHING, now), _hidden_events(_NOTHING, now), _NOTHING, now, None
+        )
+
     def call(self, name: str, arguments: Mapping[str, Any]) -> ToolResult:
         started = time.perf_counter()
         before = self._snapshot()
@@ -84,14 +103,8 @@ class ToolBox:
         # Compared whatever the result, so the table never sees stale state
         # even if a handler changed something and then refused.
         after = self._snapshot()
-        table = self._table_events(before, after)
-        hidden: list[OpponentUpdated | Revealed] = [
-            OpponentUpdated(opponent=opponent)
-            for opponent in after.opponents
-            if opponent not in before.opponents
-        ]
-        if discovered := after.revealed[len(before.revealed) :]:
-            hidden.append(Revealed(paths=list(discovered)))
+        table = [*self._public_events(before, after), *self._read_aloud(before, after)]
+        hidden = _hidden_events(before, after)
         data = result.model_dump(mode="json")["data"]
         call = self._journal.write(
             ToolCalled,
@@ -105,15 +118,26 @@ class ToolBox:
         )
         for roll in data.get("rolls", []):
             self._journal.write(Rolled, tool_call=call.seq, **roll)
+        self._record(table, hidden, before, after, call.seq)
+        return result
+
+    def _record(
+        self,
+        table: Sequence[PublicEvent | ReadAloudRevealed],
+        hidden: Sequence[HiddenEvent],
+        before: "_Snapshot",
+        after: "_Snapshot",
+        tool_call: int | None,
+    ) -> None:
+        """Journal what changed, then publish what the table may know of it."""
         for event in table:
-            self._journal.write(StateEvent, stream="table", event=event, tool_call=call.seq)
+            self._journal.write(StateEvent, stream="table", event=event, tool_call=tool_call)
         for event in hidden:
-            self._journal.write(StateEvent, stream="game_master", event=event, tool_call=call.seq)
+            self._journal.write(StateEvent, stream="game_master", event=event, tool_call=tool_call)
         if after.plan != before.plan and after.plan is not None:
-            self._journal.write(PlanUpdated, tool_call=call.seq, plan=after.plan)
+            self._journal.write(PlanUpdated, tool_call=tool_call, plan=after.plan)
         for event in table:
             self._publish(event)
-        return result
 
     def _run(self, name: str, arguments: Mapping[str, Any]) -> ToolResult:
         tool = self._tools.get(name)
@@ -151,10 +175,8 @@ class ToolBox:
             revealed=tuple(self._state.revealed),
         )
 
-    def _table_events(
-        self, before: "_Snapshot", after: "_Snapshot"
-    ) -> list[PartyUpdated | EncounterUpdated | ReadAloudRevealed]:
-        events: list[PartyUpdated | EncounterUpdated | ReadAloudRevealed] = []
+    def _public_events(self, before: "_Snapshot", after: "_Snapshot") -> list[PublicEvent]:
+        events: list[PublicEvent] = []
         if after.party != before.party:
             events.append(PartyUpdated(party=[c.model_copy(deep=True) for c in self._state.party]))
         if after.encounter != before.encounter:
@@ -162,6 +184,10 @@ class ToolBox:
             events.append(
                 EncounterUpdated(encounter=encounter.model_copy(deep=True) if encounter else None)
             )
+        return events
+
+    def _read_aloud(self, before: "_Snapshot", after: "_Snapshot") -> list[ReadAloudRevealed]:
+        events = []
         for path in after.revealed[len(before.revealed) :]:
             found = self._context.adventure.resolve(path)
             if isinstance(found, Nested) and found.kind == "read-aloud block":
@@ -178,3 +204,17 @@ class _Snapshot:
     opponents: tuple[Opponent, ...]
     plan: str | None
     revealed: tuple[str, ...]
+
+
+_NOTHING = _Snapshot(party=[], encounter=None, opponents=(), plan=None, revealed=())
+
+
+def _hidden_events(before: _Snapshot, after: _Snapshot) -> list[HiddenEvent]:
+    events: list[HiddenEvent] = [
+        OpponentUpdated(opponent=opponent)
+        for opponent in after.opponents
+        if opponent not in before.opponents
+    ]
+    if discovered := after.revealed[len(before.revealed) :]:
+        events.append(Revealed(paths=list(discovered)))
+    return events

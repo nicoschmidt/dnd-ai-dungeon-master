@@ -8,6 +8,8 @@
 *.scan.*
 # Session journals hold adventure text; they belong outside the repository (ADR-0006).
 *.journal.jsonl
+# So do saved games (ADR-0009).
+*.game.json
 
 # Secrets and local configuration
 .env
