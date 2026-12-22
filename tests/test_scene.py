@@ -124,7 +124,10 @@ def test_the_scene_prompt_names_every_path_to_reveal() -> None:
     for item in nested(ADVENTURE.location("old-mill")):
         if item.kind in ("secret", "read-aloud block"):
             assert item.path in prompt, item.path
-    assert "Way to a5 by trapdoor, hidden until old-mill/a3/trapdoor is revealed." in prompt
+    assert (
+        "Way to a5: trapdoor, under the sacks, hidden until old-mill/a3/trapdoor is revealed."
+        in prompt
+    )
 
 
 def test_the_scene_prompt_says_how_to_read_and_when_to_reveal() -> None:
@@ -218,3 +221,60 @@ async def test_a_scripted_scene_sends_the_table_exactly_what_was_revealed() -> N
         "old-mill/a3/trapdoor",
         "old-mill/a3/trapdoor/found",
     ]
+
+
+# What the scene prompt says about the ways, the areas and the rules (#116, review).
+
+
+def test_every_way_says_what_it_is_and_where_it_lies() -> None:
+    location = ADVENTURE.location("old-mill")
+    prompt = scene_prompt("en", ADVENTURE, location)
+
+    for area in location.areas:
+        for connection in area.connections:
+            assert f"Way to {connection.to}: {connection.via}, {connection.direction}" in prompt
+
+
+def test_an_area_without_a_block_is_described_from_its_notes() -> None:
+    prompt = scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
+
+    yard = prompt.split("## A1 Yard")[1].split("##")[0]
+    grain_store = prompt.split("## A3 Grain store")[1].split("##")[0]
+    assert "No read-aloud block: describe it from its notes." in yard
+    assert "No read-aloud block" not in grain_store
+
+
+def test_an_encounter_names_its_opponents_monster_ids() -> None:
+    prompt = scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
+
+    assert "Encounter old-mill/a3/rats: 1d4+1 × Mill Rat (monster id mill-rat)." in prompt
+
+
+def test_the_scene_and_the_fight_share_the_rules_of_the_game() -> None:
+    scene = scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
+    fight = fight_prompt("en", iteration_001_repository())
+    shared = scene[: scene.index("The adventure's own text:")]
+
+    assert fight.startswith(shared)
+    for rule in (
+        "the difficulty class of every check and saving throw",
+        "Tell the players only what their characters perceive or already know",
+        "call start_encounter with the opponent's monster id",
+        "Call end_turn as soon as a turn is done, before you ask the next combatant",
+        "Every hit on the dying character is a failure",
+        "at three failures the character is dead (add_condition dead)",
+    ):
+        assert rule in shared, rule
+
+
+def test_the_scene_says_how_to_read_and_what_a_way_tells() -> None:
+    prompt = scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
+
+    for rule in (
+        "call reveal with its path before you narrate anything about that moment",
+        "Never repeat, retell or paraphrase what a block says",
+        "an area itself is never revealed",
+        "The party knows an area only once it has been inside",
+        "Never name, hint at or guess what lies behind one",
+    ):
+        assert rule in prompt, rule

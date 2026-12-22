@@ -193,13 +193,15 @@ does not name.
 SRD's names, in lower case.
 
 **`reveal` is how adventure text reaches the table.** The session holds the
-set of paths the party has discovered, empty at the start. `reveal` adds a
-secret or a read-aloud block to it — a secret together with its
-`on_discovery` blocks — and returns the text that may now be read out. It
-refuses a path the adventure does not hold, one that names anything else, and
-one already revealed. Each read-aloud block it reveals reaches the table as
-`read_aloud`, published by the `ToolBox` like any other change of state; the
-dungeon master carries on from it rather than retelling it. Which connections the party knows follows from the same set: a
+paths the party has discovered, in the order revealed, empty at the start.
+`reveal` adds a secret or a read-aloud block — a secret together with its
+`on_discovery` blocks — and returns the text that may now be read out, with a
+`note` that the table reads it itself, so the narration carries on from it
+rather than retelling it. It refuses a path the adventure does not hold, one
+that names anything else, and one already revealed; refusing an area, it names
+what there is to reveal in it. Each read-aloud block it reveals reaches the
+table as `read_aloud`, published by the `ToolBox` like any other change of
+state. Which connections the party knows follows from the same paths: a
 connection behind a secret is known once that secret is revealed.
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or

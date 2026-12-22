@@ -14,7 +14,7 @@ from collections.abc import Set
 from dataclasses import asdict
 
 from ..adventure.models import ReadAloud, Secret
-from ..adventure.paths import Nested, with_article
+from ..adventure.paths import Nested, nested, with_article
 from ..adventure.repository import UnknownContent
 from ..rules import attacks, damage, healing, saving_throws
 from ..rules.dice import RollRecord, roll_d20
@@ -34,7 +34,9 @@ def reveal(context: ToolContext, args: schemas.Reveal) -> ToolResult:
     """Add a secret, with its `on_discovery` blocks, or a read-aloud block to what the party knows.
 
     The result holds the text that may now reach the table: the block's, or
-    the secret's `on_discovery` blocks'. A secret's own notes stay hidden.
+    the secret's `on_discovery` blocks'. A secret's own notes stay hidden. Its
+    `note` tells the dungeon master that the table reads that text itself, so
+    the narration carries on from it rather than retelling it.
     """
     try:
         found = context.adventure.resolve(args.path)
@@ -42,9 +44,10 @@ def reveal(context: ToolContext, args: schemas.Reveal) -> ToolResult:
         return ToolResult.refused(str(error))
     if not isinstance(found, Nested) or found.kind not in ("secret", "read-aloud block"):
         kind = found.kind if isinstance(found, Nested) else "entity"
-        return ToolResult.refused(
-            f"{args.path!r} names {with_article(kind)}, not a secret or a read-aloud block."
-        )
+        reason = f"{args.path!r} names {with_article(kind)}, not a secret or a read-aloud block."
+        if isinstance(found, Nested) and found.kind == "area":
+            reason += " " + _what_an_area_holds(found)
+        return ToolResult.refused(reason)
     if args.path in context.state.revealed:
         return ToolResult.refused(f"{args.path!r} is already revealed.")
     if isinstance(found.item, Secret):
@@ -57,7 +60,27 @@ def reveal(context: ToolContext, args: schemas.Reveal) -> ToolResult:
     return ToolResult.done(
         revealed=revealed,
         read_aloud=[{"path": path, "text": list(block.text)} for path, block in blocks],
+        note=READ_ALOUD_NOTE if blocks else NOTHING_READ_NOTE,
     )
+
+
+READ_ALOUD_NOTE = (
+    "The table now reads these blocks word for word. Do not repeat or retell them: "
+    "carry on from where they end."
+)
+NOTHING_READ_NOTE = "Nothing is read out: tell the party what they found, in your own words."
+
+
+def _what_an_area_holds(area: Nested) -> str:
+    """What there is to reveal in an area, for the refusal of the area itself."""
+    paths = [
+        f"{n.path} ({n.kind})"
+        for n in nested(area.location)
+        if n.area is area.item and n.secret is None and n.kind in ("secret", "read-aloud block")
+    ]
+    if not paths:
+        return "It holds no block or secret: describe it in your own words, from its notes."
+    return f"To reveal in it: {', '.join(paths)}."
 
 
 def update_plan(context: ToolContext, args: schemas.UpdatePlan) -> ToolResult:
