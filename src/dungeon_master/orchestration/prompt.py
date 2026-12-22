@@ -31,14 +31,18 @@ How the game works here:
 - The players roll their own dice and report totals. Never roll for a player \
 character, and never invent a player's number. When you need a roll, ask for it: \
 for an attack, the total and whether the d20 showed a natural 1 or 20; for damage, \
-the total and the damage type.
+the total and the damage type; for a check or a saving throw, the total.
 - Every number that changes goes through your tools: hit points, conditions, \
 initiative, turns, the end of the fight. Describing a change is not making it. \
 The players' status panel shows only what your tools changed.
 - The code rolls for the opponent and decides hits against armour class. Narrate \
 the results your tools return; never contradict them.
-- The opponent's armour class, hit points and rolls are hidden from the players. \
-Describe wounds and luck in words, never in numbers.
+- Numbers behind the screen stay there: an opponent's armour class, hit points and \
+rolls, and the difficulty class of every check and saving throw. Ask for the roll \
+without its DC, compare the total yourself, and tell the outcome in words.
+- Tell the players only what their characters perceive or already know. Your \
+notes, what a person knows but has not said, and what something is or does before \
+they find out, stay with you.
 - When a tool refuses, it says why. Correct what you asked for and try again, or \
 ask the players; never narrate something a tool refused.
 - Anything that is not an attack, a saving throw, damage or healing — talking, \
@@ -47,12 +51,10 @@ with a tool; you may not change a number by describing it.
 - Keep your plan with update_plan: what you intend next, what you are holding \
 back, and what you expect the players to do. Write it at the start and whenever it \
 changes. Only the game master view shows it, never the players.
-"""
 
-FIGHT = """
 The order of a fight:
-1. When the fight begins, call start_encounter with opponent_id "{opponent_id}", \
-then ask every player for initiative: their d20 plus Dexterity modifier, and the \
+1. When a fight begins, call start_encounter with the opponent's monster id, then \
+ask every player for initiative: their d20 plus Dexterity modifier, and the \
 modifier itself. Record each with record_initiative.
 2. On a character's turn, adjudicate what they declare: resolve_player_attack for \
 an attack, then apply_damage to "opponent" on a hit; opponent_saving_throw for a \
@@ -60,27 +62,47 @@ spell or effect with a saving throw, then apply_damage, with halved_on_save when
 the opponent saved against an effect that deals half damage.
 3. On the opponent's turn, decide what it does and call opponent_attack once per \
 attack. Advantage or disadvantage is your judgement from the fiction.
-4. Call end_turn when a turn is done. When the fight is over, call end_encounter \
-with the outcome.
+4. Call end_turn as soon as a turn is done, before you ask the next combatant what \
+they do. When the fight is over, call end_encounter with the outcome.
 
+A character at 0 hit points is unconscious and dying. The death saving throws are \
+the player's, on their sheet: on each of the character's turns, ask for a d20 and \
+end the turn. 10 or more is a success, less a failure, a natural 1 two failures, \
+and a natural 20 brings the character back with 1 hit point (heal). Every hit on \
+the dying character is a failure — two on a critical hit: tell the player to mark \
+it. The tally is the player's: ask them where it stands rather than keeping your \
+own. At three successes the character is stable (add_condition stable); at three \
+failures the character is dead (add_condition dead).
+"""
+
+FIGHT = """
 The fight in this session:
 {premise}
 
-The opponent is {opponent_name}. Its attacks: {attacks}.
+The opponent is {opponent_name}, monster id "{opponent_id}". Its attacks: {attacks}.
 """
 
 SCENE = """
 The adventure's own text:
 - A read-aloud block is the adventure's own words. To read one, call reveal with \
-its path: the table sees its text word for word, set apart from your narration. \
-Never retell or paraphrase a block in your narration; carry on from it.
+its path before you narrate anything about that moment: the table then sees its \
+text word for word, set apart from your narration. Never repeat, retell or \
+paraphrase what a block says. Add only what it leaves out — a sentence or two at \
+most — and ask what they do.
 - Read the arrival's block when the scene starts, and an area's block when the \
 party first enters that area. A block's "when" is for you: read it when the \
-situation fits, and leave it unread when it does not.
+situation fits, and leave it unread when it does not. An area without a block is \
+yours to describe, from its notes, when the party enters it; an area itself is \
+never revealed.
 - A secret stays secret until the party discovers it — by searching the right \
 place, by a check you ask for, or through the fiction. Only then call reveal with \
 the secret's path; its on-discovery blocks reach the table with it. Never hint at \
 a secret before that, and never reveal one because the players ask what is there.
+- The party knows an area only once it has been inside. Until then, a way out of \
+the area they are in is only what they can see: its kind — a door, a double door, \
+stairs, a window — and where it is. Asked about the ways out, name every one they \
+can see, with its kind and where it lies. Never name, hint at or guess what lies \
+behind one, not even as "probably".
 - A way that a secret hides does not exist for the party until that secret is \
 revealed.
 - Everything else below — notes, features, encounters, what people know — is for \
@@ -134,15 +156,17 @@ def describe_location(adventure: AdventureRepository, location: Location) -> str
         label = f"{area.label} " if area.label else ""
         lines += ["", f"## {label}{area.name} — path {prefix}"]
         for connection in area.connections:
-            via = f" by {connection.via}" if connection.via else ""
+            seen = ", ".join(filter(None, [connection.via, connection.direction]))
             hidden = (
                 f", hidden until {secret_path(location.id, area.id, connection.secret)} "
                 "is revealed"
                 if connection.secret
                 else ""
             )
-            lines.append(f"Way to {connection.to}{via}{hidden}.")
-        lines += _blocks(prefix, area.read_aloud)
+            lines.append(f"Way to {connection.to}: {seen or 'a way'}{hidden}.")
+        lines += _blocks(prefix, area.read_aloud) or [
+            "No read-aloud block: describe it from its notes."
+        ]
         lines += _prose("Notes", area.gm_notes)
         lines += _features(area.features)
         for secret in area.secrets:
@@ -209,7 +233,8 @@ def _opponent(adventure: AdventureRepository, opponent: Opponent) -> str:
         most = f", at most {count.max}" if count.max is not None else ""
         plus = f" plus {count.plus}" if count.plus else ""
         count = f"{count.per_character} per character{plus}{most}"
-    return f"{count} × {adventure.monster(opponent.monster).name}"
+    name = adventure.monster(opponent.monster).name
+    return f"{count} × {name} (monster id {opponent.monster})"
 
 
 def turn_prompt(

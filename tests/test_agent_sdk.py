@@ -201,7 +201,7 @@ async def test_the_premise_and_the_language_are_in_the_system_prompt(tmp_path: P
     prompt = query.calls[0]["options"].system_prompt
     assert "Narrate in German" in prompt
     assert iteration_001_repository().encounter_setup("iteration-001").premise in prompt
-    assert 'opponent_id "ogre"' in prompt
+    assert 'monster id "ogre"' in prompt
 
 
 async def test_english_at_the_table_is_english_narration(tmp_path: Path) -> None:

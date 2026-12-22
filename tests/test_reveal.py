@@ -12,6 +12,7 @@ from fakes import Call, FixedDice, Say, ScriptedDungeonMaster
 
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
 from dungeon_master.adventure.paths import known_connections, nested
+from dungeon_master.adventure.repository import InMemoryAdventureRepository
 from dungeon_master.events.contract import DeclaredAction, ReadAloudRevealed
 from dungeon_master.journal import Journal
 from dungeon_master.orchestration.session import TableSession
@@ -149,6 +150,47 @@ def test_a_path_already_revealed_is_refused(toolbox: ToolBox, state: SessionStat
     assert again.reason == "'old-mill/a3/trapdoor' is already revealed."
     assert block.reason == "'old-mill/a3/trapdoor/found' is already revealed."
     assert state.revealed == ["old-mill/a3/trapdoor", "old-mill/a3/trapdoor/found"]
+
+
+def test_the_result_says_the_table_reads_the_blocks_itself(toolbox: ToolBox) -> None:
+    result = reveal(toolbox, "old-mill/a3/trapdoor")
+
+    assert result.data["note"] == (
+        "The table now reads these blocks word for word. Do not repeat or retell them: "
+        "carry on from where they end."
+    )
+
+
+def test_a_secret_without_a_block_is_told_in_the_dungeon_masters_words(
+    state: SessionState, published: list
+) -> None:
+    trapdoor = MILL.areas[2].secrets[0].model_copy(update={"on_discovery": ()})
+    grain_store = MILL.areas[2].model_copy(update={"secrets": (trapdoor,)})
+    mill = MILL.model_copy(update={"areas": (*MILL.areas[:2], grain_store, *MILL.areas[3:])})
+    adventure = InMemoryAdventureRepository(locations=[mill])
+    toolbox = ToolBox(
+        state, published.append, adventure=adventure, dice=FixedDice(), journal=Journal("test")
+    )
+
+    result = reveal(toolbox, "old-mill/a3/trapdoor")
+
+    assert result.data["read_aloud"] == []
+    assert result.data["note"] == (
+        "Nothing is read out: tell the party what they found, in your own words."
+    )
+    assert published == []
+
+
+def test_refusing_an_area_names_what_there_is_to_reveal_in_it(toolbox: ToolBox) -> None:
+    grain_store = reveal(toolbox, "old-mill/a3")
+    loft = reveal(toolbox, "old-mill/a4")
+
+    assert grain_store.reason.endswith(
+        "To reveal in it: old-mill/a3/enter (read-aloud block), old-mill/a3/trapdoor (secret)."
+    )
+    assert loft.reason.endswith(
+        "It holds no block or secret: describe it in your own words, from its notes."
+    )
 
 
 # What the party knows of the way through a location.

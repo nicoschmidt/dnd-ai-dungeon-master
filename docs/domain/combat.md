@@ -266,6 +266,10 @@ the model's judgement, like distance.
 Everything about the opponent except its name and what the narration reveals is
 hidden from the table. The game master view shows all of it.
 
+The same holds for the difficulty class of a check or a saving throw the model
+asks a player for: the player reports the total, the model compares it, and
+the narration tells the outcome in words, never the DC.
+
 ## What the table sees
 
 | On the table's stream | Only on the game master's stream |
