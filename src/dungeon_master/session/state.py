@@ -67,7 +67,7 @@ class Encounter(BaseModel):
 class OpponentState:
     """One opponent during the encounter. Hidden from the table, but for its name.
 
-    Opponents of one stat block share their `initiative` roll.
+    Each opponent has its own `initiative` roll.
     """
 
     id: str

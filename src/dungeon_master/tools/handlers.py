@@ -283,16 +283,15 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
     opponents: list[OpponentState] = []
     rolls: list[RollRecord] = []
     for monster, count in groups:
-        initiative = roll_d20(
-            context.dice, f"{monster.name}: initiative", monster.dexterity_modifier
-        )
-        rolls.append(initiative)
         for n in range(1, count + 1):
             numbered = count > 1
+            name = f"{monster.name} {n}" if numbered else monster.name
+            initiative = roll_d20(context.dice, f"{name}: initiative", monster.dexterity_modifier)
+            rolls.append(initiative)
             opponents.append(
                 OpponentState(
                     id=f"{monster.id}-{n}" if numbered else monster.id,
-                    name=f"{monster.name} {n}" if numbered else monster.name,
+                    name=name,
                     monster=monster,
                     current_hit_points=monster.hit_points,
                     initiative=initiative,

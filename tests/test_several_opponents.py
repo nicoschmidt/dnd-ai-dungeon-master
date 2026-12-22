@@ -56,8 +56,11 @@ class Table:
         return self.call("start_encounter", opponents=list(opponents))
 
     def two_rats(self):
-        """Brann (16), the rats (8 + 2 = 10, one roll), Mira (5): Brann acts first."""
-        self.start({"monster": "mill-rat", "count": 2})
+        """Brann (16), Mill Rat 1 (8 + 2 = 10), Mill Rat 2 (3 + 2 = 5), Mira (5).
+
+        Mill Rat 2 goes before Mira on its higher Dexterity modifier.
+        """
+        self.start({"monster": "mill-rat", "count": 2}, initiative=(8, 3))
         self.call("record_initiative", character_id="brann", total=16, dexterity_modifier=1)
         self.call("record_initiative", character_id="mira", total=5, dexterity_modifier=0)
 
@@ -86,7 +89,7 @@ def table() -> Table:
 def test_several_of_one_stat_block_are_numbered_and_each_holds_its_own_state(
     table: Table,
 ) -> None:
-    result = table.start({"monster": "mill-rat", "count": 2})
+    result = table.start({"monster": "mill-rat", "count": 2}, initiative=(8, 3))
 
     assert result.ok, result.reason
     assert [(o["id"], o["name"]) for o in result.data["opponents"]] == [
@@ -110,7 +113,9 @@ def test_several_of_one_stat_block_are_numbered_and_each_holds_its_own_state(
 
 
 def test_one_of_a_stat_block_keeps_its_own_id_and_name(table: Table) -> None:
-    table.start({"monster": "mill-rat", "count": 2}, {"monster": "villager"}, initiative=(8, 3))
+    table.start(
+        {"monster": "mill-rat", "count": 2}, {"monster": "villager"}, initiative=(8, 3, 5)
+    )
 
     assert [(o.id, o.name) for o in table.state.opponents] == [
         ("mill-rat-1", "Mill Rat 1"),
@@ -119,16 +124,35 @@ def test_one_of_a_stat_block_keeps_its_own_id_and_name(table: Table) -> None:
     ]
 
 
-def test_a_stat_block_rolls_initiative_once_for_all_of_its_kind(table: Table) -> None:
+def test_every_opponent_rolls_its_own_initiative_and_takes_its_own_place(
+    table: Table,
+) -> None:
+    """Rats 10, 17 and 5 (Dexterity +2), the villager 10 (+0); Brann 16, Mira 5.
+
+    Mill Rat 1 goes before the villager it ties with on its higher Dexterity
+    modifier, and Mill Rat 3 before Mira on the same rule.
+    """
     result = table.start(
-        {"monster": "mill-rat", "count": 3}, {"monster": "villager"}, initiative=(8, 3)
+        {"monster": "mill-rat", "count": 3}, {"monster": "villager"}, initiative=(8, 15, 3, 10)
     )
+    table.call("record_initiative", character_id="brann", total=16, dexterity_modifier=1)
+    table.call("record_initiative", character_id="mira", total=5, dexterity_modifier=0)
 
     assert [r["purpose"] for r in result.data["rolls"]] == [
-        "Mill Rat: initiative",
+        "Mill Rat 1: initiative",
+        "Mill Rat 2: initiative",
+        "Mill Rat 3: initiative",
         "Villager: initiative",
     ]
-    assert [o.initiative.total for o in table.state.opponents] == [10, 10, 10, 3]
+    assert [o.initiative.total for o in table.state.opponents] == [10, 17, 5, 10]
+    assert [c.id for c in table.encounter.turn_order] == [
+        "mill-rat-2",
+        "brann",
+        "mill-rat-1",
+        "villager",
+        "mill-rat-3",
+        "mira",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -153,7 +177,7 @@ def test_a_list_of_opponents_that_does_not_fit_is_refused(
 # The turn order.
 
 
-def test_opponents_of_one_stat_block_act_one_after_another(table: Table) -> None:
+def test_each_opponent_has_its_own_place_in_the_turn_order(table: Table) -> None:
     table.two_rats()
 
     assert [c.id for c in table.encounter.turn_order] == [

@@ -18,8 +18,7 @@ def turn_order(entries: Sequence[InitiativeEntry]) -> list[InitiativeEntry]:
     """Highest total first.
 
     `entries` lists the characters in the order reported and the opponents in
-    the order they were listed; opponents of one stat block share a roll, and
-    so stay together, in their order. Within a tie, the opponents go by
+    the order they were listed. Within a tie, the opponents go by
     Dexterity modifier, highest first, and each character goes before the
     first of them whose modifier is not higher than its own: a tie on the
     modifier too goes to the character. Characters placed in the same gap keep
