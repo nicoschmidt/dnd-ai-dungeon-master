@@ -2,13 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { Narration } from './Narration.tsx'
-import type { Turn } from './stream/tableState.ts'
+import type { Passage, Turn } from './stream/tableState.ts'
 
-function turn(narration: string): Turn {
+function turn(narration: string, ...passages: Passage[]): Turn {
   return {
     id: 't1',
     action: { text: 'I open the door', character_id: null },
-    narration,
+    passages: [{ kind: 'narration', text: narration }, ...passages],
     finished: false,
   }
 }
@@ -60,5 +60,19 @@ describe('Narration', () => {
     narrate('The door creaks open', 1200)
 
     expect(pane.scrollTop).toBe(1200)
+  })
+
+  it('shows a read-aloud block word for word, set apart from the narration', () => {
+    const block: Passage = {
+      kind: 'read_aloud',
+      path: 'old-mill/a3/enter',
+      text: ['Sacks of grain, gnawed open.', 'Something scurries behind them.'],
+    }
+    render(<Narration turns={[turn('You step inside.', block)]} party={[]} />)
+
+    const boxed = screen.getByLabelText('Read aloud')
+    expect(boxed.tagName).toBe('BLOCKQUOTE')
+    expect([...boxed.querySelectorAll('p')].map((p) => p.textContent)).toEqual(block.text)
+    expect(screen.getByText('You step inside.')).not.toBe(boxed)
   })
 })

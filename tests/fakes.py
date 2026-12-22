@@ -55,6 +55,17 @@ class ScriptedDungeonMaster:
                     raise RuntimeError(message)
 
 
+class ScriptedScene:
+    """A dungeon master that follows one script per turn, in the order the turns come."""
+
+    def __init__(self, *turns: tuple[Say | Call, ...]) -> None:
+        self._turns = [ScriptedDungeonMaster(*steps) for steps in turns]
+        self.last_turn: TurnRecord | None = None
+
+    def take_turn(self, action: DeclaredAction, tools: ToolBox) -> AsyncIterator[str]:
+        return self._turns.pop(0).take_turn(action, tools)
+
+
 class FixedDice:
     """A random source that hands out a fixed sequence, and fails loudly.
 

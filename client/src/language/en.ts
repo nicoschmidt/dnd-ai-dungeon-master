@@ -59,6 +59,7 @@ export const en = {
   narration: {
     label: 'Narration',
     empty: 'The story begins with what you do.',
+    readAloud: 'Read aloud',
   },
   state: {
     label: 'State',

@@ -392,6 +392,29 @@ button:disabled {
   white-space: pre-wrap;
 }
 
+/* The adventure's own words, as the dungeon master revealed them: boxed text,
+   set apart from the narration around it. */
+.narration .read-aloud {
+  margin: 0;
+  padding: var(--space-14) var(--space-20);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-row);
+  background: var(--accent-tint);
+  font-family: var(--font-narration);
+  font-size: var(--narration-size);
+  line-height: var(--narration-leading);
+  font-style: italic;
+  color: var(--text-narration);
+}
+
+.narration .read-aloud p {
+  margin: 0;
+}
+
+.narration .read-aloud p + p {
+  margin-top: var(--space-12);
+}
+
 .narration .empty {
   margin: 0;
   color: var(--text-muted);

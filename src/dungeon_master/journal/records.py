@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from ..events.contract import DeclaredAction, EncounterUpdated, PartyUpdated
+from ..events.contract import DeclaredAction, EncounterUpdated, PartyUpdated, ReadAloudRevealed
 from ..session.party import Condition
 from ..settings import CredentialMode
 
@@ -113,7 +113,8 @@ class OpponentUpdated(BaseModel):
 
 
 StateChange = Annotated[
-    PartyUpdated | EncounterUpdated | OpponentUpdated, Field(discriminator="type")
+    PartyUpdated | EncounterUpdated | ReadAloudRevealed | OpponentUpdated,
+    Field(discriminator="type"),
 ]
 
 

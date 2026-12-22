@@ -30,6 +30,7 @@ TABLE_EVENT_TYPES = {
     "turn_finished",
     "party_updated",
     "encounter_updated",
+    "read_aloud",  # only a block the dungeon master revealed (#116)
     "error",
 }
 

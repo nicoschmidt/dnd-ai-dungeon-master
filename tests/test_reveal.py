@@ -1,4 +1,4 @@
-"""Revealing what the party discovers (#89, ADR-0002, ADR-0003).
+"""Revealing what the party discovers (#89, #116, ADR-0002, ADR-0003).
 
 On the example package in `tests/fixtures/the-old-mill/` (original content).
 The tool runs through the ToolBox, as the agent calls it, and in a session
@@ -12,7 +12,7 @@ from fakes import Call, FixedDice, Say, ScriptedDungeonMaster
 
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
 from dungeon_master.adventure.paths import known_connections, nested
-from dungeon_master.events.contract import DeclaredAction
+from dungeon_master.events.contract import DeclaredAction, ReadAloudRevealed
 from dungeon_master.journal import Journal
 from dungeon_master.orchestration.session import TableSession
 from dungeon_master.session.state import SessionState
@@ -52,7 +52,7 @@ def reveal(toolbox: ToolBox, path: str):
 
 
 def test_nothing_is_revealed_when_a_session_starts(state: SessionState) -> None:
-    assert state.revealed == set()
+    assert state.revealed == []
 
 
 def test_a_secret_reveals_its_on_discovery_blocks_and_returns_their_text(
@@ -61,7 +61,7 @@ def test_a_secret_reveals_its_on_discovery_blocks_and_returns_their_text(
     result = reveal(toolbox, "old-mill/a3/trapdoor")
 
     assert result.ok
-    assert state.revealed == {"old-mill/a3/trapdoor", "old-mill/a3/trapdoor/found"}
+    assert state.revealed == ["old-mill/a3/trapdoor", "old-mill/a3/trapdoor/found"]
     assert result.data["revealed"] == ["old-mill/a3/trapdoor", "old-mill/a3/trapdoor/found"]
     assert result.data["read_aloud"] == [
         {
@@ -83,7 +83,7 @@ def test_a_read_aloud_block_is_revealed_with_its_text(
 ) -> None:
     result = reveal(toolbox, "old-mill/a3/enter")
 
-    assert state.revealed == {"old-mill/a3/enter"}
+    assert state.revealed == ["old-mill/a3/enter"]
     assert result.data["read_aloud"] == [
         {
             "path": "old-mill/a3/enter",
@@ -92,8 +92,30 @@ def test_a_read_aloud_block_is_revealed_with_its_text(
     ]
 
 
-def test_revealing_changes_nothing_the_table_sees(toolbox: ToolBox, published: list) -> None:
+def test_a_revealed_block_reaches_the_table_word_for_word(
+    toolbox: ToolBox, published: list
+) -> None:
+    reveal(toolbox, "old-mill/a3/enter")
     reveal(toolbox, "old-mill/a3/trapdoor")
+
+    assert published == [
+        ReadAloudRevealed(
+            path="old-mill/a3/enter",
+            text=["Sacks of grain, gnawed open. Something scurries behind them."],
+        ),
+        ReadAloudRevealed(
+            path="old-mill/a3/trapdoor/found",
+            text=["Under the last sack: an iron ring set in the floor."],
+        ),
+    ]
+
+
+def test_a_refused_reveal_sends_nothing(toolbox: ToolBox, published: list) -> None:
+    reveal(toolbox, "old-mill/a3/enter")
+    published.clear()
+
+    reveal(toolbox, "old-mill/a3/enter")
+    reveal(toolbox, "old-mill/a3")
 
     assert published == []
 
@@ -115,7 +137,7 @@ def test_a_path_that_names_no_secret_or_block_is_refused(
 
     assert not result.ok
     assert result.reason.startswith(reason)
-    assert state.revealed == set()
+    assert state.revealed == []
 
 
 def test_a_path_already_revealed_is_refused(toolbox: ToolBox, state: SessionState) -> None:
@@ -126,31 +148,31 @@ def test_a_path_already_revealed_is_refused(toolbox: ToolBox, state: SessionStat
 
     assert again.reason == "'old-mill/a3/trapdoor' is already revealed."
     assert block.reason == "'old-mill/a3/trapdoor/found' is already revealed."
-    assert state.revealed == {"old-mill/a3/trapdoor", "old-mill/a3/trapdoor/found"}
+    assert state.revealed == ["old-mill/a3/trapdoor", "old-mill/a3/trapdoor/found"]
 
 
 # What the party knows of the way through a location.
 
 
-def connections(revealed: set[str]) -> set[tuple[str, str]]:
+def connections(revealed: list[str]) -> set[tuple[str, str]]:
     return {(area.id, c.to) for area, c in known_connections(MILL, revealed)}
 
 
 def test_a_connection_behind_a_secret_is_unknown_until_the_secret_is_revealed() -> None:
-    assert ("a3", "a5") not in connections(set())
-    assert ("a3", "a5") in connections({"old-mill/a3/trapdoor"})
+    assert ("a3", "a5") not in connections([])
+    assert ("a3", "a5") in connections(["old-mill/a3/trapdoor"])
 
 
 def test_a_connection_without_a_secret_is_known_from_the_start() -> None:
     every = {(area.id, c.to) for area in MILL.areas for c in area.connections}
 
-    assert connections(set()) == every - {("a3", "a5")}
+    assert connections([]) == every - {("a3", "a5")}
 
 
 # What reaches the table.
 
 
-def hidden_texts(revealed: set[str]) -> list[str]:
+def hidden_texts(revealed: list[str]) -> list[str]:
     """Every block's text and every secret's notes the party has not discovered."""
     texts = []
     for location in ("old-mill", "crow-creek"):
@@ -173,15 +195,18 @@ async def test_no_table_event_carries_what_the_party_has_not_discovered() -> Non
         ),
         adventure=ADVENTURE,
     )
-    before = hidden_texts(table.state.revealed)
+    hidden_before = hidden_texts(table.state.revealed)
 
     table.declare_action(DeclaredAction(text="I move the sacks"))
     await table.turns.wait()
     table.events.close()
-    sent = [event.model_dump_json() async for _, event in table.events.subscribe()]
+    sent = [event async for _, event in table.events.subscribe()]
 
-    assert table.state.revealed == {"old-mill/a3/trapdoor", "old-mill/a3/trapdoor/found"}
-    after = hidden_texts(table.state.revealed)
-    assert len(after) < len(before)
-    for text in before:
-        assert not any(text in event for event in sent), text
+    hidden_after = hidden_texts(table.state.revealed)
+    assert len(hidden_after) < len(hidden_before)
+    (reveal_at,) = [i for i, event in enumerate(sent) if event.type == "read_aloud"]
+    for i, event in enumerate(sent):
+        wire = event.model_dump_json()
+        for text in hidden_before if i < reveal_at else hidden_after:
+            assert text not in wire, (event.type, text)
+    assert sent[reveal_at].text == ["Under the last sack: an iron ring set in the floor."]

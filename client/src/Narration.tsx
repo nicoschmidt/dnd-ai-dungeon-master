@@ -53,7 +53,19 @@ export function Narration({ turns, party }: Props) {
                   {turn.action.text}
                 </p>
               </div>
-              <p className="told">{turn.narration}</p>
+              {turn.passages.map((passage, i) =>
+                passage.kind === 'narration' ? (
+                  <p key={i} className="told">
+                    {passage.text}
+                  </p>
+                ) : (
+                  <blockquote key={i} className="read-aloud" aria-label={t.narration.readAloud}>
+                    {passage.text.map((paragraph, j) => (
+                      <p key={j}>{paragraph}</p>
+                    ))}
+                  </blockquote>
+                ),
+              )}
             </article>
           )
         })}

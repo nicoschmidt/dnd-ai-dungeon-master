@@ -7,10 +7,16 @@ import type {
   TableEvent,
 } from '../contract/index.ts'
 
+// What a turn tells the table, in the order it arrived: the dungeon master's
+// narration, and the adventure's read-aloud blocks it revealed, word for word.
+export type Passage =
+  | { kind: 'narration'; text: string }
+  | { kind: 'read_aloud'; path: string; text: string[] }
+
 export interface Turn {
   id: string
   action: DeclaredAction
-  narration: string
+  passages: Passage[]
   finished: boolean
 }
 
@@ -40,16 +46,28 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
         error: null,
         turns: [
           ...state.turns,
-          { id: event.turn_id, action: event.action, narration: '', finished: false },
+          { id: event.turn_id, action: event.action, passages: [], finished: false },
         ],
       }
     case 'narration_delta':
       return {
         ...state,
         turns: state.turns.map((turn) =>
-          turn.id === event.turn_id ? { ...turn, narration: turn.narration + event.text } : turn,
+          turn.id === event.turn_id
+            ? { ...turn, passages: narrate(turn.passages, event.text) }
+            : turn,
         ),
       }
+    case 'read_aloud': {
+      // It belongs to the turn that revealed it: the one still running.
+      const passage: Passage = { kind: 'read_aloud', path: event.path, text: event.text }
+      return {
+        ...state,
+        turns: state.turns.map((turn, i) =>
+          i === state.turns.length - 1 ? { ...turn, passages: [...turn.passages, passage] } : turn,
+        ),
+      }
+    }
     case 'turn_finished':
       return {
         ...state,
@@ -65,6 +83,15 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
     case 'error':
       return { ...state, error: event }
   }
+}
+
+// The next piece of narration: it continues the narration before it, and
+// starts a new passage after a read-aloud block.
+function narrate(passages: Passage[], text: string): Passage[] {
+  const last = passages.at(-1)
+  return last?.kind === 'narration'
+    ? [...passages.slice(0, -1), { kind: 'narration', text: last.text + text }]
+    : [...passages, { kind: 'narration', text }]
 }
 
 // Whose turn it is in a running encounter, character or opponent; null before

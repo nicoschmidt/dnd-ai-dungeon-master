@@ -7,7 +7,7 @@ this walk yields, and the port resolves a path from the same walk, so the two
 cannot disagree about what a path names.
 """
 
-from collections.abc import Iterator, Set
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from typing import Literal
 
@@ -75,7 +75,9 @@ def secret_path(location: str, area: str, ref: str) -> str:
     return ref
 
 
-def known_connections(location: Location, revealed: Set[str]) -> list[tuple[Area, Connection]]:
+def known_connections(
+    location: Location, revealed: Collection[str]
+) -> list[tuple[Area, Connection]]:
     """The connections the party knows, with the area each leaves from.
 
     A connection without a `secret` is known from the start; one with a

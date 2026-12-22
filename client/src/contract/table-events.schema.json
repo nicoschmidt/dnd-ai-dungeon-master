@@ -370,6 +370,35 @@
       "title": "PartyUpdated",
       "type": "object"
     },
+    "ReadAloudRevealed": {
+      "additionalProperties": false,
+      "description": "A read-aloud block the dungeon master revealed, word for word.\n\nThe table shows it as boxed text, set apart from the narration. Only a\nrevealed block is ever sent: its text is the adventure's own, and reaches\nthe table no other way.",
+      "properties": {
+        "type": {
+          "const": "read_aloud",
+          "default": "read_aloud",
+          "type": "string"
+        },
+        "path": {
+          "description": "Where the block sits in the adventure: old-mill/a3/enter.",
+          "type": "string"
+        },
+        "text": {
+          "description": "Its paragraphs, unchanged.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "path",
+        "text"
+      ],
+      "title": "ReadAloudRevealed",
+      "type": "object"
+    },
     "TableError": {
       "additionalProperties": false,
       "description": "Something went wrong that the table should know about.\n\nThe message is written for the table. It never carries an exception's\ntext, which could carry a credential (ADR-0007).",
@@ -431,6 +460,9 @@
           "$ref": "#/$defs/EncounterUpdated"
         },
         {
+          "$ref": "#/$defs/ReadAloudRevealed"
+        },
+        {
           "$ref": "#/$defs/TableError"
         }
       ],
@@ -442,6 +474,7 @@
           "turn_finished": "#/$defs/TurnFinished",
           "party_updated": "#/$defs/PartyUpdated",
           "encounter_updated": "#/$defs/EncounterUpdated",
+          "read_aloud": "#/$defs/ReadAloudRevealed",
           "error": "#/$defs/TableError"
         }
       }

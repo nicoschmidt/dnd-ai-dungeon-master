@@ -22,6 +22,7 @@ __all__ = [
     "NarrationDelta",
     "PartyEntry",
     "PartyUpdated",
+    "ReadAloudRevealed",
     "TableError",
     "TableEvent",
     "TurnFinished",
@@ -91,6 +92,19 @@ class EncounterUpdated(_Model):
     encounter: Encounter | None
 
 
+class ReadAloudRevealed(_Model):
+    """A read-aloud block the dungeon master revealed, word for word.
+
+    The table shows it as boxed text, set apart from the narration. Only a
+    revealed block is ever sent: its text is the adventure's own, and reaches
+    the table no other way.
+    """
+
+    type: Literal["read_aloud"] = "read_aloud"
+    path: str = Field(description="Where the block sits in the adventure: old-mill/a3/enter.")
+    text: list[str] = Field(description="Its paragraphs, unchanged.")
+
+
 ErrorCode = Literal[
     "agent_failed",
     "authentication_failed",
@@ -113,7 +127,13 @@ class TableError(_Model):
 
 
 TableEvent = Annotated[
-    TurnStarted | NarrationDelta | TurnFinished | PartyUpdated | EncounterUpdated | TableError,
+    TurnStarted
+    | NarrationDelta
+    | TurnFinished
+    | PartyUpdated
+    | EncounterUpdated
+    | ReadAloudRevealed
+    | TableError,
     Field(discriminator="type"),
 ]
 

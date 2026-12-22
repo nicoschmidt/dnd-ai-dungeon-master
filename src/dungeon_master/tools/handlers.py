@@ -53,7 +53,7 @@ def reveal(context: ToolContext, args: schemas.Reveal) -> ToolResult:
         assert isinstance(found.item, ReadAloud)
         blocks = [(args.path, found.item)]
     revealed = [args.path, *(path for path, _ in blocks if path != args.path)]
-    context.state.revealed.update(revealed)
+    context.state.revealed.extend(revealed)
     return ToolResult.done(
         revealed=revealed,
         read_aloud=[{"path": path, "text": list(block.text)} for path, block in blocks],

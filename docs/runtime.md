@@ -74,10 +74,10 @@ sequenceDiagram
     Note over S: DM_ variables, then .env<br/>in the directory uvicorn was started in
     A->>C: CredentialSwitch(settings)
     Note over C: api_key mode without a key<br/>stops the start here
-    A->>R: iteration_001_repository()
-    Note over R: the Ogre and the premise,<br/>from the package's fixtures
-    A->>D: AgentSdkDungeonMaster(settings, credentials, adventure)
-    Note over D: builds the system prompt:<br/>rules, language, premise, opponent
+    A->>R: open_adventure(settings)
+    Note over R: DM_ADVENTURE_DIR: the package, checked,<br/>and the scene at DM_LOCATION;<br/>unset: iteration 001's Ogre and premise
+    Note over A: the system prompt: rules, language,<br/>and the scene's location or the fight
+    A->>D: AgentSdkDungeonMaster(settings, credentials, system_prompt)
     A->>T: TableSession(dungeon_master, adventure)
     Note over T: SessionState, EventLog, ToolBox<br/>with dice seeded at random, TurnRunner
     A-->>U: FastAPI app with routes and, if built, the client
@@ -86,6 +86,22 @@ sequenceDiagram
 With `DM_DUNGEON_MASTER=stand_in`, a `StandInDungeonMaster` takes the agent's
 place and no CLI is ever started. Nothing talks to the Claude API before the
 first declared action.
+
+**What is played.** `DM_ADVENTURE_DIR` names an adventure package directory,
+outside the repository ([ADR-0003](adr/0003-adventure-content-separation.md)).
+The scene plays at the location `DM_LOCATION`, or at the manifest's `start`
+when that is unset. The package is checked with both layers of
+`validate-adventure` as it opens; one with findings stops the start with a
+`PackageRefused` that lists every finding, and an unknown location stops it
+with the known ones. Without `DM_ADVENTURE_DIR`, the backend runs iteration
+001's built-in fight.
+
+The dungeon master's system prompt holds that one location: its overview,
+features, arrival, exits and areas; each area's notes, features, secrets,
+encounters and people; and the people's roles, manner and knowledge — never
+a stat block, never another location. A read-aloud block reaches the table
+only when the dungeon master reveals it, as a `read_aloud` event
+([the event contract](event-contract.md#the-dungeon-masters-tools)).
 
 ## Loading the page
 

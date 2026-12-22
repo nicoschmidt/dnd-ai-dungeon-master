@@ -25,6 +25,7 @@ from dungeon_master.api.app import create_app
 from dungeon_master.events.contract import PartyUpdated
 from dungeon_master.orchestration.agent_sdk import AgentSdkDungeonMaster, _sdk_tool
 from dungeon_master.orchestration.credentials import CredentialSwitch
+from dungeon_master.orchestration.prompt import fight_prompt
 from dungeon_master.session.party import Character
 from dungeon_master.settings import Settings
 from dungeon_master.tools.registry import TOOLS
@@ -87,10 +88,10 @@ def settings(**overrides) -> Settings:
 def app_with(tmp_path: Path, query: ScriptedQuery, **overrides):
     config = settings(agent_dir=tmp_path / "agent", **overrides)
     credentials = CredentialSwitch(config)
-    adventure = iteration_001_repository()
-    dungeon_master = AgentSdkDungeonMaster(config, credentials, adventure, query=query)
+    prompt = fight_prompt(config.language, iteration_001_repository())
+    dungeon_master = AgentSdkDungeonMaster(config, credentials, prompt, query=query)
     app = create_app(
-        tmp_path / "no-build", dungeon_master, adventure, settings=config, credentials=credentials
+        tmp_path / "no-build", dungeon_master, settings=config, credentials=credentials
     )
     app.state.session.state.party.append(
         Character(
