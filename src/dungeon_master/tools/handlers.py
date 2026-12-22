@@ -18,16 +18,27 @@ from ..adventure.paths import Nested, nested, with_article
 from ..adventure.repository import UnknownContent
 from ..rules import attacks, damage, healing, saving_throws
 from ..rules.dice import RollRecord, roll_d20
-from ..rules.encounter import CharacterStatus, check_attack_allowed, check_outcome, next_turn
+from ..rules.encounter import (
+    CharacterStatus,
+    OpponentStatus,
+    check_attack_allowed,
+    check_outcome,
+    next_turn,
+)
 from ..rules.initiative import InitiativeEntry, turn_order
 from ..rules.results import Refused
 from ..session.party import Character
-from ..session.state import Combatant, Encounter, OpponentState, SessionState
+from ..session.state import (
+    Combatant,
+    Encounter,
+    EncounterOpponent,
+    OpponentState,
+    SessionState,
+)
 from . import schemas
 from .context import ToolContext
 from .result import ToolResult
 
-OPPONENT_COMBATANT_ID = schemas.OPPONENT
 
 
 def reveal(context: ToolContext, args: schemas.Reveal) -> ToolResult:
@@ -103,32 +114,75 @@ def _character(state: SessionState, character_id: str) -> Character | ToolResult
     return character
 
 
-def _opponent(state: SessionState) -> OpponentState | ToolResult:
-    """The opponent of an encounter that has started and not ended."""
-    if state.encounter is None or state.opponent is None:
+def _running(state: SessionState) -> Encounter | ToolResult:
+    """An encounter that has started and not ended."""
+    if state.encounter is None:
         return ToolResult.refused("No encounter has started.")
     if state.encounter.outcome is not None:
         return ToolResult.refused("The encounter has ended.")
-    return state.opponent
+    return state.encounter
 
 
-def _fight(state: SessionState) -> tuple[Encounter, OpponentState] | ToolResult:
-    """An encounter whose turn order is fixed: the fight itself."""
-    opponent = _opponent(state)
-    if isinstance(opponent, ToolResult):
-        return opponent
-    assert state.encounter is not None
-    if state.encounter.round == 0:
+def _fight(state: SessionState) -> Encounter | ToolResult:
+    """A running encounter whose turn order is fixed: the fight itself."""
+    encounter = _running(state)
+    if isinstance(encounter, ToolResult):
+        return encounter
+    if encounter.round == 0:
         missing = ", ".join(c.name for c in state.party if c.id not in state.initiative)
         return ToolResult.refused(
             f"The turn order is not fixed yet. Initiative still missing for: {missing}."
         )
-    return state.encounter, opponent
+    return encounter
+
+
+def _opponent_list(state: SessionState) -> str:
+    return ", ".join(f"{o.id} ({o.name})" for o in state.opponents)
+
+
+def _opponent(state: SessionState, opponent_id: str) -> OpponentState | ToolResult:
+    """The opponent an id names, or the only one for `opponent`, in a running encounter."""
+    encounter = _running(state)
+    if isinstance(encounter, ToolResult):
+        return encounter
+    if opponent_id == schemas.OPPONENT:
+        if len(state.opponents) == 1:
+            return state.opponents[0]
+        return ToolResult.refused(
+            f"There are {len(state.opponents)} opponents: name one by its id. "
+            f"Opponents: {_opponent_list(state)}."
+        )
+    opponent = state.opponent(opponent_id)
+    if opponent is None:
+        return ToolResult.refused(
+            f"No opponent {opponent_id!r}. Opponents: {_opponent_list(state)}."
+        )
+    return opponent
+
+
+def _standing(state: SessionState, opponent_id: str) -> OpponentState | ToolResult:
+    """An opponent that may still act and be fought: one not yet down."""
+    opponent = _opponent(state, opponent_id)
+    if isinstance(opponent, ToolResult):
+        return opponent
+    if opponent.down:
+        return ToolResult.refused(f"{opponent.name} is down: it takes no more part in the fight.")
+    return opponent
 
 
 def _acting(encounter: Encounter) -> Combatant:
     assert encounter.current_turn is not None
     return encounter.turn_order[encounter.current_turn]
+
+
+def _can_act(state: SessionState, encounter: Encounter) -> list[bool]:
+    """For each place in the turn order, whether it still takes turns."""
+    down = {o.id for o in state.opponents if o.down}
+    return [not (c.kind == "opponent" and c.id in down) for c in encounter.turn_order]
+
+
+def _public(opponents: list[OpponentState]) -> list[EncounterOpponent]:
+    return [EncounterOpponent(id=o.id, name=o.name, down=o.down) for o in opponents]
 
 
 # Characters: hit points and conditions.
@@ -169,11 +223,12 @@ def _state_of(character: Character) -> dict:
 
 def _state_of_opponent(opponent: OpponentState) -> dict:
     return {
-        "target": OPPONENT_COMBATANT_ID,
+        "target": opponent.id,
+        "name": opponent.name,
         "current_hit_points": opponent.current_hit_points,
         "max_hit_points": opponent.monster.hit_points,
         "conditions": list(opponent.conditions),
-        "defeated": opponent.current_hit_points == 0,
+        "defeated": opponent.down,
     }
 
 
@@ -210,34 +265,62 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
     if not state.party:
         return ToolResult.refused("The party has not been entered yet: there is nobody to fight.")
     if state.encounter is not None and state.encounter.outcome is None:
+        names = ", ".join(o.name for o in state.encounter.opponents)
+        return ToolResult.refused(f"An encounter against {names} is already running.")
+    listed = [group.monster for group in args.opponents]
+    twice = sorted({m for m in listed if listed.count(m) > 1})
+    if twice:
         return ToolResult.refused(
-            f"An encounter against {state.encounter.opponent_name} is already running."
+            f"List each monster once, with how many of it there are: {', '.join(twice)}."
         )
-    try:
-        monster = context.adventure.monster(args.opponent_id)
-    except UnknownContent as error:
-        return ToolResult.refused(str(error))
+    groups = []
+    for group in args.opponents:
+        try:
+            groups.append((context.adventure.monster(group.monster), group.count))
+        except UnknownContent as error:
+            return ToolResult.refused(str(error))
 
-    initiative = roll_d20(context.dice, f"{monster.name}: initiative", monster.dexterity_modifier)
-    state.opponent = OpponentState(monster, monster.hit_points, initiative)
+    opponents: list[OpponentState] = []
+    rolls: list[RollRecord] = []
+    for monster, count in groups:
+        initiative = roll_d20(
+            context.dice, f"{monster.name}: initiative", monster.dexterity_modifier
+        )
+        rolls.append(initiative)
+        for n in range(1, count + 1):
+            numbered = count > 1
+            opponents.append(
+                OpponentState(
+                    id=f"{monster.id}-{n}" if numbered else monster.id,
+                    name=f"{monster.name} {n}" if numbered else monster.name,
+                    monster=monster,
+                    current_hit_points=monster.hit_points,
+                    initiative=initiative,
+                )
+            )
+    state.opponents = opponents
     state.initiative = {}
-    state.encounter = Encounter(opponent_name=monster.name)
+    state.encounter = Encounter(opponents=_public(opponents))
     return ToolResult.done(
-        opponent=monster.name,
-        attacks=[a.name for a in monster.attacks],
-        attacks_per_turn=monster.attacks_per_turn,
+        opponents=[
+            {
+                "id": o.id,
+                "name": o.name,
+                "attacks": [a.name for a in o.monster.attacks],
+                "attacks_per_turn": o.monster.attacks_per_turn,
+            }
+            for o in opponents
+        ],
         waiting_for_initiative=[c.name for c in state.party],
-        rolls=_rolls(initiative),
+        rolls=_rolls(*rolls),
     )
 
 
 def record_initiative(context: ToolContext, args: schemas.RecordInitiative) -> ToolResult:
     state = context.state
-    opponent = _opponent(state)
-    if isinstance(opponent, ToolResult):
-        return opponent
-    encounter = state.encounter
-    assert encounter is not None
+    encounter = _running(state)
+    if isinstance(encounter, ToolResult):
+        return encounter
     if encounter.round > 0:
         return ToolResult.refused("The turn order is already fixed for this encounter.")
     character = _character(state, args.character_id)
@@ -251,23 +334,24 @@ def record_initiative(context: ToolContext, args: schemas.RecordInitiative) -> T
     if missing:
         return ToolResult.done(recorded=character.name, waiting_for=missing)
 
-    names = {c.id: c.name for c in state.party} | {OPPONENT_COMBATANT_ID: opponent.monster.name}
+    names = {c.id: c.name for c in state.party} | {o.id: o.name for o in state.opponents}
     order = turn_order(
         [
             *(state.initiative[c.id] for c in state.party if c.id in state.initiative),
-            InitiativeEntry(
-                OPPONENT_COMBATANT_ID,
-                "opponent",
-                opponent.initiative.total,
-                opponent.monster.dexterity_modifier,
+            *(
+                InitiativeEntry(
+                    o.id, "opponent", o.initiative.total, o.monster.dexterity_modifier
+                )
+                for o in state.opponents
             ),
         ]
     )
-    current, round = next_turn(len(order), None, 0)
     encounter.turn_order = [Combatant(kind=e.kind, id=e.id, name=names[e.id]) for e in order]
+    current, round = next_turn(_can_act(state, encounter), None, 0)
     encounter.current_turn = current
     encounter.round = round
-    opponent.attacks_this_turn = 0
+    for opponent in state.opponents:
+        opponent.attacks_this_turn = 0
     return ToolResult.done(
         recorded=character.name,
         turn_order=[c.name for c in encounter.turn_order],
@@ -277,31 +361,31 @@ def record_initiative(context: ToolContext, args: schemas.RecordInitiative) -> T
 
 
 def end_turn(context: ToolContext, args: schemas.EndTurn) -> ToolResult:
-    fight = _fight(context.state)
-    if isinstance(fight, ToolResult):
-        return fight
-    encounter, opponent = fight
-    current, round = next_turn(len(encounter.turn_order), encounter.current_turn, encounter.round)
+    state = context.state
+    encounter = _fight(state)
+    if isinstance(encounter, ToolResult):
+        return encounter
+    current, round = next_turn(_can_act(state, encounter), encounter.current_turn, encounter.round)
     encounter.current_turn = current
     encounter.round = round
-    opponent.attacks_this_turn = 0
+    for opponent in state.opponents:
+        opponent.attacks_this_turn = 0
     return ToolResult.done(round=round, acting=_acting(encounter).name)
 
 
 def end_encounter(context: ToolContext, args: schemas.EndEncounter) -> ToolResult:
     state = context.state
-    opponent = _opponent(state)
-    if isinstance(opponent, ToolResult):
-        return opponent
+    encounter = _running(state)
+    if isinstance(encounter, ToolResult):
+        return encounter
     refused = check_outcome(
         args.outcome,
-        opponent.current_hit_points,
+        [OpponentStatus(o.name, o.current_hit_points) for o in state.opponents],
         [CharacterStatus(c.name, c.current_hit_points, set(c.conditions)) for c in state.party],
     )
     if refused:
         return ToolResult.refused(refused.reason)
-    assert state.encounter is not None
-    state.encounter.outcome = args.outcome
+    encounter.outcome = args.outcome
     return ToolResult.done(outcome=args.outcome)
 
 
@@ -312,21 +396,25 @@ def resolve_player_attack(context: ToolContext, args: schemas.ResolvePlayerAttac
     fight = _fight(context.state)
     if isinstance(fight, ToolResult):
         return fight
-    _, opponent = fight
     character = _character(context.state, args.character_id)
     if isinstance(character, ToolResult):
         return character
+    opponent = _standing(context.state, args.opponent_id)
+    if isinstance(opponent, ToolResult):
+        return opponent
     outcome = attacks.resolve_player_attack(
         args.total, args.natural_roll, opponent.monster.armour_class
     )
-    return ToolResult.done(attacker=character.name, outcome=outcome)
+    return ToolResult.done(attacker=character.name, target=opponent.name, outcome=outcome)
 
 
 def opponent_saving_throw(context: ToolContext, args: schemas.OpponentSavingThrow) -> ToolResult:
     fight = _fight(context.state)
     if isinstance(fight, ToolResult):
         return fight
-    _, opponent = fight
+    opponent = _standing(context.state, args.opponent_id)
+    if isinstance(opponent, ToolResult):
+        return opponent
     result = saving_throws.opponent_saving_throw(
         context.dice,
         args.ability,
@@ -334,18 +422,22 @@ def opponent_saving_throw(context: ToolContext, args: schemas.OpponentSavingThro
         args.dc,
         args.mode,
     )
-    return ToolResult.done(success=result.success, rolls=_rolls(result.roll))
+    return ToolResult.done(
+        opponent=opponent.name, success=result.success, rolls=_rolls(result.roll)
+    )
 
 
 def opponent_attack(context: ToolContext, args: schemas.OpponentAttack) -> ToolResult:
     fight = _fight(context.state)
     if isinstance(fight, ToolResult):
         return fight
-    encounter, opponent = fight
+    opponent = _standing(context.state, args.opponent_id)
+    if isinstance(opponent, ToolResult):
+        return opponent
     monster = opponent.monster
-    acting = _acting(encounter)
-    if acting.kind != "opponent":
-        return ToolResult.refused(f"It is {acting.name}'s turn, not {monster.name}'s.")
+    acting = _acting(fight)
+    if acting.id != opponent.id:
+        return ToolResult.refused(f"It is {acting.name}'s turn, not {opponent.name}'s.")
     try:
         profile = monster.attack(args.attack)
     except KeyError as error:
@@ -361,7 +453,12 @@ def opponent_attack(context: ToolContext, args: schemas.OpponentAttack) -> ToolR
 
     result = attacks.opponent_attack(context.dice, profile, target.armour_class, args.mode)
     opponent.attacks_this_turn += 1
-    report: dict = {"attack": profile.name, "outcome": result.outcome, "damage_rolled": result.damage}
+    report: dict = {
+        "attacker": opponent.name,
+        "attack": profile.name,
+        "outcome": result.outcome,
+        "damage_rolled": result.damage,
+    }
     if result.damage_roll is not None:
         damaged = _damage_character(
             target,
@@ -379,10 +476,11 @@ def opponent_attack(context: ToolContext, args: schemas.OpponentAttack) -> ToolR
 
 def apply_damage(context: ToolContext, args: schemas.ApplyDamage) -> ToolResult:
     state = context.state
-    if args.target == schemas.OPPONENT:
-        opponent = _opponent(state)
+    character = state.character(args.target)
+    if character is None:
+        opponent = _standing(state, args.target)
         if isinstance(opponent, ToolResult):
-            return opponent
+            return _not_a_character(state, args.target, opponent)
         result = damage.apply_damage(
             damage.HitPoints(opponent.current_hit_points, opponent.monster.hit_points),
             set(opponent.conditions),
@@ -396,11 +494,10 @@ def apply_damage(context: ToolContext, args: schemas.ApplyDamage) -> ToolResult:
         if isinstance(result, Refused):
             return ToolResult.refused(result.reason)
         opponent.current_hit_points = result.hit_points.current
+        assert state.encounter is not None
+        state.encounter.opponents = _public(state.opponents)
         return ToolResult.done(damage_taken=result.taken, **_state_of_opponent(opponent))
 
-    character = _character(state, args.target)
-    if isinstance(character, ToolResult):
-        return character
     result = _damage_character(
         character,
         args.amount,
@@ -411,6 +508,17 @@ def apply_damage(context: ToolContext, args: schemas.ApplyDamage) -> ToolResult:
     if isinstance(result, Refused):
         return ToolResult.refused(result.reason)
     return ToolResult.done(**_damage_report(result), **_state_of(character))
+
+
+def _not_a_character(state: SessionState, target: str, refusal: ToolResult) -> ToolResult:
+    """A target that is no character: the opponent lookup's refusal, naming the characters too."""
+    if target == schemas.OPPONENT or state.opponent(target) is not None:
+        return refusal
+    characters = ", ".join(c.id for c in state.party) or "none"
+    opponents = _opponent_list(state) if state.encounter and not state.encounter.outcome else "none"
+    return ToolResult.refused(
+        f"No character or opponent {target!r}. Characters: {characters}. Opponents: {opponents}."
+    )
 
 
 def heal(context: ToolContext, args: schemas.Heal) -> ToolResult:
@@ -438,15 +546,14 @@ def set_temporary_hit_points(
 
 
 def _change_conditions(context: ToolContext, target: str, change) -> ToolResult:
-    if target == schemas.OPPONENT:
-        opponent = _opponent(context.state)
+    state = context.state
+    character = state.character(target)
+    if character is None:
+        opponent = _opponent(state, target)
         if isinstance(opponent, ToolResult):
-            return opponent
+            return _not_a_character(state, target, opponent)
         opponent.conditions = change(opponent.conditions)
         return ToolResult.done(**_state_of_opponent(opponent))
-    character = _character(context.state, target)
-    if isinstance(character, ToolResult):
-        return character
     character.conditions = change(character.conditions)
     return ToolResult.done(**_state_of(character))
 

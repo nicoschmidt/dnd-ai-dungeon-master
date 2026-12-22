@@ -24,7 +24,7 @@ table's event ids carry. A file is only ever appended to, one record per line,
 and each line is flushed as it is written, so a crash loses nothing written
 before it.
 
-The journal holds adventure text: tool results, narration, the opponent's
+The journal holds adventure text: tool results, narration, the opponents'
 state. It is kept like the adventure package
 ([ADR-0003](adr/0003-adventure-content-separation.md)): never committed, never
 attached to an issue. The backend refuses to start when `DM_JOURNAL_DIR` lies
@@ -61,7 +61,7 @@ Every line is one JSON object with this header:
 | `seq` | The record's place in the session, from 1, without gaps. |
 | `at` | When it was written, in UTC (ISO 8601). |
 | `session_id` | The session's id. |
-| `version` | The journal format's version, `JOURNAL_VERSION`, currently 1. |
+| `version` | The journal format's version, `JOURNAL_VERSION`, currently 2. |
 | `type` | One of the types below. |
 
 Records refer to each other by `seq`.
@@ -111,8 +111,8 @@ A change of state.
 | `event` | The event as it was sent. A `table` event is exactly what the table received ([the event contract](event-contract.md)). |
 | `tool_call` | The `seq` of the call that caused it; `null` when the players caused it, by entering the party. |
 
-The one hidden event so far is `opponent_updated`, with the opponent's
-`monster` id, `name`, `armour_class`, `current_hit_points`, `max_hit_points`,
+The one hidden event so far is `opponent_updated`, one per opponent that
+changed, with its `id`, `monster` id, `name`, `armour_class`, `current_hit_points`, `max_hit_points`,
 `conditions`, `attacks_this_turn` and `initiative` total, written whenever any
 of them changes.
 
@@ -160,8 +160,8 @@ jq -c 'select(.type == "tool_call") | {seq, name, arguments, ok, reason}' "$J"
 # Every roll, with the call that made it.
 jq -c 'select(.type == "roll") | {tool_call, purpose, dice, modifier, total}' "$J"
 
-# The opponent's hit points as they changed.
-jq -c 'select(.event.type == "opponent_updated") | .event.opponent.current_hit_points' "$J"
+# Each opponent's hit points as they changed.
+jq -c 'select(.event.type == "opponent_updated") | .event.opponent | {id, current_hit_points}' "$J"
 
 # What each turn cost, as the SDK reports it.
 jq -c 'select(.type == "model_turn") | {turn_id, model, credential_mode, total_cost_usd, error}' "$J"

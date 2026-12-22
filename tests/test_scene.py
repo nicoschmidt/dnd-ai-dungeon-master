@@ -259,7 +259,7 @@ def test_the_scene_and_the_fight_share_the_rules_of_the_game() -> None:
     for rule in (
         "the difficulty class of every check and saving throw",
         "Tell the players only what their characters perceive or already know",
-        "call start_encounter with the opponent's monster id",
+        "call start_encounter with each monster's id and how many of it there are",
         "Call end_turn as soon as a turn is done, before you ask the next combatant",
         "Every hit on the dying character is a failure",
         "at three failures the character is dead (add_condition dead)",

@@ -49,7 +49,7 @@ PARTY = {
 FIGHT = ScriptedDungeonMaster(
     Say("The ogre "),
     Call("update_plan", {"plan": "Let the ogre bargain first."}),
-    Call("start_encounter", {"opponent_id": "ogre"}),
+    Call("start_encounter", {"opponents": [{"monster": "ogre"}]}),
     Call("apply_damage", {"target": schemas.OPPONENT, "amount": 9, "damage_type": "slashing"}),
     Call("add_condition", {"target": schemas.OPPONENT, "condition": "prone"}),
     Call("update_plan", {"plan": "The ogre gets up and attacks Brann."}),
@@ -99,7 +99,7 @@ def test_the_table_contract_has_exactly_the_closed_list() -> None:
 async def test_the_table_stream_carries_nothing_off_its_list(tmp_path: Path) -> None:
     app = app_with(tmp_path)
     await play_fight(app)
-    opponent = app.state.session.state.opponent
+    opponent = app.state.session.state.opponents[0]
 
     stream = await read_stream(app, "/api/session/stream")
 
@@ -144,7 +144,7 @@ async def test_the_game_master_stream_carries_the_hidden_state(tmp_path: Path) -
         if r["type"] == "state_event" and r["event"]["type"] == "opponent_updated"
     ][-1]
     assert opponent["name"] == "Ogre"
-    assert opponent["armour_class"] == app.state.session.state.opponent.monster.armour_class
+    assert opponent["armour_class"] == app.state.session.state.opponents[0].monster.armour_class
     assert opponent["current_hit_points"] == opponent["max_hit_points"] - 9
     assert opponent["conditions"] == ["prone"]
     rolls = [r for r in records if r["type"] == "roll"]

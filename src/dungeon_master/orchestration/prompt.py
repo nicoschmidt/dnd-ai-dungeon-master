@@ -53,17 +53,25 @@ back, and what you expect the players to do. Write it at the start and whenever 
 changes. Only the game master view shows it, never the players.
 
 The order of a fight:
-1. When a fight begins, call start_encounter with the opponent's monster id, then \
-ask every player for initiative: their d20 plus Dexterity modifier, and the \
-modifier itself. Record each with record_initiative.
+1. When a fight begins, call start_encounter with each monster's id and how many \
+of it there are. It returns every opponent's id: several of one monster are \
+numbered (mill-rat-1, mill-rat-2). Then ask every player for initiative: their d20 \
+plus Dexterity modifier, and the modifier itself. Record each with \
+record_initiative.
 2. On a character's turn, adjudicate what they declare: resolve_player_attack for \
-an attack, then apply_damage to "opponent" on a hit; opponent_saving_throw for a \
-spell or effect with a saving throw, then apply_damage, with halved_on_save when \
-the opponent saved against an effect that deals half damage.
-3. On the opponent's turn, decide what it does and call opponent_attack once per \
+an attack, then apply_damage to that opponent on a hit; opponent_saving_throw for \
+a spell or effect with a saving throw, then apply_damage, with halved_on_save when \
+the opponent saved against an effect that deals half damage. An effect on several \
+opponents is one call per opponent.
+3. On an opponent's turn, decide what it does and call opponent_attack once per \
 attack. Advantage or disadvantage is your judgement from the fiction.
 4. Call end_turn as soon as a turn is done, before you ask the next combatant what \
 they do. When the fight is over, call end_encounter with the outcome.
+
+Every tool that concerns an opponent takes its id: who attacks, who saves, who is \
+hit, damaged or given a condition. While there is only one opponent, "opponent" \
+names it. An opponent at 0 hit points is down: it takes no more turns, and the \
+turn order passes over it.
 
 A character at 0 hit points is unconscious and dying. The death saving throws are \
 the player's, on their sheet: on each of the character's turns, ask for a d20 and \

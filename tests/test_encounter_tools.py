@@ -23,7 +23,7 @@ from dungeon_master.events.contract import EncounterUpdated, PartyUpdated
 from dungeon_master.journal import Journal
 from dungeon_master.orchestration.session import TableSession
 from dungeon_master.session.party import Character
-from dungeon_master.session.state import Encounter, SessionState
+from dungeon_master.session.state import Encounter, EncounterOpponent, SessionState
 from dungeon_master.tools.toolbox import ToolBox
 
 BRUTE = Monster(
@@ -110,7 +110,7 @@ class Table:
 
     def start(self, initiative_die: int = 10):
         self.dice.then(initiative_die)
-        return self.call("start_encounter", opponent_id="brute")
+        return self.call("start_encounter", opponents=[{"monster": "brute"}])
 
     def fight(self, brann: int = 15, mira: int = 5, initiative_die: int = 10):
         """Start and fix the order. With the defaults: Brann (15), Brute (11), Mira (5)."""
@@ -143,10 +143,11 @@ def test_starting_holds_the_opponent_hidden_and_tells_the_table_its_name(table: 
     result = table.start(initiative_die=10)
 
     assert result.ok
-    assert table.state.opponent.current_hit_points == 30
-    assert table.state.opponent.initiative.total == 11
-    assert table.published == [EncounterUpdated(encounter=Encounter(opponent_name="Brute"))]
-    assert result.data["attacks"] == ["Club", "Claws"]
+    assert table.state.opponents[0].current_hit_points == 30
+    assert table.state.opponents[0].initiative.total == 11
+    brute = EncounterOpponent(id="brute", name="Brute", down=False)
+    assert table.published == [EncounterUpdated(encounter=Encounter(opponents=[brute]))]
+    assert result.data["opponents"][0]["attacks"] == ["Club", "Claws"]
     assert result.data["rolls"][0]["purpose"] == "Brute: initiative"
     assert result.data["rolls"][0]["dice"] == (10,)
 
@@ -161,7 +162,7 @@ def test_starting_needs_a_party(table: Table) -> None:
 
 
 def test_an_unknown_opponent_is_refused_with_the_known_ones(table: Table) -> None:
-    result = table.call("start_encounter", opponent_id="dragon")
+    result = table.call("start_encounter", opponents=[{"monster": "dragon"}])
 
     assert not result.ok
     assert "brute" in result.reason
@@ -170,7 +171,7 @@ def test_an_unknown_opponent_is_refused_with_the_known_ones(table: Table) -> Non
 def test_a_running_encounter_cannot_be_started_again(table: Table) -> None:
     table.start()
 
-    result = table.call("start_encounter", opponent_id="brute")
+    result = table.call("start_encounter", opponents=[{"monster": "brute"}])
 
     assert not result.ok
     assert "already running" in result.reason
@@ -205,7 +206,7 @@ def test_once_everyone_has_initiative_round_one_begins_in_order(table: Table) ->
     assert [c.name for c in table.encounter.turn_order] == ["Brann", "Brute", "Mira"]
     assert (table.encounter.round, table.encounter.current_turn) == (1, 0)
     assert result.data["acting"] == "Brann"
-    assert table.encounter.turn_order[1].id == "opponent"
+    assert table.encounter.turn_order[1].id == "brute"
 
 
 def test_a_tie_with_the_opponent_goes_by_dexterity(table: Table) -> None:
@@ -378,7 +379,7 @@ def test_damage_to_the_opponent_goes_through_its_defences(
     result = table.call("apply_damage", target="opponent", amount=10, damage_type=damage_type)
 
     assert result.data["damage_taken"] == taken
-    assert table.state.opponent.current_hit_points == 30 - taken
+    assert table.state.opponents[0].current_hit_points == 30 - taken
     assert table.published == []
 
 
@@ -388,7 +389,7 @@ def test_the_opponent_at_zero_is_defeated(table: Table) -> None:
     result = table.call("apply_damage", target="opponent", amount=40, damage_type="slashing")
 
     assert result.data["defeated"] is True
-    assert table.state.opponent.current_hit_points == 0
+    assert table.state.opponents[0].current_hit_points == 0
 
 
 def test_conditions_on_the_opponent_are_hidden(table: Table) -> None:
@@ -397,11 +398,11 @@ def test_conditions_on_the_opponent_are_hidden(table: Table) -> None:
 
     table.call("add_condition", target="opponent", condition="prone")
 
-    assert table.state.opponent.conditions == ["prone"]
+    assert table.state.opponents[0].conditions == ["prone"]
     assert table.published == []
 
     table.call("remove_condition", target="opponent", condition="prone")
-    assert table.state.opponent.conditions == []
+    assert table.state.opponents[0].conditions == []
 
 
 # Turns, rounds, and the end.
@@ -495,7 +496,8 @@ def test_the_session_rolls_from_a_seed_it_keeps() -> None:
     rolls = []
     for session in (first, second):
         session.state.party.append(character("brann", "Brann", 16, 28))
-        rolls.append(session.tools.call("start_encounter", {"opponent_id": "ogre"}).data["rolls"])
+        started = session.tools.call("start_encounter", {"opponents": [{"monster": "ogre"}]})
+        rolls.append(started.data["rolls"])
 
     assert first.seed == 1234
     assert rolls[0] == rolls[1]

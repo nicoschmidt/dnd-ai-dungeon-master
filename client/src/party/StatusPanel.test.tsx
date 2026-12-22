@@ -33,7 +33,7 @@ function stateFrom(...events: TableEvent[]): TableState {
 }
 
 const ogre: Encounter = {
-  opponent_name: 'Ogre',
+  opponents: [{ id: 'ogre', name: 'Ogre', down: false }],
   round: 2,
   turn_order: [
     { kind: 'character', id: 'brann', name: 'Brann' },
@@ -188,5 +188,32 @@ describe('StatusPanel', () => {
     renderPanel(initialTableState)
 
     expect(screen.getByText('No characters yet.')).toBeTruthy()
+  })
+
+  it('names each of several opponents in the turn order, and says which are down', () => {
+    const rats: Encounter = {
+      ...ogre,
+      opponents: [
+        { id: 'mill-rat-1', name: 'Mill Rat 1', down: true },
+        { id: 'mill-rat-2', name: 'Mill Rat 2', down: false },
+      ],
+      turn_order: [
+        { kind: 'character', id: 'brann', name: 'Brann' },
+        { kind: 'opponent', id: 'mill-rat-1', name: 'Mill Rat 1' },
+        { kind: 'opponent', id: 'mill-rat-2', name: 'Mill Rat 2' },
+      ],
+      current_turn: 0,
+    }
+    renderPanel(stateFrom({ type: 'encounter_updated', encounter: rats }))
+
+    const [, first, second] = turnOrder()
+    expect([nameOf(first), first.querySelector('.opponent')?.textContent]).toEqual([
+      'Mill Rat 1',
+      'down',
+    ])
+    expect([nameOf(second), second.querySelector('.opponent')?.textContent]).toEqual([
+      'Mill Rat 2',
+      'opponent',
+    ])
   })
 })

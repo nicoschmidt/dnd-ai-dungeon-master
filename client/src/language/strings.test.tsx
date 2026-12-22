@@ -21,7 +21,7 @@ const brann: Character = {
 }
 
 const fight: Encounter = {
-  opponent_name: 'Ogre',
+  opponents: [{ id: 'ogre', name: 'Ogre', down: false }],
   round: 2,
   turn_order: [
     { kind: 'character', id: 'brann', name: 'Brann' },

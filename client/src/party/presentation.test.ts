@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Character } from '../contract/index.ts'
-import { hitPointBar, initials } from './presentation.ts'
+import type { Character, Encounter } from '../contract/index.ts'
+import { en } from '../language/en.ts'
+import { hitPointBar, initials, opponentsLabel } from './presentation.ts'
 
 const brann: Character = {
   id: 'brann',
@@ -48,6 +49,23 @@ describe('hitPointBar', () => {
   it('judges low on the maximum alone, whatever the temporary hit points', () => {
     expect(hitPointBar({ ...brann, current_hit_points: 10, temporary_hit_points: 8 }).low).toBe(
       true,
+    )
+  })
+})
+
+describe('opponentsLabel', () => {
+  const encounter = (...names: string[]): Encounter => ({
+    opponents: names.map((name) => ({ id: name, name, down: false })) as Encounter['opponents'],
+    round: 0,
+    turn_order: [],
+    current_turn: null,
+    outcome: null,
+  })
+
+  it('names the one opponent, and counts several', () => {
+    expect(opponentsLabel(encounter('Ogre'), en)).toBe('Ogre')
+    expect(opponentsLabel(encounter('Mill Rat 1', 'Mill Rat 2', 'Villager'), en)).toBe(
+      '3 opponents',
     )
   })
 })

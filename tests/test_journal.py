@@ -39,6 +39,8 @@ pytestmark = pytest.mark.anyio
 KEY = "sk-ant-api03-journal-test-key-never-to-be-written"
 ACTION = DeclaredAction(text="I attack the ogre")
 
+START_OGRE = {"opponents": [{"monster": "ogre"}]}
+
 
 @pytest.fixture
 def anyio_backend() -> str:
@@ -68,7 +70,7 @@ def read(path: Path) -> list:
 
 
 async def test_a_tool_call_is_journaled_with_its_rolls_and_the_state_it_changed() -> None:
-    dungeon_master = ScriptedDungeonMaster(Call("start_encounter", {"opponent_id": "ogre"}))
+    dungeon_master = ScriptedDungeonMaster(Call("start_encounter", START_OGRE))
     table = TableSession(dungeon_master, seed=7)
     table.enter_party(brann())
 
@@ -78,7 +80,7 @@ async def test_a_tool_call_is_journaled_with_its_rolls_and_the_state_it_changed(
     (result,) = dungeon_master.results
     assert isinstance(call, ToolCalled)
     assert (call.name, call.ok) == ("start_encounter", True)
-    assert call.arguments == {"opponent_id": "ogre"}
+    assert call.arguments == START_OGRE
     assert call.result == result.model_dump(mode="json")["data"]
     assert call.events == ["encounter_updated", "opponent_updated"]
     assert call.duration_ms >= 0
@@ -91,17 +93,17 @@ async def test_a_tool_call_is_journaled_with_its_rolls_and_the_state_it_changed(
         "encounter_updated",
         call.seq,
     )
-    assert public.event.encounter.opponent_name == "Ogre"
+    assert public.event.encounter.opponents[0].name == "Ogre"
     assert isinstance(hidden, StateEvent)
     assert (hidden.stream, hidden.event.type) == ("game_master", "opponent_updated")
-    assert hidden.event.opponent.current_hit_points == table.state.opponent.current_hit_points
+    assert hidden.event.opponent.current_hit_points == table.state.opponents[0].current_hit_points
 
 
 async def test_a_hidden_change_is_journaled_but_never_sent_to_the_table() -> None:
     damage = {"target": schemas.OPPONENT, "amount": 10, "damage_type": "slashing"}
     table = TableSession(
         ScriptedDungeonMaster(
-            Call("start_encounter", {"opponent_id": "ogre"}), Call("apply_damage", damage)
+            Call("start_encounter", START_OGRE), Call("apply_damage", damage)
         ),
         seed=7,
     )
@@ -132,7 +134,7 @@ async def test_a_refused_call_is_journaled_too() -> None:
     assert (unknown.name, unknown.arguments, unknown.ok) == ("cast_fireball", {"at": "ogre"}, False)
     assert unknown.reason.startswith("No tool 'cast_fireball'")
     assert (invalid.name, invalid.ok, invalid.events) == ("start_encounter", False, [])
-    assert "opponent_id" in invalid.reason
+    assert "opponents" in invalid.reason
 
 
 async def test_the_players_party_is_journaled_without_a_tool_call() -> None:
@@ -222,7 +224,7 @@ def test_every_record_carries_the_header() -> None:
 
 async def test_the_file_holds_every_record_as_one_line_of_json(tmp_path: Path) -> None:
     table = TableSession(
-        ScriptedDungeonMaster(Say("Roll."), Call("start_encounter", {"opponent_id": "ogre"})),
+        ScriptedDungeonMaster(Say("Roll."), Call("start_encounter", START_OGRE)),
         journal_dir=tmp_path,
     )
     table.enter_party(brann())

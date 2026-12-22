@@ -11,9 +11,11 @@ from table_client import client, frames
 from dungeon_master.api.app import create_app
 from dungeon_master.orchestration.stand_in import StandInDungeonMaster
 from dungeon_master.session.party import Character, CharacterEntry, PartyEntry, build_party
-from dungeon_master.session.state import Encounter
+from dungeon_master.session.state import Encounter, EncounterOpponent
 
 pytestmark = pytest.mark.anyio
+
+OGRE = EncounterOpponent(id="ogre", name="Ogre", down=False)
 
 
 @pytest.fixture
@@ -154,7 +156,7 @@ async def test_an_invalid_party_changes_nothing(tmp_path: Path) -> None:
 
 async def test_the_party_is_fixed_once_the_encounter_has_started(tmp_path: Path) -> None:
     app = _app(tmp_path)
-    app.state.session.state.encounter = Encounter(opponent_name="Ogre")
+    app.state.session.state.encounter = Encounter(opponents=[OGRE])
 
     async with client(app) as http:
         response = await http.put("/api/session/party", json={"characters": [entry()]})

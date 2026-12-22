@@ -4,7 +4,7 @@ One table, one session, held in memory: surviving a restart is out of scope
 for iteration 001. Only tools change what is held here.
 
 Some of it is public — the party and the `Encounter` — and reaches the table
-as events. The rest is hidden: the opponent's state, the initiative behind the
+as events. The rest is hidden: the opponents' state, the initiative behind the
 turn order and the dungeon master's plan. Nothing sends that to the table's
 stream; the game master view shows it, from the journal.
 """
@@ -31,11 +31,21 @@ class Combatant(BaseModel):
     name: str
 
 
+class EncounterOpponent(BaseModel):
+    """One opponent as the table may know it: who it is, and whether it is down."""
+
+    model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
+
+    id: str = Field(description="Unique in the encounter: ogre, or mill-rat-2 among several.")
+    name: str = Field(description="As the table reads it: Ogre, or Mill Rat 2 among several.")
+    down: bool = Field(description="At 0 hit points: it takes no more turns.")
+
+
 class Encounter(BaseModel):
     """What the table may know about the encounter (docs/domain/combat.md).
 
-    The opponent's numbers are not here: they are hidden from the table and
-    belong to the opponent's own state (#31).
+    The opponents' numbers are not here: they are hidden from the table and
+    belong to each opponent's own state.
     """
 
     model_config = ConfigDict(
@@ -44,7 +54,7 @@ class Encounter(BaseModel):
         json_schema_serialization_defaults_required=True,
     )
 
-    opponent_name: str
+    opponents: list[EncounterOpponent] = Field(min_length=1)
     round: int = Field(default=0, ge=0, description="0 until the turn order is fixed.")
     turn_order: list[Combatant] = Field(default_factory=list)
     current_turn: int | None = Field(
@@ -55,13 +65,22 @@ class Encounter(BaseModel):
 
 @dataclass
 class OpponentState:
-    """The opponent during the encounter. Hidden from the table."""
+    """One opponent during the encounter. Hidden from the table, but for its name.
 
+    Opponents of one stat block share their `initiative` roll.
+    """
+
+    id: str
+    name: str
     monster: Monster
     current_hit_points: int
     initiative: RollRecord
     conditions: list[Condition] = field(default_factory=list)
     attacks_this_turn: int = 0
+
+    @property
+    def down(self) -> bool:
+        return self.current_hit_points == 0
 
 
 @dataclass
@@ -70,7 +89,8 @@ class SessionState:
 
     party: list[Character] = field(default_factory=list)
     encounter: Encounter | None = None
-    opponent: OpponentState | None = None
+    opponents: list[OpponentState] = field(default_factory=list)
+    """The current or last encounter's opponents, in the order they were listed."""
     initiative: dict[str, InitiativeEntry] = field(default_factory=dict)
     """The characters' reported initiative, in the order it was reported."""
     plan: str | None = None
@@ -80,3 +100,6 @@ class SessionState:
 
     def character(self, character_id: str) -> Character | None:
         return next((c for c in self.party if c.id == character_id), None)
+
+    def opponent(self, opponent_id: str) -> OpponentState | None:
+        return next((o for o in self.opponents if o.id == opponent_id), None)

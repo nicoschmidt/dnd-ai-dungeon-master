@@ -30,6 +30,7 @@ export const de: Strings = {
   },
   header: {
     fightAgainst: 'Kampf gegen',
+    opponents: (count: number) => `${count} Gegner`,
     rollingInitiative: 'Initiative wird gewürfelt',
     round: (round) => `Runde ${round}`,
     partyFixed: 'Die Gruppe steht für diesen Kampf fest',
@@ -69,6 +70,7 @@ export const de: Strings = {
     turnOrder: 'Zugreihenfolge',
     onTurn: 'am Zug',
     opponent: 'Gegner',
+    down: 'außer Gefecht',
     ended: 'Beendet',
     rollingInitiative: 'Initiative wird gewürfelt',
     round: (round) => `Runde ${round}`,

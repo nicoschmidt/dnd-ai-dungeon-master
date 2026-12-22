@@ -7,7 +7,7 @@ from dungeon_master.adventure.repository import InMemoryAdventureRepository
 from dungeon_master.events.contract import EncounterUpdated, PartyUpdated
 from dungeon_master.journal import Journal
 from dungeon_master.session.party import Character
-from dungeon_master.session.state import Encounter, SessionState
+from dungeon_master.session.state import Encounter, EncounterOpponent, SessionState
 from dungeon_master.tools import schemas
 from dungeon_master.tools.context import ToolContext
 from dungeon_master.tools.registry import TOOLS, ToolSpec
@@ -34,6 +34,8 @@ NAMED_IN_THE_SPECIFICATION = {
     "reveal",
     "update_plan",
 }
+
+OGRE = EncounterOpponent(id="ogre", name="Ogre", down=False)
 
 
 def _brann() -> Character:
@@ -255,7 +257,7 @@ def test_an_encounter_change_publishes_the_public_encounter(
     state: SessionState, published: list
 ) -> None:
     def start(context: ToolContext, args: schemas.StartEncounter) -> ToolResult:
-        context.state.encounter = Encounter(opponent_name="Ogre")
+        context.state.encounter = Encounter(opponents=[OGRE])
         return ToolResult.done()
 
     toolbox = ToolBox(
@@ -267,9 +269,9 @@ def test_an_encounter_change_publishes_the_public_encounter(
         tools=[ToolSpec("start_encounter", "test", schemas.StartEncounter, start)],
     )
 
-    toolbox.call("start_encounter", {"opponent_id": "ogre"})
+    toolbox.call("start_encounter", {"opponents": [{"monster": "ogre"}]})
 
-    assert published == [EncounterUpdated(encounter=Encounter(opponent_name="Ogre"))]
+    assert published == [EncounterUpdated(encounter=Encounter(opponents=[OGRE]))]
 
 
 def test_a_change_is_published_even_when_the_handler_then_refuses(

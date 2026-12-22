@@ -37,7 +37,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from ..session.party import Character, CharacterEntry, PartyEntry
 from ..session.state import Encounter
 
-CONTRACT_VERSION = 1
+CONTRACT_VERSION = 2
 
 
 class _Model(BaseModel):

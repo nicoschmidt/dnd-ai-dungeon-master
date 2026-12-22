@@ -64,7 +64,7 @@ function LiveView() {
         </p>
       </Header>
       <div className="gm-side">
-        <OpponentPanel opponent={state.opponent} />
+        <OpponentPanel opponents={state.opponents} />
         <PlanPanel plans={state.plans} />
         <CredentialPanel mode={state.credentialMode} configuration={state.configuration} />
       </div>
@@ -89,37 +89,39 @@ function Header({ children }: { children?: ReactNode }) {
   )
 }
 
-function OpponentPanel({ opponent }: { opponent: Opponent | null }) {
+function OpponentPanel({ opponents }: { opponents: Opponent[] }) {
   const t = useStrings()
   return (
     <section className="gm-panel" aria-labelledby="gm-opponent">
       <h2 id="gm-opponent" className="eyebrow">
         {t.gm.opponent}
       </h2>
-      {opponent === null ? (
+      {opponents.length === 0 ? (
         <p className="gm-empty">{t.gm.noOpponent}</p>
       ) : (
-        <>
-          <p className="gm-name">{opponent.name}</p>
-          <dl className="gm-facts">
-            <dt>{t.gm.armourClass}</dt>
-            <dd>{opponent.armour_class}</dd>
-            <dt>{t.gm.hitPoints}</dt>
-            <dd>
-              {opponent.current_hit_points} / {opponent.max_hit_points}
-            </dd>
-            <dt>{t.gm.initiative}</dt>
-            <dd>{opponent.initiative}</dd>
-            <dt>{t.gm.attacksThisTurn}</dt>
-            <dd>{opponent.attacks_this_turn}</dd>
-            <dt>{t.gm.conditions}</dt>
-            <dd>
-              {opponent.conditions.length === 0
-                ? t.gm.none
-                : opponent.conditions.map((c) => t.conditions[c]).join(', ')}
-            </dd>
-          </dl>
-        </>
+        opponents.map((opponent) => (
+          <div key={opponent.id} className="gm-opponent">
+            <p className="gm-name">{opponent.name}</p>
+            <dl className="gm-facts">
+              <dt>{t.gm.armourClass}</dt>
+              <dd>{opponent.armour_class}</dd>
+              <dt>{t.gm.hitPoints}</dt>
+              <dd>
+                {opponent.current_hit_points} / {opponent.max_hit_points}
+              </dd>
+              <dt>{t.gm.initiative}</dt>
+              <dd>{opponent.initiative}</dd>
+              <dt>{t.gm.attacksThisTurn}</dt>
+              <dd>{opponent.attacks_this_turn}</dd>
+              <dt>{t.gm.conditions}</dt>
+              <dd>
+                {opponent.conditions.length === 0
+                  ? t.gm.none
+                  : opponent.conditions.map((c) => t.conditions[c]).join(', ')}
+              </dd>
+            </dl>
+          </div>
+        ))
       )}
     </section>
   )

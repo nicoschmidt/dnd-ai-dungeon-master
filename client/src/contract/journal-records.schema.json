@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "JournalContract",
-  "description": "The session journal's records, version 1. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.",
+  "description": "The session journal's records, version 2. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.",
   "type": "object",
   "properties": {
     "journal_version": {
-      "const": 1
+      "const": 2
     },
     "record": {
       "$ref": "#/$defs/JournalRecord"
@@ -176,7 +176,7 @@
           "type": "string"
         },
         "version": {
-          "default": 1,
+          "default": 2,
           "type": "integer"
         },
         "type": {
@@ -234,10 +234,14 @@
     },
     "Encounter": {
       "additionalProperties": false,
-      "description": "What the table may know about the encounter (docs/domain/combat.md).\n\nThe opponent's numbers are not here: they are hidden from the table and\nbelong to the opponent's own state (#31).",
+      "description": "What the table may know about the encounter (docs/domain/combat.md).\n\nThe opponents' numbers are not here: they are hidden from the table and\nbelong to each opponent's own state.",
       "properties": {
-        "opponent_name": {
-          "type": "string"
+        "opponents": {
+          "items": {
+            "$ref": "#/$defs/EncounterOpponent"
+          },
+          "minItems": 1,
+          "type": "array"
         },
         "round": {
           "default": 0,
@@ -285,13 +289,38 @@
         }
       },
       "required": [
-        "opponent_name",
+        "opponents",
         "round",
         "turn_order",
         "current_turn",
         "outcome"
       ],
       "title": "Encounter",
+      "type": "object"
+    },
+    "EncounterOpponent": {
+      "additionalProperties": false,
+      "description": "One opponent as the table may know it: who it is, and whether it is down.",
+      "properties": {
+        "id": {
+          "description": "Unique in the encounter: ogre, or mill-rat-2 among several.",
+          "type": "string"
+        },
+        "name": {
+          "description": "As the table reads it: Ogre, or Mill Rat 2 among several.",
+          "type": "string"
+        },
+        "down": {
+          "description": "At 0 hit points: it takes no more turns.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "down"
+      ],
+      "title": "EncounterOpponent",
       "type": "object"
     },
     "EncounterUpdated": {
@@ -377,7 +406,7 @@
           "type": "string"
         },
         "version": {
-          "default": 1,
+          "default": 2,
           "type": "integer"
         },
         "type": {
@@ -538,8 +567,12 @@
     },
     "Opponent": {
       "additionalProperties": false,
-      "description": "The opponent as only the game master sees it.",
+      "description": "One opponent as only the game master sees it.",
       "properties": {
+        "id": {
+          "description": "Unique in the encounter: ogre, or mill-rat-2 among several.",
+          "type": "string"
+        },
         "monster": {
           "description": "The monster's id in the adventure.",
           "type": "string"
@@ -585,11 +618,12 @@
           "type": "integer"
         },
         "initiative": {
-          "description": "The opponent's initiative total.",
+          "description": "The initiative total its stat block rolled.",
           "type": "integer"
         }
       },
       "required": [
+        "id",
         "monster",
         "name",
         "armour_class",
@@ -604,7 +638,7 @@
     },
     "OpponentUpdated": {
       "additionalProperties": false,
-      "description": "The opponent's state changed. Hidden: never on the table's stream.",
+      "description": "One opponent's state changed. Hidden: never on the table's stream.",
       "properties": {
         "type": {
           "const": "opponent_updated",
@@ -663,7 +697,7 @@
           "type": "string"
         },
         "version": {
-          "default": 1,
+          "default": 2,
           "type": "integer"
         },
         "type": {
@@ -738,7 +772,7 @@
           "type": "string"
         },
         "version": {
-          "default": 1,
+          "default": 2,
           "type": "integer"
         },
         "type": {
@@ -813,7 +847,7 @@
           "type": "string"
         },
         "version": {
-          "default": 1,
+          "default": 2,
           "type": "integer"
         },
         "type": {
@@ -868,7 +902,7 @@
           "type": "string"
         },
         "version": {
-          "default": 1,
+          "default": 2,
           "type": "integer"
         },
         "type": {
@@ -953,7 +987,7 @@
           "type": "string"
         },
         "version": {
-          "default": 1,
+          "default": 2,
           "type": "integer"
         },
         "type": {
