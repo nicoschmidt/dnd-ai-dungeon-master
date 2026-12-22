@@ -100,7 +100,8 @@
       "connections": [
         {
           "to": "a2",
-          "via": "door"
+          "via": "door",
+          "direction": "east"
         }
       ],
       "gm_notes": [
@@ -130,15 +131,18 @@
       "connections": [
         {
           "to": "a1",
-          "via": "door"
+          "via": "door",
+          "direction": "west"
         },
         {
           "to": "a3",
-          "via": "door"
+          "via": "door",
+          "direction": "south"
         },
         {
           "to": "a4",
-          "via": "ladder"
+          "via": "ladder",
+          "direction": "the north-east corner"
         }
       ],
       "read_aloud": [
@@ -170,11 +174,13 @@
       "connections": [
         {
           "to": "a2",
-          "via": "door"
+          "via": "door",
+          "direction": "north"
         },
         {
           "to": "a5",
           "via": "trapdoor",
+          "direction": "under the sacks",
           "secret": "trapdoor"
         }
       ],
@@ -264,7 +270,8 @@
       "connections": [
         {
           "to": "a2",
-          "via": "ladder"
+          "via": "ladder",
+          "direction": "the ladder hole"
         }
       ],
       "gm_notes": [
@@ -287,7 +294,8 @@
       "connections": [
         {
           "to": "a3",
-          "via": "trapdoor"
+          "via": "trapdoor",
+          "direction": "overhead"
         }
       ],
       "read_aloud": [

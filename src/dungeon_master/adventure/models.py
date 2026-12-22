@@ -29,7 +29,7 @@ from ..rules.attacks import AttackProfile
 from ..rules.damage import DamageType, Defences
 from ..rules.saving_throws import Ability
 
-SCHEMA_VERSION = "1.2"
+SCHEMA_VERSION = "1.3"
 
 ID_PATTERN = r"^[a-z0-9][a-z0-9-]*$"
 REFERENCE_PATTERN = r"^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$"
@@ -319,6 +319,10 @@ class Connection(_Content):
 
     to: Reference = Field(description="An area of this location; the location may be dropped.")
     via: str | None = Field(default=None, description="A door, a trapdoor, a ladder.")
+    direction: str | None = Field(
+        default=None,
+        description="Where the way leaves the area, as the party sees it: north, the west end.",
+    )
     secret: Reference | None = Field(
         default=None,
         description="The secret the party must discover first. A bare id is in this area.",

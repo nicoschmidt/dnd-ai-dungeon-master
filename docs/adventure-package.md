@@ -118,7 +118,7 @@ what changed.
 
 ```json
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "id": "the-old-mill",
   "title": "The Old Mill",
   "language": "en",
@@ -134,7 +134,7 @@ what changed.
 }
 ```
 
-`schema_version` is `MAJOR.MINOR`, currently `1.2`. The loader refuses another
+`schema_version` is `MAJOR.MINOR`, currently `1.3`. The loader refuses another
 major and accepts any minor up to its own. A minor version only adds: optional
 fields, or a new shape of a field that files of an earlier minor version cannot
 contain. Either way a file of an earlier minor keeps its meaning. A package
@@ -146,6 +146,7 @@ that.
 | 1.0 | the format |
 | 1.1 | an opponent's `count` per character |
 | 1.2 | an area's `region` as a list of boxes; a location's `leaving_encounters` |
+| 1.3 | a connection's `direction` |
 
 ### Location — `locations/<id>.json`
 
@@ -195,8 +196,8 @@ are both areas.
       "name": "Grain store",
       "region": [ { "map": "old-mill-map", "x": 0.10, "y": 0.55, "w": 0.18, "h": 0.20 } ],
       "connections": [
-        { "to": "a2", "via": "door" },
-        { "to": "a5", "via": "trapdoor", "secret": "trapdoor" }
+        { "to": "a2", "via": "door", "direction": "north" },
+        { "to": "a5", "via": "trapdoor", "direction": "under the sacks", "secret": "trapdoor" }
       ],
       "read_aloud": [ { "id": "enter", "text": ["Sacks of grain, gnawed open ..."] } ],
       "gm_notes": ["Rats everywhere. The trapdoor lies under the sacks."],
@@ -246,7 +247,10 @@ are both areas.
   package with several boxes for an area declares 1.2.
 - `exits` lead to other locations, `connections` to other areas of the same
   location. A connection with `secret` is unknown to the party until that
-  secret is discovered.
+  secret is discovered. Its `direction` (since 1.3) is where the way leaves
+  the area, as the party sees it — `north`, `the west end of the corridor` —
+  so the dungeon master can say where the doors are without saying what lies
+  behind them.
 - An encounter is a named unit the agent starts through a tool. Its `trigger`
   is prose: when it happens is the dungeon master's judgement, and v1 has no
   condition language.
@@ -473,7 +477,8 @@ content repository calls in its own CI:
    exists; a table's rows cover every result of its die exactly once; quest
    `after` lists have no cycle; `schema_version` has a major the loader reads,
    and is not older than the additions the package uses (a count per character
-   needs 1.1, several regions for an area or encounters when leaving 1.2).
+   needs 1.1, several regions for an area or encounters when leaving 1.2, a
+   connection's direction 1.3).
 
 `schema_version` is checked first. A package of a version the loader does not
 read gets that one finding and nothing else, because the rest would be noise.
