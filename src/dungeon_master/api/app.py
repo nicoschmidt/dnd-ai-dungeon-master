@@ -8,6 +8,7 @@ and proxies `/api` here, so a missing client build is not an error.
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request
@@ -17,6 +18,7 @@ from pydantic import BaseModel
 
 from ..adventure.builtin import iteration_001_repository
 from ..adventure.filesystem import FileSystemAdventureRepository
+from ..adventure.models import Location
 from ..adventure.repository import AdventureRepository
 from ..journal import Configuration
 from ..orchestration.agent import DungeonMaster
@@ -55,21 +57,30 @@ def check_journal_dir(journal_dir: Path, repository: Path | None) -> Path:
     return resolved
 
 
-def open_adventure(settings: Settings) -> tuple[AdventureRepository, str]:
+@dataclass(frozen=True)
+class Play:
+    """What the table plays: the adventure, the scene's location if any, and the prompt."""
+
+    adventure: AdventureRepository
+    location: Location | None
+    system_prompt: str
+
+
+def open_adventure(settings: Settings) -> Play:
     """What the table plays, and the dungeon master's system prompt for it.
 
-    Without `DM_ADVENTURE_DIR`, iteration 001's built-in fight. With it, a scene
-    at `DM_LOCATION`, or at the manifest's `start`. A package that does not
+    Without `DM_ADVENTURE_DIR`, iteration 001's built-in fight, with no
+    location. With it, a scene at `DM_LOCATION`, or at the manifest's `start`. A package that does not
     validate raises `PackageRefused` naming every finding, and an unknown
     location `UnknownContent` naming the known ones, so the backend does not
     start on them.
     """
     if settings.adventure_dir is None:
-        adventure: AdventureRepository = iteration_001_repository()
-        return adventure, fight_prompt(settings.language, adventure)
+        builtin = iteration_001_repository()
+        return Play(builtin, None, fight_prompt(settings.language, builtin))
     adventure = FileSystemAdventureRepository(settings.adventure_dir)
     location = adventure.location(settings.location or adventure.manifest().start)
-    return adventure, scene_prompt(settings.language, adventure, location)
+    return Play(adventure, location, scene_prompt(settings.language, adventure, location))
 
 
 class Health(BaseModel):
@@ -116,18 +127,19 @@ def create_app(
     settings = settings or Settings()
     journal_dir = check_journal_dir(settings.journal_dir, repository_root())
     client_dist = client_dist or settings.client_dist
-    adventure, system_prompt = open_adventure(settings)
+    play = open_adventure(settings)
     credentials = credentials or CredentialSwitch(settings)
     if dungeon_master is None:
         dungeon_master = (
-            AgentSdkDungeonMaster(settings, credentials, system_prompt)
+            AgentSdkDungeonMaster(settings, credentials, play.system_prompt)
             if settings.dungeon_master == "agent"
             else StandInDungeonMaster()
         )
 
     table = TableSession(
         dungeon_master,
-        adventure=adventure,
+        adventure=play.adventure,
+        location=play.location,
         redact=credentials.redact,
         journal_dir=journal_dir,
         configuration=Configuration(

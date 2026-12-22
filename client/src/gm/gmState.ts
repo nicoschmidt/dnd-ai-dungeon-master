@@ -5,12 +5,19 @@ import type {
   Opponent,
   PlanUpdated,
   Rolled,
+  SceneStarted,
   ToolCalled,
 } from '../contract/journal.ts'
 
 export interface ToolCallEntry {
   call: ToolCalled
   rolls: Rolled[]
+}
+
+// When a path was revealed, and by which tool call.
+export interface Discovery {
+  at: string
+  toolCall: number | null
 }
 
 export interface TurnEntry {
@@ -27,6 +34,10 @@ export interface GameMasterState {
   seed: number | null
   configuration: Configuration | null
   credentialMode: Configuration['credential_mode'] | null
+  // The scene a package plays, as far as it can be discovered; null without one.
+  scene: SceneStarted | null
+  // Every path the party has discovered.
+  discovered: Record<string, Discovery>
   // The current encounter's opponents, each as its last update left it.
   opponents: Opponent[]
   // Every plan the dungeon master wrote, the current one last.
@@ -39,6 +50,8 @@ export const initialGameMasterState: GameMasterState = {
   seed: null,
   configuration: null,
   credentialMode: null,
+  scene: null,
+  discovered: {},
   opponents: [],
   plans: [],
   calls: [],
@@ -54,6 +67,8 @@ export function applyRecord(state: GameMasterState, record: JournalRecord): Game
         configuration: record.configuration,
         credentialMode: record.configuration?.credential_mode ?? null,
       }
+    case 'scene_started':
+      return { ...state, scene: record }
     case 'credential_switch':
       return { ...state, credentialMode: record.credential_mode }
     case 'tool_call':
@@ -71,6 +86,11 @@ export function applyRecord(state: GameMasterState, record: JournalRecord): Game
       switch (record.event.type) {
         case 'opponent_updated':
           return { ...state, opponents: updated(state.opponents, record.event.opponent) }
+        case 'revealed': {
+          const discovery = { at: record.at, toolCall: record.tool_call }
+          const added = Object.fromEntries(record.event.paths.map((path) => [path, discovery]))
+          return { ...state, discovered: { ...state.discovered, ...added } }
+        }
         case 'encounter_updated': {
           // A new encounter's opponents replace the last one's.
           const ids = new Set(record.event.encounter?.opponents.map((o) => o.id))

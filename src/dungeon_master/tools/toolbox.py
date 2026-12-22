@@ -15,6 +15,7 @@ from ..journal import (
     Opponent,
     OpponentUpdated,
     PlanUpdated,
+    Revealed,
     Rolled,
     StateEvent,
     ToolCalled,
@@ -38,8 +39,8 @@ class ToolBox:
     read-aloud block newly among the revealed paths is published as
     `read_aloud`, so no adventure text reaches the table unrevealed.
 
-    The opponents' state and the plan are compared too, but never published:
-    they are hidden. Their changes go to the journal only, which the game
+    The opponents' state, the revealed paths and the plan are compared too,
+    but never published: they are hidden. Their changes go to the journal only, which the game
     master's stream carries.
 
     Every call is journaled (ADR-0006), refusals included: the call itself,
@@ -84,11 +85,13 @@ class ToolBox:
         # even if a handler changed something and then refused.
         after = self._snapshot()
         table = self._table_events(before, after)
-        hidden = [
+        hidden: list[OpponentUpdated | Revealed] = [
             OpponentUpdated(opponent=opponent)
             for opponent in after.opponents
             if opponent not in before.opponents
         ]
+        if discovered := after.revealed[len(before.revealed) :]:
+            hidden.append(Revealed(paths=list(discovered)))
         data = result.model_dump(mode="json")["data"]
         call = self._journal.write(
             ToolCalled,

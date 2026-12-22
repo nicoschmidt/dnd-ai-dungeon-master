@@ -11,6 +11,7 @@ export type * from './journal-records.ts'
 // the journal.
 const LISTENED_FOR: Record<JournalRecord['type'], true> = {
   session_started: true,
+  scene_started: true,
   tool_call: true,
   roll: true,
   state_event: true,

@@ -14,12 +14,15 @@ from .records import (
     Opponent,
     OpponentUpdated,
     PlanUpdated,
+    Revealed,
     Rolled,
+    SceneStarted,
     SessionStarted,
     StateEvent,
     ToolCalled,
     journal_record_adapter,
 )
+from .scene import scene_started
 
 __all__ = [
     "JOURNAL_VERSION",
@@ -31,11 +34,14 @@ __all__ = [
     "Opponent",
     "OpponentUpdated",
     "PlanUpdated",
+    "Revealed",
     "Rolled",
+    "SceneStarted",
     "SessionStarted",
     "StateEvent",
     "ToolCalled",
     "journal_file",
     "journal_record_adapter",
+    "scene_started",
     "utc_now",
 ]

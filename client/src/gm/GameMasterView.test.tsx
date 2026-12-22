@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JournalRecord } from '../contract/journal.ts'
 import { GameMasterView } from './GameMasterView.tsx'
 import { session } from './records.fixture.ts'
+import { sceneStarted, trapdoorRevealed } from './scene.fixture.ts'
 
 // jsdom has no EventSource. This one records what was opened and lets a test
 // deliver records as the backend would.
@@ -148,6 +149,41 @@ describe('the game master view', () => {
         body: JSON.stringify({ mode: 'subscription' }),
       }),
     )
+  })
+
+  it('has no scene section without a scene', async () => {
+    await live()
+
+    expect(screen.queryByRole('region', { name: /Scene/ })).toBeNull()
+  })
+
+  it('shows the scene by area and marks the trapdoor and its way until revealed', async () => {
+    const source = await live()
+    act(() => source.deliver(sceneStarted))
+    const scene = within(screen.getByRole('region', { name: 'Scene: The Old Mill' }))
+    const trapdoor = () => scene.getByRole('listitem', { name: 'Secret old-mill/a3/trapdoor' })
+    const way = () => scene.getByRole('listitem', { name: 'Secret way old-mill/a3/trapdoor' })
+
+    // The arrival first, then the areas with something to discover, in order.
+    expect(scene.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Arrival',
+      'A3 Grain store',
+    ])
+    expect(trapdoor().className).toContain('undiscovered')
+    expect(within(trapdoor()).getByText('undiscovered')).toBeTruthy()
+    expect(within(trapdoor()).getByText('A trapdoor down to the cellar.')).toBeTruthy()
+    expect(within(trapdoor()).getByText(/wisdom \(perception\) DC 13/)).toBeTruthy()
+    expect(within(way()).getByText('unknown')).toBeTruthy()
+    expect(within(way()).getByText('to A5 Cellar, trapdoor, under the sacks')).toBeTruthy()
+
+    act(() => source.deliver(...trapdoorRevealed))
+
+    expect(trapdoor().className).not.toContain('undiscovered')
+    expect(within(trapdoor()).getByText(/revealed by call 3/)).toBeTruthy()
+    expect(within(way()).queryByText('unknown')).toBeNull()
+    expect(within(way()).getByText(/revealed by call 3/)).toBeTruthy()
+    const enter = scene.getByRole('listitem', { name: 'Read-aloud old-mill/a3/enter' })
+    expect(enter.className).toContain('undiscovered')
   })
 
   it('says when no API key is configured', async () => {

@@ -25,7 +25,7 @@ and each line is flushed as it is written, so a crash loses nothing written
 before it.
 
 The journal holds adventure text: tool results, narration, the opponents'
-state. It is kept like the adventure package
+state, and the scene a package plays with every secret in it. It is kept like the adventure package
 ([ADR-0003](adr/0003-adventure-content-separation.md)): never committed, never
 attached to an issue. The backend refuses to start when `DM_JOURNAL_DIR` lies
 inside the repository's working tree, and `.gitignore` ignores
@@ -77,6 +77,26 @@ The first record of every session.
 | `seed` | Seeds the dice the code rolls, so the session's rolls can be reproduced. |
 | `configuration` | `dungeon_master`, `model`, `language`, `credential_mode` at the start, and `api_key_configured`, a yes or no. |
 
+### `scene_started`
+
+The scene a package plays, as far as it can be discovered. Written once, right
+after `session_started`, when the session plays a location of a package; the
+built-in fight has none.
+
+| Field | Meaning |
+| --- | --- |
+| `location`, `name` | The location's id and name. |
+| `arrival` | The arrival's read-aloud blocks. |
+| `areas` | Each area in the package's order: its `path`, `label` and `name`, its read-aloud blocks, its secrets, and its `connections` that a secret hides. |
+
+A read-aloud block has its `path`, its `when` and its `text`. A secret has its
+`path`, its `gm_notes`, its `check` (`ability`, `skill`, `save`, `dc`, or
+`null`) and its `on_discovery` blocks. A connection has the full path of the
+area it leads `to`, its `via` and `direction`, and the full path of the
+`secret` that hides it; the connections no secret hides are known from the
+start and are not listed. Everything is the location's own: no other
+location's content.
+
 ### `tool_call`
 
 Every call of every tool, whatever came of it: refusals of an unknown tool or
@@ -111,10 +131,19 @@ A change of state.
 | `event` | The event as it was sent. A `table` event is exactly what the table received ([the event contract](event-contract.md)). |
 | `tool_call` | The `seq` of the call that caused it; `null` when the players caused it, by entering the party. |
 
-The one hidden event so far is `opponent_updated`, one per opponent that
-changed, with its `id`, `monster` id, `name`, `armour_class`, `current_hit_points`, `max_hit_points`,
-`conditions`, `attacks_this_turn` and `initiative` total, written whenever any
-of them changes.
+The hidden events:
+
+- `opponent_updated`, one per opponent that changed, with its `id`, `monster`
+  id, `name`, `armour_class`, `current_hit_points`, `max_hit_points`,
+  `conditions`, `attacks_this_turn` and `initiative` total, written whenever
+  any of them changes.
+- `revealed`, one per `reveal` call that added to what the party has
+  discovered, with the `paths` it added in the order revealed: a secret's
+  path, then its `on_discovery` blocks'. Each path appears once in a session.
+  The table receives only the blocks' text, as `read_aloud`.
+
+Together with `scene_started`, `revealed` tells the game master view what the
+party has not discovered yet.
 
 ### `plan_update`
 
@@ -159,6 +188,9 @@ jq -c 'select(.type == "tool_call") | {seq, name, arguments, ok, reason}' "$J"
 
 # Every roll, with the call that made it.
 jq -c 'select(.type == "roll") | {tool_call, purpose, dice, modifier, total}' "$J"
+
+# What the party discovered, and by which call.
+jq -c 'select(.event.type == "revealed") | {tool_call, paths: .event.paths}' "$J"
 
 # Each opponent's hit points as they changed.
 jq -c 'select(.event.type == "opponent_updated") | .event.opponent | {id, current_hit_points}' "$J"

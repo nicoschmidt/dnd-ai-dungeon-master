@@ -195,6 +195,18 @@ export const en = {
     result: 'Result',
     rolls: 'Rolls',
     rollModes: { normal: '', advantage: 'with advantage', disadvantage: 'with disadvantage' },
+    scene: (name: string) => `Scene: ${name}`,
+    arrival: 'Arrival',
+    readAloud: 'Read-aloud',
+    secret: 'Secret',
+    secretWay: 'Secret way',
+    undiscovered: 'undiscovered',
+    unknown: 'unknown',
+    revealedBy: (seq: number) => `revealed by call ${seq}`,
+    when: 'When',
+    foundWith: 'Found with',
+    onDiscovery: 'On discovery',
+    wayTo: (area: string) => `to ${area}`,
   },
 }
 

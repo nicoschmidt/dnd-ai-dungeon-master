@@ -357,6 +357,9 @@
           "$ref": "#/$defs/SessionStarted"
         },
         {
+          "$ref": "#/$defs/SceneStarted"
+        },
+        {
           "$ref": "#/$defs/ToolCalled"
         },
         {
@@ -379,6 +382,7 @@
         "propertyName": "type",
         "mapping": {
           "session_started": "#/$defs/SessionStarted",
+          "scene_started": "#/$defs/SceneStarted",
           "tool_call": "#/$defs/ToolCalled",
           "roll": "#/$defs/Rolled",
           "state_event": "#/$defs/StateEvent",
@@ -754,6 +758,30 @@
       "title": "ReadAloudRevealed",
       "type": "object"
     },
+    "Revealed": {
+      "additionalProperties": false,
+      "description": "Paths the party discovered, in the order revealed. Hidden: the table gets only the text.\n\nOne per `reveal` call: a secret's path, then its `on_discovery` blocks'.",
+      "properties": {
+        "type": {
+          "const": "revealed",
+          "default": "revealed",
+          "type": "string"
+        },
+        "paths": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "paths"
+      ],
+      "title": "Revealed",
+      "type": "object"
+    },
     "Rolled": {
       "additionalProperties": false,
       "description": "One roll the code made, complete enough to check it by hand.",
@@ -830,6 +858,261 @@
       "title": "Rolled",
       "type": "object"
     },
+    "SceneArea": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "read_aloud": {
+          "items": {
+            "$ref": "#/$defs/SceneBlock"
+          },
+          "type": "array"
+        },
+        "secrets": {
+          "items": {
+            "$ref": "#/$defs/SceneSecret"
+          },
+          "type": "array"
+        },
+        "connections": {
+          "description": "Only the ways a secret hides: the others the party knows from the start.",
+          "items": {
+            "$ref": "#/$defs/SceneConnection"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "label",
+        "name",
+        "read_aloud",
+        "secrets",
+        "connections"
+      ],
+      "title": "SceneArea",
+      "type": "object"
+    },
+    "SceneBlock": {
+      "additionalProperties": false,
+      "description": "A read-aloud block, with its text.",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "when": {
+          "description": "When to read it, as the adventure says.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "text": {
+          "description": "Its paragraphs.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "when",
+        "text"
+      ],
+      "title": "SceneBlock",
+      "type": "object"
+    },
+    "SceneCheck": {
+      "additionalProperties": false,
+      "description": "How a secret is found: an ability check, a skill check, or a saving throw.",
+      "properties": {
+        "ability": {
+          "type": "string"
+        },
+        "skill": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "save": {
+          "type": "boolean"
+        },
+        "dc": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ability",
+        "skill",
+        "save",
+        "dc"
+      ],
+      "title": "SceneCheck",
+      "type": "object"
+    },
+    "SceneConnection": {
+      "additionalProperties": false,
+      "description": "A way to another area that a secret hides.",
+      "properties": {
+        "to": {
+          "description": "The area's full path.",
+          "type": "string"
+        },
+        "via": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "secret": {
+          "description": "The full path of the secret that hides it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "via",
+        "direction",
+        "secret"
+      ],
+      "title": "SceneConnection",
+      "type": "object"
+    },
+    "SceneSecret": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "gm_notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SceneCheck"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "on_discovery": {
+          "items": {
+            "$ref": "#/$defs/SceneBlock"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "gm_notes",
+        "check",
+        "on_discovery"
+      ],
+      "title": "SceneSecret",
+      "type": "object"
+    },
+    "SceneStarted": {
+      "additionalProperties": false,
+      "description": "The scene a package plays, as far as it can be discovered (#119).\n\nWritten once, right after `session_started`, when the session plays a\nlocation of a package. It carries adventure text: the journal stays out of\nthe repository for that reason (ADR-0003).",
+      "properties": {
+        "seq": {
+          "description": "The record's place in the session, from 1.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "at": {
+          "description": "When it was written, in UTC.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "version": {
+          "default": 2,
+          "type": "integer"
+        },
+        "type": {
+          "const": "scene_started",
+          "default": "scene_started",
+          "type": "string"
+        },
+        "location": {
+          "description": "The location's id.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "arrival": {
+          "description": "The arrival's read-aloud blocks.",
+          "items": {
+            "$ref": "#/$defs/SceneBlock"
+          },
+          "type": "array"
+        },
+        "areas": {
+          "description": "In the package's order.",
+          "items": {
+            "$ref": "#/$defs/SceneArea"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "seq",
+        "at",
+        "session_id",
+        "version",
+        "type",
+        "location",
+        "name",
+        "arrival",
+        "areas"
+      ],
+      "title": "SceneStarted",
+      "type": "object"
+    },
     "SessionStarted": {
       "additionalProperties": false,
       "properties": {
@@ -886,7 +1169,7 @@
     },
     "StateEvent": {
       "additionalProperties": false,
-      "description": "A change of state, on whichever stream carries it.\n\n`table` events are the ones the table's stream sent. `game_master` events\ncarry hidden state, such as the opponent's, which only the game master\nview shows.",
+      "description": "A change of state, on whichever stream carries it.\n\n`table` events are the ones the table's stream sent. `game_master` events\ncarry hidden state, such as the opponents' or what the party discovered,\nwhich only the game master view shows.",
       "properties": {
         "seq": {
           "description": "The record's place in the session, from 1.",
@@ -924,7 +1207,8 @@
               "encounter_updated": "#/$defs/EncounterUpdated",
               "opponent_updated": "#/$defs/OpponentUpdated",
               "party_updated": "#/$defs/PartyUpdated",
-              "read_aloud": "#/$defs/ReadAloudRevealed"
+              "read_aloud": "#/$defs/ReadAloudRevealed",
+              "revealed": "#/$defs/Revealed"
             },
             "propertyName": "type"
           },
@@ -940,6 +1224,9 @@
             },
             {
               "$ref": "#/$defs/OpponentUpdated"
+            },
+            {
+              "$ref": "#/$defs/Revealed"
             }
           ]
         },

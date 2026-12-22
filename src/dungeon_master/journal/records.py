@@ -113,8 +113,20 @@ class OpponentUpdated(BaseModel):
     opponent: Opponent
 
 
+class Revealed(BaseModel):
+    """Paths the party discovered, in the order revealed. Hidden: the table gets only the text.
+
+    One per `reveal` call: a secret's path, then its `on_discovery` blocks'.
+    """
+
+    model_config = _CONFIG
+
+    type: Literal["revealed"] = "revealed"
+    paths: list[str] = Field(min_length=1)
+
+
 StateChange = Annotated[
-    PartyUpdated | EncounterUpdated | ReadAloudRevealed | OpponentUpdated,
+    PartyUpdated | EncounterUpdated | ReadAloudRevealed | OpponentUpdated | Revealed,
     Field(discriminator="type"),
 ]
 
@@ -123,8 +135,8 @@ class StateEvent(Record):
     """A change of state, on whichever stream carries it.
 
     `table` events are the ones the table's stream sent. `game_master` events
-    carry hidden state, such as the opponent's, which only the game master
-    view shows.
+    carry hidden state, such as the opponents' or what the party discovered,
+    which only the game master view shows.
     """
 
     type: Literal["state_event"] = "state_event"
@@ -134,6 +146,75 @@ class StateEvent(Record):
         default=None,
         description="The `seq` of the tool call that caused it; None for the players' own.",
     )
+
+
+class SceneBlock(BaseModel):
+    """A read-aloud block, with its text."""
+
+    model_config = _CONFIG
+
+    path: str
+    when: list[str] = Field(description="When to read it, as the adventure says.")
+    text: list[str] = Field(description="Its paragraphs.")
+
+
+class SceneCheck(BaseModel):
+    """How a secret is found: an ability check, a skill check, or a saving throw."""
+
+    model_config = _CONFIG
+
+    ability: str
+    skill: str | None
+    save: bool
+    dc: int
+
+
+class SceneSecret(BaseModel):
+    model_config = _CONFIG
+
+    path: str
+    gm_notes: list[str]
+    check: SceneCheck | None
+    on_discovery: list[SceneBlock]
+
+
+class SceneConnection(BaseModel):
+    """A way to another area that a secret hides."""
+
+    model_config = _CONFIG
+
+    to: str = Field(description="The area's full path.")
+    via: str | None
+    direction: str | None
+    secret: str = Field(description="The full path of the secret that hides it.")
+
+
+class SceneArea(BaseModel):
+    model_config = _CONFIG
+
+    path: str
+    label: str | None
+    name: str
+    read_aloud: list[SceneBlock]
+    secrets: list[SceneSecret]
+    connections: list[SceneConnection] = Field(
+        description="Only the ways a secret hides: the others the party knows from the start."
+    )
+
+
+class SceneStarted(Record):
+    """The scene a package plays, as far as it can be discovered (#119).
+
+    Written once, right after `session_started`, when the session plays a
+    location of a package. It carries adventure text: the journal stays out of
+    the repository for that reason (ADR-0003).
+    """
+
+    type: Literal["scene_started"] = "scene_started"
+    location: str = Field(description="The location's id.")
+    name: str
+    arrival: list[SceneBlock] = Field(description="The arrival's read-aloud blocks.")
+    areas: list[SceneArea] = Field(description="In the package's order.")
 
 
 class PlanUpdated(Record):
@@ -181,6 +262,7 @@ class ModelTurn(Record):
 
 JournalRecord = Annotated[
     SessionStarted
+    | SceneStarted
     | ToolCalled
     | Rolled
     | StateEvent
