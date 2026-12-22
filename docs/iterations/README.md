@@ -24,8 +24,9 @@ keep their structure:
 - [002](002-one-scene-from-our-adventure.md) and
   [003](003-one-evening-of-play.md) were written as plans, before their
   iterations started. They stay as they are; **Result** and **Process
-  learnings** are filled in when the milestone closes. Where such a file and
-  its milestone disagree about scope, the milestone is right.
+  learnings** are filled in when the milestone closes, as they are for 002.
+  Where such a file and its milestone disagree about scope, the milestone is
+  right.
 
 ## The iterations so far
 
@@ -34,7 +35,7 @@ keep their structure:
 | [001](001-one-combat-encounter.md) | One combat encounter against one opponent | The engine: streaming, the tool boundary, deterministic rules, the party panel |
 | [001a](001a-the-table-screen.md) | A table screen for an evening of play | The table: state in view, the group's language, a party that is saved |
 | [001b](001b-iterations-as-milestones.md) | Iterations as milestones | A session reads readiness and the plan from issues and milestones; the upgrade path left three gaps |
-| [002](002-one-scene-from-our-adventure.md) | One scene from the maintainer's own adventure | The content boundary: schema, loader, hidden and revealed information |
+| [002](002-one-scene-from-our-adventure.md) | One scene from the maintainer's own adventure | The content boundary holds: a private package, a public schema, secrets kept by structure; the first play with the real model found what no test could |
 | [003](003-one-evening-of-play.md) | One evening through one chapter | Ingest from the scan, scene progression, resuming after a restart; planned to reach the MVP |
 
 An iteration found to be needed between two others takes the number before it
