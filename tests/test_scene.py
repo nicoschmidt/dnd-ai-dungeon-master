@@ -5,8 +5,6 @@ No test calls a model: the scene is played by a scripted dungeon master, and
 the agent's system prompt is read from the adapter.
 """
 
-import json
-import shutil
 from pathlib import Path
 
 import pytest
@@ -14,10 +12,8 @@ from fakes import Call, Say, ScriptedScene, seat
 
 from dungeon_master.adventure.builtin import iteration_001_repository
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
-from dungeon_master.adventure.package import PackageRefused
 from dungeon_master.adventure.paths import nested
-from dungeon_master.adventure.repository import UnknownContent
-from dungeon_master.api.app import create_app, open_adventure
+from dungeon_master.api.app import create_app
 from dungeon_master.events.contract import DeclaredAction
 from dungeon_master.orchestration.prompt import fight_prompt, scene_prompt
 from dungeon_master.orchestration.session import TableSession
@@ -34,60 +30,29 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
-# What is played.
-
-
-def test_without_a_package_the_built_in_fight_is_played() -> None:
-    play = open_adventure(Settings(language="en"))
-
-    assert play.system_prompt == fight_prompt("en", iteration_001_repository())
-    assert play.adventure.encounter_setup("iteration-001").opponent_id == "ogre"
-    assert play.location is None
-
-
-def test_a_package_plays_at_the_manifests_start_unless_a_location_is_named() -> None:
-    at_start = open_adventure(Settings(adventure_dir=EXAMPLE))
-    at_the_mill = open_adventure(Settings(adventure_dir=EXAMPLE, location="old-mill"))
-
-    assert ADVENTURE.manifest().start == "crow-creek"
-    assert at_start.system_prompt == scene_prompt(
-        "de", ADVENTURE, ADVENTURE.location("crow-creek")
-    )
-    assert at_the_mill.system_prompt == scene_prompt(
-        "de", ADVENTURE, ADVENTURE.location("old-mill")
-    )
-    assert at_the_mill.location == ADVENTURE.location("old-mill")
-
-
-def test_a_package_that_does_not_validate_is_refused_naming_the_findings(
-    tmp_path: Path,
-) -> None:
-    package = tmp_path / "the-old-mill"
-    shutil.copytree(EXAMPLE, package)
-    npc = package / "npcs" / "miller-tobin.json"
-    npc.write_text(json.dumps({**json.loads(npc.read_text()), "stat_block": "commoner"}))
-
-    with pytest.raises(PackageRefused) as refused:
-        create_app(tmp_path / "no-build", settings=Settings(adventure_dir=package))
-
-    assert "npcs/miller-tobin.json: stat_block: no monster 'commoner'" in str(refused.value)
-
-
-def test_an_unknown_location_is_refused_naming_the_known_ones() -> None:
-    with pytest.raises(UnknownContent, match="No location 'old-barn'.*crow-creek, old-mill"):
-        open_adventure(Settings(adventure_dir=EXAMPLE, location="old-barn"))
+# What the dungeon master is told.
 
 
 def test_the_agent_is_told_the_scene(tmp_path: Path) -> None:
-    settings = Settings(adventure_dir=EXAMPLE, location="old-mill", agent_dir=tmp_path / "agent")
+    settings = Settings(adventures_dir=EXAMPLE.parent, agent_dir=tmp_path / "agent")
+    table = create_app(tmp_path / "no-build", settings=settings).state.table
 
-    app = create_app(tmp_path / "no-build", settings=settings)
+    told = table.open("the-old-mill", "old-mill").turns._dungeon_master._system_prompt
 
-    told = app.state.session.turns._dungeon_master._system_prompt
     assert told == scene_prompt("de", ADVENTURE, ADVENTURE.location("old-mill"))
 
 
-# What the dungeon master is told.
+def test_the_introduction_is_told_only_when_the_adventure_begins() -> None:
+    start = ADVENTURE.location("crow-creek")
+    (block,) = ADVENTURE.manifest().introduction
+
+    beginning = scene_prompt("en", ADVENTURE, start, ADVENTURE.manifest().introduction)
+    scene = scene_prompt("en", ADVENTURE, start)
+
+    told = f"read-aloud block introduction/intro: «{block.text[0]}»"
+    assert beginning.index(told) < beginning.index("# Crow Creek")
+    assert block.text[0] not in scene
+    assert "introduction" not in scene
 
 
 def content(location_id: str) -> list[str]:

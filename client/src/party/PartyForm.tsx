@@ -1,6 +1,6 @@
 import { type ChangeEvent, type FormEvent, useRef, useState } from 'react'
 
-import type { Character } from '../contract/index.ts'
+import type { CharacterEntry, PartyEntry } from '../contract/index.ts'
 import { useStrings } from '../language/strings.ts'
 import { readPartyFile } from './partyFile.ts'
 import {
@@ -11,8 +11,13 @@ import {
   validateParty,
 } from './validateParty.ts'
 
-interface Props {
-  party: Character[]
+export interface PartyFormProps {
+  // What the form starts with.
+  party: CharacterEntry[]
+  // What confirming the form does, on its button.
+  confirm: string
+  // Takes the party. Answers with what went wrong, or null.
+  onConfirm: (party: PartyEntry) => Promise<string | null>
   onClose: () => void
 }
 
@@ -28,15 +33,15 @@ const FIELDS: { key: keyof CharacterRow; numeric: boolean }[] = [
   { key: 'temporary_hit_points', numeric: true },
 ]
 
-// Typing the characters in, once before the fight (ADR-0004). What is saved
+// Typing the characters in, once before the fight (ADR-0004). What is confirmed
 // reaches the status panel only as `party_updated`, like every other change.
-export function PartyForm({ party, onClose }: Props) {
+export function PartyForm({ party, confirm, onConfirm, onClose }: PartyFormProps) {
   const t = useStrings()
   const [rows, setRows] = useState<CharacterRow[]>(
     party.length > 0 ? party.map(rowFromCharacter) : [emptyRow()],
   )
   const [validation, setValidation] = useState<PartyValidation | null>(null)
-  const [serverErrors, setServerErrors] = useState<string[]>([])
+  const [refusal, setRefusal] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [fileProblems, setFileProblems] = useState<string[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
@@ -56,7 +61,7 @@ export function PartyForm({ party, onClose }: Props) {
     if ('rows' in result) {
       setRows(result.rows)
       setValidation(null)
-      setServerErrors([])
+      setRefusal(null)
       setFileProblems([])
     } else {
       setFileProblems(result.problems)
@@ -67,32 +72,18 @@ export function PartyForm({ party, onClose }: Props) {
     event.preventDefault()
     const result = validateParty(rows, t.validation)
     setValidation(result)
-    setServerErrors([])
+    setRefusal(null)
     setFileProblems([])
     if (!result.entry) return
 
     setSaving(true)
-    const response = await fetch('/api/session/party', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(result.entry),
-    }).catch(() => null)
+    const problem = await onConfirm(result.entry)
     setSaving(false)
-
-    // The backend's own messages are English; the table reads its own. A
-    // refusal other than the started encounter means the client let through
-    // what the backend does not accept, which the checks above are there to
-    // prevent.
-    if (response?.ok) {
-      onClose()
-    } else if (response) {
-      setServerErrors([response.status === 409 ? t.party.locked : t.party.notSaved])
-    } else {
-      setServerErrors([t.party.unreachable])
-    }
+    if (problem === null) onClose()
+    else setRefusal(problem)
   }
 
-  const messages = [...fileProblems, ...(validation?.party ?? []), ...serverErrors]
+  const messages = [...fileProblems, ...(validation?.party ?? []), ...(refusal ? [refusal] : [])]
 
   return (
     <form className="party-form" onSubmit={save} noValidate>
@@ -188,7 +179,7 @@ export function PartyForm({ party, onClose }: Props) {
           {t.party.cancel}
         </button>
         <button type="submit" className="primary" disabled={saving}>
-          {t.party.save}
+          {confirm}
         </button>
       </div>
     </form>

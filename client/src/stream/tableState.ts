@@ -23,6 +23,8 @@ export interface Turn {
 
 // What the table shows, built from the stream's events and from nothing else.
 export interface TableState {
+  // True once the backend has said that no session is running.
+  noSession: boolean
   turns: Turn[]
   party: Character[]
   encounter: Encounter | null
@@ -31,6 +33,7 @@ export interface TableState {
 }
 
 export const initialTableState: TableState = {
+  noSession: false,
   turns: [],
   party: [],
   encounter: null,
@@ -83,6 +86,8 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
       return { ...state, encounter: event.encounter }
     case 'error':
       return { ...state, error: event }
+    case 'no_session':
+      return { ...initialTableState, noSession: true }
   }
 }
 

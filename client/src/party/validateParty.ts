@@ -1,4 +1,4 @@
-import type { Character, CharacterEntry, PartyEntry } from '../contract/index.ts'
+import type { CharacterEntry, PartyEntry } from '../contract/index.ts'
 import type { Strings } from '../language/strings.ts'
 
 // One character as the form holds it: every field as typed.
@@ -32,14 +32,14 @@ export function emptyRow(): CharacterRow {
   }
 }
 
-export function rowFromCharacter(character: Character): CharacterRow {
+export function rowFromCharacter(character: CharacterEntry): CharacterRow {
   return {
     name: character.name,
     character_class: character.character_class,
     level: String(character.level),
     armour_class: String(character.armour_class),
     max_hit_points: String(character.max_hit_points),
-    current_hit_points: String(character.current_hit_points),
+    current_hit_points: String(character.current_hit_points ?? ''),
     temporary_hit_points: String(character.temporary_hit_points),
   }
 }

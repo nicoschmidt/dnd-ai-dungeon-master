@@ -1,8 +1,8 @@
 # What happens when it runs
 
 How the pieces of [the architecture](architecture.md) talk to each other at run
-time: which processes there are, what starting the backend builds, what entering
-the party and one declared action set in motion, and where to look when
+time: which processes there are, what starting the backend and starting a
+session build, what one declared action sets in motion, and where to look when
 something goes wrong.
 
 This document follows the code, not the decision records. When the code
@@ -50,9 +50,8 @@ flowchart LR
 
 Everything the session holds — the party, the encounter, the opponent, the
 events — lives in the memory of the `uvicorn` process. Stopping it, or a
-`--reload` restart, starts a new session with an empty party. An open page
-reconnects on its own, but notices the new session only with its first event;
-until then it shows the old one, so reload the page after a restart.
+`--reload` restart, ends the session. An open page reconnects on its own and
+shows the start screen.
 
 ## Starting the backend
 
@@ -66,41 +65,73 @@ sequenceDiagram
     participant A as create_app<br/>(api/app.py)
     participant S as Settings<br/>(settings.py)
     participant C as CredentialSwitch
-    participant R as Adventure<br/>repository
-    participant D as AgentSdkDungeonMaster
-    participant T as TableSession
+    participant T as Table
 
     U->>A: import dungeon_master.api.app
     A->>S: Settings()
     Note over S: DM_ variables, then .env<br/>in the directory uvicorn was started in
     A->>C: CredentialSwitch(settings)
     Note over C: api_key mode without a key<br/>stops the start here
-    A->>R: open_adventure(settings)
-    Note over R: DM_ADVENTURE_DIR: the package, checked,<br/>and the scene at DM_LOCATION;<br/>unset: iteration 001's Ogre and premise
-    Note over A: the system prompt: rules, language,<br/>and the scene's location or the fight
-    A->>D: AgentSdkDungeonMaster(settings, credentials, system_prompt)
-    A->>T: TableSession(dungeon_master, adventure)
-    Note over T: SessionState, EventLog, ToolBox<br/>with dice seeded at random, TurnRunner
+    A->>T: Table(settings, credentials, …)
+    Note over T: no session yet
     A-->>U: FastAPI app with routes and, if built, the client
 ```
 
-With `DM_DUNGEON_MASTER=stand_in`, a `StandInDungeonMaster` takes the agent's
-place and no CLI is ever started. Nothing talks to the Claude API before the
-party is entered.
+Nothing is played yet, and nothing talks to the Claude API before the group
+starts a session.
 
-**What is played.** `DM_ADVENTURE_DIR` names an adventure package directory,
-outside the repository ([ADR-0003](adr/0003-adventure-content-separation.md)).
-The scene plays at the location `DM_LOCATION`, or at the manifest's `start`
-when that is unset. The package is checked with both layers of
-`validate-adventure` as it opens; one with findings stops the start with a
-`PackageRefused` that lists every finding, and an unknown location stops it
-with the known ones. Without `DM_ADVENTURE_DIR`, the backend runs iteration
-001's built-in fight.
+## Starting a session
+
+The page's event stream says `no_session`, so the page shows the start screen
+and asks `GET /api/start` what there is to play. The group chooses, enters its
+party, and confirming that starts the session:
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant T as Table<br/>(orchestration/table.py)
+    participant L as AdventureLibrary
+    participant D as AgentSdkDungeonMaster
+    participant S as TableSession
+
+    B->>T: GET /api/start
+    T->>L: offers()
+    Note over L: every package in DM_ADVENTURES_DIR, checked;<br/>findings go to the terminal
+    T-->>B: titles, names of scenes, the last party
+    B->>T: POST /api/session {adventure, scene, party}
+    T->>L: open(adventure)
+    Note over T: the system prompt: rules, language,<br/>and the scene's location or the fight
+    T->>D: AgentSdkDungeonMaster(settings, credentials, system_prompt)
+    T->>S: TableSession(dungeon_master, adventure, location)
+    Note over S: SessionState, EventLog, Journal, ToolBox<br/>with dice seeded at random, TurnRunner
+    T->>S: enter_party(party)
+    S-->>B: event: party_updated, then the opening
+```
+
+With `DM_DUNGEON_MASTER=stand_in`, a `StandInDungeonMaster` takes the agent's
+place and no CLI is ever started.
+
+Everything is built for this one session: its state, its log, its journal file
+and its dungeon master, and with that its agent session. Leaving the game
+(`DELETE /api/session`) stops a running turn, closes the log and the journal,
+and forgets the session; only the party entered last stays, for the form. The
+table's stream and the game master's then go on with the next session, so a
+second page and `/gm` follow without a reload.
+
+**What is played.** `DM_ADVENTURES_DIR` names the directory the adventure
+packages are in, outside the repository
+([ADR-0003](adr/0003-adventure-content-separation.md)). Each package is
+checked with both layers of `validate-adventure` whenever it is opened, for
+the list as for a start; one with findings is listed as not playable, and the
+terminal has every finding. The scene plays at the location the group chose,
+or, from the beginning, at the manifest's `start`. Without
+`DM_ADVENTURES_DIR`, there is only iteration 001's built-in fight.
 
 The dungeon master's system prompt holds that one location: its overview,
 features, arrival, exits and areas; each area's notes, features, secrets,
 encounters and people; and the people's roles, manner and knowledge — never
-a stat block, never another location. A read-aloud block reaches the table
+a stat block, never another location. From the beginning, it also holds the
+manifest's introduction. A read-aloud block reaches the table
 only when the dungeon master reveals it, as a `read_aloud` event
 ([the event contract](event-contract.md#the-dungeon-masters-tools)).
 
@@ -115,12 +146,12 @@ a session runs.
 
 ## The opening
 
-The page offers entering the party in the place of the action input. The first
-`PUT /api/session/party` publishes `party_updated` and then starts a turn without
-a declared action: `TableSession.enter_party` calls the `TurnRunner` with `None`,
-and the turn prompt asks the dungeon master to open the scene instead of naming
-what a player declares. In a scene from a package it reveals the arrival's
-read-aloud block that fits; the built-in fight opens from its premise. From there
+The party a session starts with publishes `party_updated` and then starts a turn
+without a declared action: `TableSession.enter_party` calls the `TurnRunner` with
+`None`, and the turn prompt asks the dungeon master to open the scene instead of
+naming what a player declares. From the beginning of an adventure it reveals the
+introduction's read-aloud blocks first; in any scene from a package, the
+arrival's block that fits; the built-in fight opens from its premise. From there
 on the turn runs exactly as below, from step 6.
 
 The opening is started once per session. When it fails, the page shows the error
@@ -132,8 +163,8 @@ with a button that starts it again through `POST /api/session/opening`
 The page has the table's event stream open from the moment it has rendered: one
 `GET /api/session/stream`, kept open, through which every event of the session
 arrives (see [the event contract](event-contract.md)). A declared action is a
-separate `POST`; everything it causes comes back on that stream. Before the party is
-entered, it is refused with `409`.
+separate `POST`; everything it causes comes back on that stream. While no session
+is running, it is refused with `409`.
 
 ```mermaid
 sequenceDiagram
@@ -225,7 +256,7 @@ What is visible today, and where.
 | You want to see | Where |
 | --- | --- |
 | What the table receives | the event stream |
-| Requests, warnings, a failed turn | the backend's terminal |
+| Requests, warnings, a failed turn, why an adventure is not playable | the backend's terminal |
 | The opponents' numbers, what the party has and has not discovered, the plan, every tool call and roll, each turn's tokens and cost, and the credential switch | the game master view, `/gm` |
 | Every tool call with its arguments and result, every roll, every state change — hidden ones included — and each turn's narration and cost | the session journal |
 | What the model was told and what it answered, word for word | the Claude Code session transcript |

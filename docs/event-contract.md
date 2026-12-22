@@ -22,15 +22,19 @@ that every existing reader can ignore does not change it.
 
 | Route | Does |
 | --- | --- |
-| `GET /api/session/stream` | The table's event stream, `text/event-stream`. Opened once by the page and kept open. |
-| `POST /api/session/actions` | Declare an action. Body: a `DeclaredAction`. Answers `202` with the `turn_id`; everything the turn produces arrives on the stream. `409` while a turn is still running — interrupting the dungeon master is deliberately not possible (ADR-0005) — and before the party is entered. `422` for a body that does not fit, or a `character_id` that is not in the party. |
-| `POST /api/session/opening` | Start the opening again after it failed. No body. Answers `202` with the `turn_id`, like an action. `409` unless the last turn was an opening that failed, and without a party. |
+| `GET /api/start` | What the start screen shows, a `StartScreen`: every adventure in `DM_ADVENTURES_DIR` and the party entered last since the backend started. See [the start screen](#the-start-screen). |
+| `POST /api/session` | Start a session. Body: a `SessionStart`. Answers `204`; the party and [the opening](#the-opening) arrive on the stream. `409` while a session is running. `422` for a body that does not fit, a party of nobody, or an adventure or scene that cannot be played. |
+| `DELETE /api/session` | End the running session, a running turn included. Answers `204`, also when none is running. |
+| `GET /api/session/stream` | The table's event stream, `text/event-stream`. Opened once by the page and kept open, from one session into the next. |
+| `POST /api/session/actions` | Declare an action. Body: a `DeclaredAction`. Answers `202` with the `turn_id`; everything the turn produces arrives on the stream. `409` while a turn is still running — interrupting the dungeon master is deliberately not possible (ADR-0005) — and while the party is empty. `422` for a body that does not fit, or a `character_id` that is not in the party. |
+| `POST /api/session/opening` | Start the opening again after it failed. No body. Answers `202` with the `turn_id`, like an action. `409` unless the last turn was an opening that failed, and while the party is empty. |
 | `GET /api/language` | The table's language, `{"language": "de" \| "en"}`, as `DM_LANGUAGE` configures it. The page asks once, before it renders anything; a page that cannot reach it starts in `de`. Not part of the generated contract: it is configuration, not an event. |
 | `GET /api/gm/stream`, `GET /api/gm/view` | The game master's stream and whether it runs. Not part of this contract: it carries the session journal's records ([the session journal](session-journal.md#the-game-masters-stream)). |
-| `PUT /api/session/party` | Enter the party. Body: a `PartyEntry`. Replaces the whole party, answers `200` with it, and publishes `party_updated`. The first party of a session also starts [the opening](#the-opening). `409` once the encounter has started: from then on only the dungeon master's tools change the party. `422` for a party that does not fit. |
+| `PUT /api/session/party` | Enter the party. Body: a `PartyEntry`. Replaces the whole party, answers `200` with it, and publishes `party_updated`. The first party comes with `POST /api/session`; this changes it. `409` once the encounter has started: from then on only the dungeon master's tools change the party. `422` for a party that does not fit. |
 
-One table, one session, in one process. The session lives as long as the
-backend does.
+One table, in one process, with one session at a time or none. A session lives
+until the group leaves it, or the backend stops. While none is running, every
+route that needs one answers `409`.
 
 ### Event ids and reconnecting
 
@@ -42,8 +46,14 @@ nothing arrives twice.
 
 Without `Last-Event-ID` — a fresh page, a reload, `curl -N` — the stream begins
 with the first event of the session, so a reloaded page rebuilds its narration
-log and party state. An id from another session means the backend has restarted
-since; that client is also sent the whole of the new session.
+log and party state. An id from another session means that one has ended
+since; that client is also sent the whole of the session running now.
+
+The stream outlasts a session. When one ends, or while none is running, it
+sends `no_session`, with the id `none:0` that belongs to no session; when the
+next one starts, its events follow. Every open page moves with it on its own.
+The game master's stream follows from session to session too, and says nothing
+in between.
 
 The whole session is held in memory. For one evening that is small; bounding it
 is a refinement for when it is not. While no event is due, the stream sends an
@@ -51,8 +61,8 @@ SSE comment line every 15 seconds to keep the connection alive.
 
 The client keeps its state in `client/src/stream/`: a reducer that builds the
 table's state from events alone, and a hook that listens for every event type
-by name. It notices a backend restart by the changed session id in the event
-ids, and rebuilds its state instead of appending to it.
+by name. It notices another session, or none, by the changed session id in the
+event ids, and rebuilds its state instead of appending to it.
 
 The status panel (`client/src/party/StatusPanel.tsx`) is the table screen's
 state pane, beside the narration. It renders the party and the encounter from
@@ -86,6 +96,7 @@ has a type off it, or when the stream sends one during a fight.
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
 | `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. |
 | `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
+| `no_session` | — | No session is running: the page shows [the start screen](#the-start-screen). The only event that belongs to no session. |
 | `error` | `code`, `message`, `turn_id` | Something the table should know went wrong. `message` is written for the table and never carries an exception's text. |
 
 **Party state** is exactly what
@@ -121,6 +132,29 @@ switched through `GET` / `PUT /api/session/credentials` (`{"mode":
 "subscription" | "api_key"}`), which answer with the mode and whether a key is
 configured — never the key. A switch takes effect at the next turn.
 
+## The start screen
+
+`StartScreen` is what the group can choose from: each adventure with its `id`
+(the name of its directory), its `title`, whether it can be played
+`from_beginning`, and its `scenes` — the locations, each with its id and name.
+It holds titles and names only, no other adventure text. A location with
+neither an arrival nor areas is not a scene, and an adventure that starts in
+one cannot be played from the beginning. An adventure without scenes cannot be
+played at all: its package does not validate, or it has nothing to play yet.
+Why is in the backend's terminal, never in the answer. The built-in fight is
+always there and not listed.
+
+`party` is the `PartyEntry` entered last, by whichever session; the page fills
+the party form with it. The backend forgets it when it stops.
+
+`SessionStart` is the choice: `adventure`, or `null` for the built-in fight;
+`scene`, or `null` for from the beginning; and the `party` that plays, with at
+least one character. From the beginning, the dungeon master also reads the
+adventure's introduction before the arrival; a scene does without it.
+
+The packages are read anew for every list and every start, so a corrected one
+needs no restart.
+
 ## The declared action
 
 `DeclaredAction` is what a player sends: `text`, the declared action with the
@@ -135,16 +169,14 @@ the die was rolled at the table or by the client at the player's click.
 
 ## The opening
 
-The first turn of a session has no declared action. It starts when the group
-enters its party for the first time: the dungeon master sets the scene, and
+The first turn of a session has no declared action. It starts with the
+session, once the party is entered: the dungeon master sets the scene, and
 ends by asking the group what they do. Nobody has typed anything, so
 `turn_started` carries `action: null`, and the page shows the turn without a
 speaker. Everything else is as in any turn: one at a time, narration and state
 on the stream, `turn_finished` at the end.
 
-Until there is a party, the page offers entering one in the place of the input,
-and a declared action is refused. Changing the party later starts no second
-opening. A failed opening is an `error` like any failed turn; the page offers to
+Changing the party later starts no second opening. A failed opening is an `error` like any failed turn; the page offers to
 start it again, with `POST /api/session/opening`, until another turn has
 started. The group may also simply declare an action and play on.
 

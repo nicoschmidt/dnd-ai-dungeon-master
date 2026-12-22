@@ -15,16 +15,55 @@
     },
     "party_entry": {
       "$ref": "#/$defs/PartyEntry"
+    },
+    "start_screen": {
+      "$ref": "#/$defs/StartScreen"
+    },
+    "session_start": {
+      "$ref": "#/$defs/SessionStart"
     }
   },
   "required": [
     "contract_version",
     "event",
     "action",
-    "party_entry"
+    "party_entry",
+    "start_screen",
+    "session_start"
   ],
   "additionalProperties": false,
   "$defs": {
+    "AdventureChoice": {
+      "additionalProperties": false,
+      "description": "An adventure the group can choose. Titles and names only, no other adventure text.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "from_beginning": {
+          "description": "Whether the place it starts in can be played.",
+          "type": "boolean"
+        },
+        "scenes": {
+          "description": "Empty when it cannot be played; the backend's terminal says why.",
+          "items": {
+            "$ref": "#/$defs/SceneChoice"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "from_beginning",
+        "scenes"
+      ],
+      "title": "AdventureChoice",
+      "type": "object"
+    },
     "Character": {
       "additionalProperties": false,
       "description": "One player character, as the system holds it (ADR-0004).",
@@ -359,6 +398,22 @@
       "title": "NarrationDelta",
       "type": "object"
     },
+    "NoSession": {
+      "additionalProperties": false,
+      "description": "No session is running, so the page shows the start screen.\n\nThe only event that belongs to no session: the stream sends it when it is\nopened with none running, and when the running one ends.",
+      "properties": {
+        "type": {
+          "const": "no_session",
+          "default": "no_session",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "NoSession",
+      "type": "object"
+    },
     "PartyEntry": {
       "additionalProperties": false,
       "description": "The whole party as the group types it in. Replaces the party held so far.",
@@ -428,6 +483,93 @@
       "title": "ReadAloudRevealed",
       "type": "object"
     },
+    "SceneChoice": {
+      "additionalProperties": false,
+      "description": "One location of an adventure, as a scene to play. Its name can give the story away.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "SceneChoice",
+      "type": "object"
+    },
+    "SessionStart": {
+      "additionalProperties": false,
+      "description": "What the group chose to play, and who plays it.",
+      "properties": {
+        "adventure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "None is the built-in fight."
+        },
+        "scene": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A location of the adventure; none is from its beginning."
+        },
+        "party": {
+          "$ref": "#/$defs/PartyEntry"
+        }
+      },
+      "required": [
+        "adventure",
+        "scene",
+        "party"
+      ],
+      "title": "SessionStart",
+      "type": "object"
+    },
+    "StartScreen": {
+      "additionalProperties": false,
+      "description": "What the start screen shows. The built-in fight is always there and not listed.",
+      "properties": {
+        "adventures": {
+          "items": {
+            "$ref": "#/$defs/AdventureChoice"
+          },
+          "type": "array"
+        },
+        "party": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartyEntry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The party entered last since the backend started, to fill the form with."
+        }
+      },
+      "required": [
+        "adventures",
+        "party"
+      ],
+      "title": "StartScreen",
+      "type": "object"
+    },
     "TableError": {
       "additionalProperties": false,
       "description": "Something went wrong that the table should know about.\n\nThe message is written for the table. It never carries an exception's\ntext, which could carry a credential (ADR-0007).",
@@ -493,6 +635,9 @@
         },
         {
           "$ref": "#/$defs/TableError"
+        },
+        {
+          "$ref": "#/$defs/NoSession"
         }
       ],
       "discriminator": {
@@ -504,7 +649,8 @@
           "party_updated": "#/$defs/PartyUpdated",
           "encounter_updated": "#/$defs/EncounterUpdated",
           "read_aloud": "#/$defs/ReadAloudRevealed",
-          "error": "#/$defs/TableError"
+          "error": "#/$defs/TableError",
+          "no_session": "#/$defs/NoSession"
         }
       }
     },

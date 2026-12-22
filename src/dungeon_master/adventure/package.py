@@ -42,7 +42,7 @@ from .models import (
     Rule,
 )
 from ..rules.dice import parse_dice
-from .paths import nested, secret_path, with_article
+from .paths import introduction, nested, secret_path, with_article
 
 MANIFEST = "adventure.json"
 
@@ -270,9 +270,10 @@ class _Checker:
         self.package = package
         self.findings: list[Finding] = []
         self.ids: dict[Kind, dict[str, Entry]] = {}
-        # Every addressable path below a location — areas, read-aloud blocks,
-        # secrets, encounters — with what it is.
+        # Every addressable path — the introduction's blocks, and what is below a
+        # location: areas, read-aloud blocks, secrets, encounters — with what it is.
         self.paths: dict[str, str] = {}
+        self.introduction: dict[str, str] = {}
 
     def run(self) -> list[Finding]:
         self._index()
@@ -326,11 +327,13 @@ class _Checker:
         manifest = self.package.manifest
         if manifest is not None:
             self._unique(manifest.file, [b.id for b in manifest.model.introduction], "introduction")
+            self.introduction = {i.path: i.kind for i in introduction(manifest.model)}
+            self.paths.update(self.introduction)
         for entry in self.package.of("location"):
             self._location_paths(entry)
 
     def _location_paths(self, entry: Entry[Location]) -> None:
-        own: dict[str, str] = {}
+        own = dict(self.introduction)  # a location may be called "introduction"
         for item in nested(entry.model):
             if item.path in own:
                 both = f"{with_article(own[item.path])} and {with_article(item.kind)}"
@@ -589,9 +592,17 @@ def validate_package(root: Path) -> list[Finding]:
 class PackageRefused(Exception):
     """A package the engine will not open. The message names the directory and every finding."""
 
-    def __init__(self, root: Path, findings: list[Finding], reason: str | None = None) -> None:
+    def __init__(
+        self,
+        root: Path,
+        findings: list[Finding],
+        reason: str | None = None,
+        *,
+        title: str | None = None,
+    ) -> None:
         self.root = root
         self.findings = findings
+        self.title = title  # the adventure's, when at least its manifest can be read
         if reason is None:
             reason = f"{len(findings)} finding(s). Run validate-adventure on it for the same list"
         lines = [f"The adventure package in {root} was refused: {reason}."]
@@ -606,5 +617,6 @@ def open_package(root: Path) -> AdventurePackage:
     loaded = load_package(root)
     findings = loaded.findings + check_package(loaded.package)
     if findings:
-        raise PackageRefused(root, findings)
+        manifest = loaded.package.manifest
+        raise PackageRefused(root, findings, title=manifest.model.title if manifest else None)
     return loaded.package

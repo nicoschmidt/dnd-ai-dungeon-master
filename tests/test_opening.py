@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from fakes import Call, Fail, Hold, Say, ScriptedDungeonMaster, ScriptedScene
 from fastapi import FastAPI
-from table_client import client, frames
+from table_client import app_at_table, client, frames
 
 from dungeon_master.api.app import create_app
 from dungeon_master.journal import ModelTurn
@@ -22,7 +22,7 @@ from dungeon_master.settings import Settings
 
 pytestmark = pytest.mark.anyio
 
-EXAMPLE = Path(__file__).resolve().parent / "fixtures" / "the-old-mill"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 ACTION = {"text": "We go inside"}
 
 
@@ -47,12 +47,12 @@ async def enter(http, app: FastAPI, *names: str) -> None:
         "/api/session/party", json={"characters": [entry(name) for name in names]}
     )
     assert response.status_code == 200
-    await app.state.session.turns.wait()
+    await app.state.table.session.turns.wait()
 
 
 async def replay(http, app: FastAPI) -> list[dict]:
     """Every event of the session, as a page loaded now receives them."""
-    app.state.session.events.close()
+    await app.state.table.close()
     stream = await http.get("/api/session/stream")
     return [json.loads(frame["data"]) for frame in frames(stream.text)]
 
@@ -62,7 +62,7 @@ async def replay(http, app: FastAPI) -> list[dict]:
 
 async def test_the_first_party_starts_the_opening(tmp_path: Path) -> None:
     dungeon_master = ScriptedDungeonMaster(Say("Rain. "), Say("What do you do?"))
-    app = create_app(tmp_path / "no-build", dungeon_master)
+    app = app_at_table(tmp_path / "no-build", dungeon_master)
 
     async with client(app) as http:
         await enter(http, app, "Brann")
@@ -77,14 +77,14 @@ async def test_the_first_party_starts_the_opening(tmp_path: Path) -> None:
         "turn_finished",
     ]
     assert events[1]["action"] is None
-    turn = app.state.session.journal.records[-1]
+    turn = app.state.table.session.journal.records[-1]
     assert isinstance(turn, ModelTurn)
     assert (turn.action, turn.narration) == (None, "Rain. What do you do?")
 
 
 async def test_changing_the_party_later_starts_no_second_opening(tmp_path: Path) -> None:
     dungeon_master = ScriptedDungeonMaster(Say("What do you do?"))
-    app = create_app(tmp_path / "no-build", dungeon_master)
+    app = app_at_table(tmp_path / "no-build", dungeon_master)
 
     async with client(app) as http:
         await enter(http, app, "Brann")
@@ -97,7 +97,7 @@ async def test_changing_the_party_later_starts_no_second_opening(tmp_path: Path)
 
 async def test_a_party_of_nobody_opens_nothing(tmp_path: Path) -> None:
     dungeon_master = ScriptedDungeonMaster()
-    app = create_app(tmp_path / "no-build", dungeon_master)
+    app = app_at_table(tmp_path / "no-build", dungeon_master)
 
     async with client(app) as http:
         await enter(http, app)
@@ -108,13 +108,13 @@ async def test_a_party_of_nobody_opens_nothing(tmp_path: Path) -> None:
 
 
 async def test_the_opening_reads_the_arrival_of_a_scene(tmp_path: Path) -> None:
+    scene = ScriptedScene((Call("reveal", {"path": "old-mill/arrival"}), Say("What do you do?")))
     app = create_app(
         tmp_path / "no-build",
-        ScriptedScene((Call("reveal", {"path": "old-mill/arrival"}), Say("What do you do?"))),
-        settings=Settings(
-            adventure_dir=EXAMPLE, location="old-mill", journal_dir=tmp_path / "journal"
-        ),
+        lambda system_prompt: scene,
+        settings=Settings(adventures_dir=FIXTURES, journal_dir=tmp_path / "journal"),
     )
+    app.state.table.open("the-old-mill", "old-mill")
 
     async with client(app) as http:
         await enter(http, app, "Brann")
@@ -130,12 +130,12 @@ async def test_the_opening_reads_the_arrival_of_a_scene(tmp_path: Path) -> None:
 
 
 async def test_the_stand_in_opens_too(tmp_path: Path) -> None:
-    app = create_app(tmp_path / "no-build", StandInDungeonMaster(delay=0))
+    app = app_at_table(tmp_path / "no-build", StandInDungeonMaster(delay=0))
 
     async with client(app) as http:
         await enter(http, app, "Brann")
 
-    assert app.state.session.journal.records[-1].narration.endswith("What do you do?")
+    assert app.state.table.session.journal.records[-1].narration.endswith("What do you do?")
 
 
 # Before it, and while it runs.
@@ -143,7 +143,7 @@ async def test_the_stand_in_opens_too(tmp_path: Path) -> None:
 
 async def test_an_action_before_the_party_is_refused(tmp_path: Path) -> None:
     dungeon_master = ScriptedDungeonMaster()
-    app = create_app(tmp_path / "no-build", dungeon_master)
+    app = app_at_table(tmp_path / "no-build", dungeon_master)
 
     async with client(app) as http:
         action = await http.post("/api/session/actions", json=ACTION)
@@ -157,15 +157,15 @@ async def test_an_action_before_the_party_is_refused(tmp_path: Path) -> None:
 
 async def test_an_action_during_the_opening_is_refused(tmp_path: Path) -> None:
     release = asyncio.Event()
-    app = create_app(tmp_path / "no-build", ScriptedDungeonMaster(Hold(release)))
+    app = app_at_table(tmp_path / "no-build", ScriptedDungeonMaster(Hold(release)))
 
     async with client(app) as http:
         await http.put("/api/session/party", json={"characters": [entry()]})
         during = await http.post("/api/session/actions", json=ACTION)
         release.set()
-        await app.state.session.turns.wait()
+        await app.state.table.session.turns.wait()
         after = await http.post("/api/session/actions", json=ACTION)
-        await app.state.session.turns.wait()
+        await app.state.table.session.turns.wait()
 
     assert (during.status_code, after.status_code) == (409, 202)
 
@@ -174,10 +174,10 @@ async def test_an_action_during_the_opening_is_refused(tmp_path: Path) -> None:
 
 
 async def test_a_failed_opening_can_be_started_again_until_one_succeeds(tmp_path: Path) -> None:
-    app = create_app(
+    app = app_at_table(
         tmp_path / "no-build", ScriptedScene((Fail(),), (Fail(),), (Say("What do you do?"),))
     )
-    turns = app.state.session.turns
+    turns = app.state.table.session.turns
 
     async with client(app) as http:
         await enter(http, app, "Brann")
@@ -195,12 +195,12 @@ async def test_a_failed_opening_can_be_started_again_until_one_succeeds(tmp_path
 
 
 async def test_the_group_can_play_on_after_a_failed_opening(tmp_path: Path) -> None:
-    app = create_app(tmp_path / "no-build", ScriptedScene((Fail(),), (Say("You go inside."),)))
+    app = app_at_table(tmp_path / "no-build", ScriptedScene((Fail(),), (Say("You go inside."),)))
 
     async with client(app) as http:
         await enter(http, app, "Brann")
         action = await http.post("/api/session/actions", json=ACTION)
-        await app.state.session.turns.wait()
+        await app.state.table.session.turns.wait()
         opening = await http.post("/api/session/opening")
 
     assert (action.status_code, opening.status_code) == (202, 409)
@@ -218,7 +218,8 @@ def test_the_opening_is_told_as_one_and_invents_no_players_sentence() -> None:
     assert "declares:" not in prompt
     assert "Brann (id brann), Fighter 3: 28/28 HP" in prompt
     for rule in (
-        "arrival with a read-aloud block that fits, reveal it first",
+        "has an introduction, reveal all its blocks first",
+        "Then, if it has an arrival with a read-aloud block that fits, reveal that one",
         "do not start a fight yet",
         "End by asking the group what they do.",
     ):

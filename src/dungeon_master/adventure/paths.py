@@ -1,8 +1,9 @@
-"""The paths of what a location holds: one walk, for the package checks and for the port.
+"""The paths of what an adventure holds: one walk, for the package checks and for the port.
 
 `old-mill/a3` is area `a3` of location `old-mill`, `old-mill/a3/trapdoor` the
 secret in it, `old-mill/a3/trapdoor/found` that secret's `on_discovery` block
-(docs/adventure-package.md, Ids and references). The checks claim every path
+(docs/adventure-package.md, Ids and references). `introduction/intro` is a block
+of the manifest's introduction, which belongs to no location. The checks claim every path
 this walk yields, and the port resolves a path from the same walk, so the two
 cannot disagree about what a path names.
 """
@@ -11,23 +12,30 @@ from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from typing import Literal
 
-from .models import Area, Connection, Encounter, Location, ReadAloud, Secret
+from .models import Area, Connection, Encounter, Location, Manifest, ReadAloud, Secret
 
 NestedKind = Literal["area", "read-aloud block", "secret", "encounter"]
 
 
 @dataclass(frozen=True)
 class Nested:
-    """Something a location holds, at its path."""
+    """Something a location holds, or a block of the introduction, at its path."""
 
     path: str
     kind: NestedKind
     item: Area | ReadAloud | Secret | Encounter
-    location: Location
+    location: Location | None = None
+    """The location it is in; none for a block of the introduction."""
     area: Area | None = None
     """The area it is in, for what an area holds."""
     secret: Secret | None = None
     """The secret it belongs to, for an `on_discovery` block."""
+
+
+def introduction(manifest: Manifest) -> Iterator[Nested]:
+    """The introduction's read-aloud blocks, each at its path, in the package's order."""
+    for block in manifest.introduction:
+        yield Nested(f"introduction/{block.id}", "read-aloud block", block)
 
 
 def nested(location: Location) -> Iterator[Nested]:

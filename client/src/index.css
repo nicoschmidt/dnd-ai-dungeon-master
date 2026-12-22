@@ -105,6 +105,7 @@
   --state-pane-width: 360px;
   --column: 720px;
   --dialog-width: 980px;
+  --dialog-width-small: 480px;
   --dialog-rows-min: 760px;
   --declare-width: 116px;
   --dice-cell: 36px;
@@ -445,19 +446,6 @@ button:disabled {
   padding: var(--space-16) var(--space-40) var(--space-20);
   border-top: 1px solid var(--line);
   background: var(--pane);
-}
-
-/* In the input's place until there is a party that could act. */
-.enter-party {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-20);
-}
-
-.enter-party p {
-  margin: 0;
 }
 
 .action .column {
@@ -879,11 +867,10 @@ button:disabled {
   opacity: 0.78;
 }
 
-/* The party dialog */
+/* The dialogs: the party, and leaving a running game */
 
-.party-dialog {
+.dialog {
   width: calc(100% - 2 * var(--space-16));
-  max-width: var(--dialog-width);
   max-height: calc(100dvh - 2 * var(--space-16));
   padding: 0;
   border: 1px solid var(--line);
@@ -893,8 +880,87 @@ button:disabled {
   color: var(--text);
 }
 
-.party-dialog::backdrop {
+.dialog::backdrop {
   background: var(--backdrop);
+}
+
+.party-dialog {
+  max-width: var(--dialog-width);
+}
+
+.leave {
+  max-width: var(--dialog-width-small);
+  padding: var(--space-24) var(--space-28);
+}
+
+.leave h2 {
+  margin: 0;
+  font-size: var(--type-title);
+  font-weight: 600;
+}
+
+.leave .buttons {
+  justify-content: flex-end;
+}
+
+/* The start screen, while no session is running */
+
+.start {
+  min-height: 100vh;
+}
+
+.start main {
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: var(--space-36) var(--space-24);
+}
+
+.start h2 {
+  margin: 0 0 var(--space-24);
+  font-size: var(--type-title);
+  font-weight: 600;
+}
+
+.offers,
+.scenes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.offer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-20);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+.offer h3 {
+  margin: 0;
+  font-size: var(--type-number);
+  font-weight: 600;
+}
+
+.offer p {
+  margin: 0;
+  font-size: var(--type-control);
+  color: var(--text-muted);
+}
+
+.buttons,
+.scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
 }
 
 .party-form .head {

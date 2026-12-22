@@ -26,7 +26,6 @@ from ..settings import CredentialMode
 from ..session.state import SessionState
 from ..tools.toolbox import ToolBox
 from .agent import DungeonMaster
-from .credentials import CredentialSwitch
 from .turn import TurnRunner
 
 
@@ -120,9 +119,8 @@ class TableSession:
             raise SceneOpened()
         return self.turns.start(None)
 
-    def switch_credentials(self, credentials: CredentialSwitch, mode: CredentialMode) -> None:
-        """Switch what pays for the model, from the next turn on, and journal it."""
-        credentials.switch(mode)
+    def credentials_switched(self, mode: CredentialMode) -> None:
+        """Journal what pays for the model from the next turn on."""
         self.journal.write(CredentialSwitched, credential_mode=mode)
 
     def declare_action(self, action: DeclaredAction) -> str:

@@ -9,9 +9,9 @@ type Action<E> = { kind: 'event'; event: E } | { kind: 'reset' }
 //
 // The browser reconnects on its own after a dropped connection and sends the
 // id of the last event it received, so the backend resumes right after it.
-// Event ids start with the backend's session id: when that changes, the
-// backend has restarted and is replaying a new session from its start, so the
-// state is rebuilt rather than appended to.
+// Event ids start with the session's id: when that changes, another session
+// has started, or none is running, so the state is rebuilt rather than
+// appended to.
 export function useEventStream<S, E>(
   url: string,
   types: readonly string[],

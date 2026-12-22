@@ -6,9 +6,8 @@ and proxies `/api` here, so a missing client build is not an error.
 """
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request
@@ -16,19 +15,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from ..adventure.builtin import iteration_001_repository
-from ..adventure.filesystem import FileSystemAdventureRepository
-from ..adventure.models import Location
-from ..adventure.repository import AdventureRepository
-from ..journal import Configuration
 from ..orchestration.agent import DungeonMaster
 from ..orchestration.agent_sdk import AgentSdkDungeonMaster
 from ..orchestration.credentials import CredentialSwitch
-from ..orchestration.prompt import fight_prompt, scene_prompt
-from ..orchestration.session import TableSession
 from ..orchestration.stand_in import StandInDungeonMaster
+from ..orchestration.table import NoSessionRunning, Table
 from ..settings import Language, Settings
-from . import game_master, session
+from . import game_master, session, start
 
 logger = logging.getLogger(__name__)
 
@@ -57,32 +50,6 @@ def check_journal_dir(journal_dir: Path, repository: Path | None) -> Path:
     return resolved
 
 
-@dataclass(frozen=True)
-class Play:
-    """What the table plays: the adventure, the scene's location if any, and the prompt."""
-
-    adventure: AdventureRepository
-    location: Location | None
-    system_prompt: str
-
-
-def open_adventure(settings: Settings) -> Play:
-    """What the table plays, and the dungeon master's system prompt for it.
-
-    Without `DM_ADVENTURE_DIR`, iteration 001's built-in fight, with no
-    location. With it, a scene at `DM_LOCATION`, or at the manifest's `start`. A package that does not
-    validate raises `PackageRefused` naming every finding, and an unknown
-    location `UnknownContent` naming the known ones, so the backend does not
-    start on them.
-    """
-    if settings.adventure_dir is None:
-        builtin = iteration_001_repository()
-        return Play(builtin, None, fight_prompt(settings.language, builtin))
-    adventure = FileSystemAdventureRepository(settings.adventure_dir)
-    location = adventure.location(settings.location or adventure.manifest().start)
-    return Play(adventure, location, scene_prompt(settings.language, adventure, location))
-
-
 class Health(BaseModel):
     status: str
 
@@ -107,49 +74,35 @@ def language(request: Request) -> TableLanguage:
 
 def create_app(
     client_dist: Path | None = None,
-    dungeon_master: DungeonMaster | None = None,
+    dungeon_master: Callable[[str], DungeonMaster] | None = None,
     *,
     settings: Settings | None = None,
     credentials: CredentialSwitch | None = None,
 ) -> FastAPI:
-    """Build the application, with one session for the one table.
+    """Build the application, with its one table. No session runs until the group starts one.
 
     Configuration comes from `Settings`: `DM_` environment variables or `.env`.
     `client_dist` is the directory of the built client, `DM_CLIENT_DIST` unless
-    given. The dungeon master is the Claude agent, or the stand-in with
-    `DM_DUNGEON_MASTER=stand_in`; tests pass their own. What is played comes
-    from `open_adventure`. `credentials` is the one switch the API and the
-    dungeon master share; pass it with a dungeon master that uses it.
+    given. `dungeon_master` makes the dungeon master of a session from its
+    system prompt: the Claude agent, or the stand-in with
+    `DM_DUNGEON_MASTER=stand_in`; tests pass their own. `credentials` is the
+    one switch the API and the dungeon masters share; pass it with a dungeon
+    master that uses it.
 
-    The session journal goes to `DM_JOURNAL_DIR`; with a directory inside the
+    The session journals go to `DM_JOURNAL_DIR`; with a directory inside the
     repository's working tree, the application refuses to start.
     """
     settings = settings or Settings()
     journal_dir = check_journal_dir(settings.journal_dir, repository_root())
     client_dist = client_dist or settings.client_dist
-    play = open_adventure(settings)
-    credentials = credentials or CredentialSwitch(settings)
-    if dungeon_master is None:
-        dungeon_master = (
-            AgentSdkDungeonMaster(settings, credentials, play.system_prompt)
-            if settings.dungeon_master == "agent"
-            else StandInDungeonMaster()
-        )
+    switch = credentials or CredentialSwitch(settings)
 
-    table = TableSession(
-        dungeon_master,
-        adventure=play.adventure,
-        location=play.location,
-        redact=credentials.redact,
-        journal_dir=journal_dir,
-        configuration=Configuration(
-            dungeon_master=settings.dungeon_master,
-            model=settings.model,
-            language=settings.language,
-            credential_mode=credentials.mode,
-            api_key_configured=credentials.api_key_configured,
-        ),
-    )
+    def configured(system_prompt: str) -> DungeonMaster:
+        if settings.dungeon_master == "stand_in":
+            return StandInDungeonMaster()
+        return AgentSdkDungeonMaster(settings, switch, system_prompt)
+
+    table = Table(settings, switch, dungeon_master or configured, journal_dir=journal_dir)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -160,12 +113,13 @@ def create_app(
         await table.close()
 
     app = FastAPI(title="AI Dungeon Master", lifespan=lifespan)
-    app.state.session = table
-    app.state.credentials = credentials
+    app.state.table = table
     app.state.language = settings.language
     app.state.game_master_view = settings.game_master_view
     app.include_router(router)
+    app.include_router(start.router)
     app.include_router(session.router)
+    app.add_exception_handler(NoSessionRunning, session.no_session_running)
     app.include_router(game_master.router)
 
     # Mounted last: a mount at "/" would otherwise shadow the API routes.
