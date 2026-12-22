@@ -11,13 +11,14 @@ the System Reference Document under CC-BY-4.0, never from a book. See
 
 ## The situation
 
-One party of player characters against **one opponent**. There is no map and
+One party of player characters against **one or more opponents**. There is no
+map and
 no distance: whether someone can reach someone else is a question of the
 fiction, which the model answers. There is no adventure either — the encounter
 is framed by a short, original premise that comes with the opponent (see
 [The opponent](#the-opponent)).
 
-The encounter ends when the opponent is defeated, the party is defeated, one
+The encounter ends when the opponents are defeated, the party is defeated, one
 side flees, or the fight is talked out of.
 
 ## Who decides what
@@ -66,7 +67,12 @@ its own.
 
 ### 1. Start
 
-The encounter is started with the opponent's identity. The model narrates the
+The encounter is started with the opponents: each monster's identity and how
+many of it there are. Opponents of a monster that comes more than once are
+numbered, by id and by name (`mill-rat-1`, "Mill Rat 1"); one that comes once
+keeps the monster's id and name. Every tool that concerns an opponent names it
+by its id; `opponent` names the only one, and is refused while there are
+several. The model narrates the
 premise and asks every player for **initiative**: a d20 plus their Dexterity
 modifier, rolled and added at the table.
 
@@ -80,7 +86,9 @@ Each reported total is recorded, together with the Dexterity modifier the
 player added: a tie with the opponent cannot be decided without it, and the
 model cannot see the opponent's total to know whether to ask. The modifier is
 held for the encounter only, not on the character. The code rolls the
-opponent's initiative when the encounter starts. Once every character has a
+opponents' initiative when the encounter starts: one roll per monster, shared
+by all opponents of that stat block, as the SRD suggests for a group of the
+same creatures. They act one after another, in their numbered order. Once every character has a
 value, the turn order is fixed for the encounter:
 
 - highest first
@@ -93,13 +101,16 @@ When several characters tie with the opponent, each is placed against the
 opponent by the rule above: those whose modifier is at least the opponent's go
 before it, the others after it, and each of those two groups keeps the order
 the players reported. That can put a later-reported character first; the
-pairwise rule against the opponent wins over the reporting order.
+pairwise rule against the opponent wins over the reporting order. Opponents
+that tie with each other go in the order of their Dexterity modifiers, highest
+first, and a character tied with several is placed before the first of them
+whose modifier is not higher than its own.
 
 A total can be recorded again, to correct it, until the order is fixed; after
 that the order stands for the encounter.
 
-The order and the current round are public. The opponent's initiative total is
-not.
+The order and the current round are public. The opponents' initiative totals
+are not.
 
 ### 3. A character's turn
 
@@ -138,11 +149,12 @@ is adjudicated narratively by the model in iteration 001. It may set a
 condition through a tool; it may not change a number by describing it.
 
 The turn ends when the model ends it through a tool. The next combatant in the
-order acts; after the last one, a new round starts.
+order acts; after the last one, a new round starts. An opponent that is down
+is passed over.
 
-### 4. The opponent's turn
+### 4. An opponent's turn
 
-The model decides what the opponent does and whom it targets — including
+Each opponent acts on its own turn. The model decides what the opponent does and whom it targets — including
 whether it attacks at all. For an attack it names one of the opponent's
 declared attacks, the target character and the mode (normal, advantage,
 disadvantage). The code then:
@@ -161,14 +173,16 @@ outcome from the narration and from the status panel, not from a dice record.
 A multiattack is the model calling the attack tool once per attack. The
 opponent's stat block declares how many attacks it has; the code refuses more
 than that in one turn. For that count to mean anything, the code accepts the
-opponent's attacks only on the opponent's turn — there are no reactions in
-iteration 001 — and gives them back when the turn passes.
+opponent's attacks only on its own turn — there are no reactions in
+iteration 001 — and gives them back when the turn passes. Each opponent counts
+its own attacks.
 
 ### 5. End
 
 The model ends the encounter with an outcome: `opponent_defeated`,
 `opponent_fled`, `party_fled`, `party_defeated`, `parley`. The code refuses
-`opponent_defeated` while the opponent has hit points left and
+`opponent_defeated` while any opponent has hit points left, naming those still
+standing, and
 `party_defeated` while any character is conscious, so the outcome and the state
 cannot disagree.
 
@@ -194,8 +208,10 @@ Applied by the code, in this order, whoever the target is:
 
 At 0 hit points:
 
-- **The opponent** is defeated. Whether it dies, collapses or surrenders is
-  narration.
+- **An opponent** is down. Whether it dies, collapses or surrenders is
+  narration. It takes no more turns, and the code refuses its attacks and
+  saving throws, attacks on it and further damage to it; conditions can still
+  be set and removed.
 - **A character** falls unconscious: the code sets the `unconscious` condition.
   If the damage left over after reaching 0 is at least the character's maximum
   hit points, the character dies outright, and the code sets `dead` instead.
@@ -217,7 +233,7 @@ removes `unconscious` and `stable`.
 ## Conditions
 
 The system holds active conditions for characters
-([ADR-0004](../adr/0004-character-state-ownership.md)) and for the opponent.
+([ADR-0004](../adr/0004-character-state-ownership.md)) and for each opponent.
 Any condition name from the SRD can be set and removed through a tool, plus
 `stable` and `dead`.
 
@@ -274,10 +290,10 @@ the narration tells the outcome in words, never the DC.
 
 | On the table's stream | Only on the game master's stream |
 | --- | --- |
-| Narration | The opponent's armour class, hit points, conditions |
+| Narration | The opponents' armour class, hit points, conditions |
 | Party state: every field ADR-0004 assigns to the system | Every roll record |
 | Whose turn it is, and the round | Every tool call, its arguments and its result |
-| That an encounter started and ended, the opponent's name, the outcome | The model's plan |
+| That an encounter started and ended, the opponents' names and which are down, the outcome | The model's plan |
 
 ## The tools this implies
 
@@ -288,7 +304,7 @@ follows the table above.
 
 | Tool | Changes | Notes |
 | --- | --- | --- |
-| `start_encounter` | encounter, opponent | rolls the opponent's initiative |
+| `start_encounter` | encounter, opponents | one initiative roll per monster |
 | `record_initiative` | turn order | one call per character, with the Dexterity modifier |
 | `resolve_player_attack` | nothing | returns hit, miss or critical hit |
 | `opponent_saving_throw` | nothing | returns success or failure |
@@ -314,7 +330,7 @@ dice are named as the table names them: a roll reaches the model as
 
 ## Deliberately not in iteration 001
 
-- More than one opponent, and allies or summoned creatures
+- Allies or summoned creatures
 - Positions, distance, movement, reach, opportunity attacks — there is no map
 - Reactions, legendary actions, lair actions, recharge abilities
 - Spellcasting by the opponent

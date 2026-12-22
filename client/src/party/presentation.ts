@@ -12,6 +12,12 @@ export function initials(name: string): string {
   return letters.toUpperCase()
 }
 
+// Who the party fights, for the header: the one opponent's name, or how many.
+export function opponentsLabel(encounter: Encounter, t: Strings): string {
+  const [first, ...more] = encounter.opponents
+  return more.length === 0 ? first.name : t.header.opponents(encounter.opponents.length)
+}
+
 export function roundLabel(encounter: Encounter, t: Strings): string {
   if (encounter.outcome) return t.state.ended
   return encounter.round === 0 ? t.state.rollingInitiative : t.state.round(encounter.round)

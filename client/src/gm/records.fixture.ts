@@ -11,6 +11,7 @@ function header() {
 }
 
 export const ogre: Opponent = {
+  id: 'ogre',
   monster: 'ogre',
   name: 'Ogre',
   armour_class: 11,
@@ -52,7 +53,7 @@ export const session: JournalRecord[] = [
     ...header(),
     type: 'tool_call',
     name: 'start_encounter',
-    arguments: { opponent_id: 'ogre' },
+    arguments: { opponents: [{ monster: 'ogre' }] },
     ok: true,
     result: { opponent: 'Ogre', rolls: [{ purpose: 'Ogre: initiative' }] },
     reason: null,

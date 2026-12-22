@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "TableContract",
-  "description": "The table's event contract, version 1. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.",
+  "description": "The table's event contract, version 2. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.",
   "type": "object",
   "properties": {
     "contract_version": {
-      "const": 1
+      "const": 2
     },
     "event": {
       "$ref": "#/$defs/TableEvent"
@@ -219,10 +219,14 @@
     },
     "Encounter": {
       "additionalProperties": false,
-      "description": "What the table may know about the encounter (docs/domain/combat.md).\n\nThe opponent's numbers are not here: they are hidden from the table and\nbelong to the opponent's own state (#31).",
+      "description": "What the table may know about the encounter (docs/domain/combat.md).\n\nThe opponents' numbers are not here: they are hidden from the table and\nbelong to each opponent's own state.",
       "properties": {
-        "opponent_name": {
-          "type": "string"
+        "opponents": {
+          "items": {
+            "$ref": "#/$defs/EncounterOpponent"
+          },
+          "minItems": 1,
+          "type": "array"
         },
         "round": {
           "default": 0,
@@ -270,13 +274,38 @@
         }
       },
       "required": [
-        "opponent_name",
+        "opponents",
         "round",
         "turn_order",
         "current_turn",
         "outcome"
       ],
       "title": "Encounter",
+      "type": "object"
+    },
+    "EncounterOpponent": {
+      "additionalProperties": false,
+      "description": "One opponent as the table may know it: who it is, and whether it is down.",
+      "properties": {
+        "id": {
+          "description": "Unique in the encounter: ogre, or mill-rat-2 among several.",
+          "type": "string"
+        },
+        "name": {
+          "description": "As the table reads it: Ogre, or Mill Rat 2 among several.",
+          "type": "string"
+        },
+        "down": {
+          "description": "At 0 hit points: it takes no more turns.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "down"
+      ],
+      "title": "EncounterOpponent",
       "type": "object"
     },
     "EncounterUpdated": {

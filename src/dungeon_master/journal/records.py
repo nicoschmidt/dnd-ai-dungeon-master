@@ -20,7 +20,7 @@ from ..events.contract import DeclaredAction, EncounterUpdated, PartyUpdated, Re
 from ..session.party import Condition
 from ..settings import CredentialMode
 
-JOURNAL_VERSION = 1
+JOURNAL_VERSION = 2
 
 # In the serialisation schema, fields with defaults are always present, so the
 # game master view's generated types do not make `type` optional.
@@ -89,10 +89,11 @@ class Rolled(Record):
 
 
 class Opponent(BaseModel):
-    """The opponent as only the game master sees it."""
+    """One opponent as only the game master sees it."""
 
     model_config = _CONFIG
 
+    id: str = Field(description="Unique in the encounter: ogre, or mill-rat-2 among several.")
     monster: str = Field(description="The monster's id in the adventure.")
     name: str
     armour_class: int
@@ -100,11 +101,11 @@ class Opponent(BaseModel):
     max_hit_points: int
     conditions: list[Condition]
     attacks_this_turn: int
-    initiative: int = Field(description="The opponent's initiative total.")
+    initiative: int = Field(description="The initiative total its stat block rolled.")
 
 
 class OpponentUpdated(BaseModel):
-    """The opponent's state changed. Hidden: never on the table's stream."""
+    """One opponent's state changed. Hidden: never on the table's stream."""
 
     model_config = _CONFIG
 

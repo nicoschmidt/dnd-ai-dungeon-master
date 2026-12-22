@@ -13,7 +13,7 @@ The authoritative declaration is the code: the Pydantic models in
 committed. A test fails when the schema is stale, and CI fails when the
 TypeScript is.
 
-The contract is versioned (`CONTRACT_VERSION`, currently 1) and changed
+The contract is versioned (`CONTRACT_VERSION`, currently 2) and changed
 deliberately, like the adventure schema. The version goes up when an existing
 shape changes — a field renamed, removed or given a new meaning. An addition
 that every existing reader can ignore does not change it.
@@ -56,8 +56,8 @@ ids, and rebuilds its state instead of appending to it.
 The status panel (`client/src/party/StatusPanel.tsx`) is the table screen's
 state pane, beside the narration. It renders the party and the encounter from
 that state, which is to say from `party_updated` and `encounter_updated` and
-nothing else: one card per character, and the opponent by name with the turn
-order, whoever acts now marked. Below 1024 px a compact strip above the
+nothing else: one card per character, and the opponents by name with the turn
+order, those that are down marked, whoever acts now marked. Below 1024 px a compact strip above the
 narration (`client/src/party/StateStrip.tsx`) takes its place, rendered from
 the same state. The input below the narration preselects and marks the
 character whose turn `encounter_updated` says it is.
@@ -70,7 +70,7 @@ self-describing on its own. Every field is always present; a field without a
 value is `null`.
 
 The list is closed. `TableEvent` is a discriminated union, and an event that is
-not on it cannot be built, let alone sent. Hidden information — the opponent's
+not on it cannot be built, let alone sent. Hidden information — the opponents'
 numbers, roll records, tool calls, the plan — has no event type here at all; it
 belongs to the game master's stream
 ([ADR-0006](adr/0006-game-master-view-and-session-journal.md)).
@@ -95,10 +95,11 @@ has a type off it, or when the stream sends one during a fight.
 else (ADR-0005, commitment 2).
 
 **The encounter** carries what [docs/domain/combat.md](domain/combat.md)
-makes public: the opponent's name, the round (0 until the turn order is fixed),
-the turn order as a list of combatants, the index of whoever acts now, and the
-outcome once it has ended. The opponent's armour class and hit points are not
-in it.
+makes public: the opponents, each with its id, its name and whether it is
+down; the round (0 until the turn order is fixed); the turn order as a list of
+combatants, an opponent under its own id; the index of whoever acts now; and
+the outcome once it has ended. The opponents' armour class and hit points are
+not in it.
 
 **Error codes:**
 
@@ -174,11 +175,11 @@ does not name.
 
 | Tool | Arguments |
 | --- | --- |
-| `start_encounter` | `opponent_id` |
+| `start_encounter` | `opponents`: each a `monster` id and its `count` (1 to 30) |
 | `record_initiative` | `character_id`, `total`, `dexterity_modifier` |
-| `resolve_player_attack` | `character_id`, `total`, `natural_roll` (1 or 20, optional) |
-| `opponent_saving_throw` | `ability`, `dc`, `mode` |
-| `opponent_attack` | `attack`, `target_id`, `mode` |
+| `resolve_player_attack` | `character_id`, `total`, `natural_roll` (1 or 20, optional), `opponent_id` |
+| `opponent_saving_throw` | `opponent_id`, `ability`, `dc`, `mode` |
+| `opponent_attack` | `opponent_id`, `attack`, `target_id`, `mode` |
 | `apply_damage` | `target`, `amount`, `damage_type`, `halved_on_save`, `critical` |
 | `heal` | `character_id`, `amount` |
 | `set_temporary_hit_points` | `character_id`, `amount` |
@@ -188,7 +189,12 @@ does not name.
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor` |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
 
-`target` is a character's id or `opponent`. `mode` is `normal`, `advantage` or
+`target` is a character's id or an opponent's. `start_encounter` numbers the
+opponents of a monster that comes more than once (`mill-rat-1`, `mill-rat-2`);
+one that comes once keeps the monster's id. `opponent_id` and `target` take
+`opponent` for the only opponent, and a tool refuses it while there are
+several, naming them. A downed opponent takes no more turns, and every action
+against it but a condition is refused. `mode` is `normal`, `advantage` or
 `disadvantage`. `damage_type`, `ability`, `condition` and `outcome` take the
 SRD's names, in lower case.
 
@@ -210,11 +216,11 @@ the party and the encounter before and after the handler. When either differs,
 it publishes `party_updated` or `encounter_updated` with the new state. No
 tool declares what it changes, so none can forget to say so.
 
-**The opponent's state is hidden.** Its hit points, conditions, initiative and
-the attacks it has made this turn are session state the `ToolBox` does not
-compare, so no change to them produces an event on the table's stream. The
-table learns of the opponent from `encounter_updated` — its name and its place
-in the turn order — and from the narration. Results go to the model, which is
+**The opponents' state is hidden.** Their hit points, conditions, initiative
+and the attacks each has made this turn are session state the `ToolBox` does
+not compare, so no change to them produces an event on the table's stream. The
+table learns of the opponents from `encounter_updated` — their names, their
+places in the turn order and whether they are down — and from the narration. Results go to the model, which is
 the dungeon master and may know everything.
 
 **Every roll the code makes is in the result**, under `rolls`: purpose,

@@ -85,7 +85,7 @@ describe('the game master view', () => {
 
   it('shows the opponent’s hidden numbers', async () => {
     await live()
-    const opponent = within(screen.getByRole('region', { name: 'Opponent' }))
+    const opponent = within(screen.getByRole('region', { name: 'Opponents' }))
 
     expect(opponent.getByText('Ogre')).toBeTruthy()
     expect(opponent.getByText('11')).toBeTruthy()
@@ -115,7 +115,7 @@ describe('the game master view', () => {
       'start_encounter',
       'update_plan',
     ])
-    expect(calls.getByText('{"opponent_id":"ogre"}')).toBeTruthy()
+    expect(calls.getByText('{"opponents":[{"monster":"ogre"}]}')).toBeTruthy()
     expect(calls.getByText('Ogre: initiative — 1d20-1: 11 − 1 = 10')).toBeTruthy()
     expect(calls.getByText('refused')).toBeTruthy()
     expect(calls.getByText("No tool 'cast_fireball'.")).toBeTruthy()

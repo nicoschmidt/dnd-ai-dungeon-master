@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Rolled } from '../contract/journal.ts'
+import type { EncounterOpponent } from '../contract/index.ts'
+import type { JournalRecord, Opponent, Rolled } from '../contract/journal.ts'
 import { en } from '../language/en.ts'
 import { applyRecord, describeRoll, initialGameMasterState, tokens } from './gmState.ts'
 import { ogre, session } from './records.fixture.ts'
@@ -9,7 +10,49 @@ const state = session.reduce(applyRecord, initialGameMasterState)
 
 describe('the game master state', () => {
   it('holds the opponent as its last update left it', () => {
-    expect(state.opponent).toEqual(ogre)
+    expect(state.opponents).toEqual([ogre])
+  })
+
+  it('holds each of several opponents, and a new encounter replaces them', () => {
+    const rat = (n: number): Opponent => ({ ...ogre, id: `mill-rat-${n}`, name: `Mill Rat ${n}` })
+    const header = {
+      seq: 0,
+      at: '2026-12-22T19:30:00Z',
+      session_id: 's1',
+      version: 1,
+      type: 'state_event' as const,
+      tool_call: null,
+    }
+    const updated = (opponent: Opponent): JournalRecord => ({
+      ...header,
+      stream: 'game_master',
+      event: { type: 'opponent_updated', opponent },
+    })
+    const encounter = (first: string, ...more: string[]): JournalRecord => ({
+      ...header,
+      stream: 'table',
+      event: {
+        type: 'encounter_updated',
+        encounter: {
+          opponents: [first, ...more].map((id) => ({ id, name: id, down: false })) as [
+            EncounterOpponent,
+            ...EncounterOpponent[],
+          ],
+          round: 0,
+          turn_order: [],
+          current_turn: null,
+          outcome: null,
+        },
+      },
+    })
+
+    const two = [encounter('mill-rat-1', 'mill-rat-2'), updated(rat(1)), updated(rat(2))]
+    const fought = [...session, ...two, updated({ ...rat(2), current_hit_points: 0 })]
+
+    expect(fought.reduce(applyRecord, initialGameMasterState).opponents).toEqual([
+      rat(1),
+      { ...rat(2), current_hit_points: 0 },
+    ])
   })
 
   it('keeps every plan, the current one last', () => {

@@ -338,9 +338,9 @@ def test_the_encounter_tools_fight_the_packages_mill_rat_on_fixed_dice() -> None
 
     # The rat's initiative: 8 + its Dexterity modifier of +2 (score 15).
     dice.then(8)
-    started = call("start_encounter", opponent_id="mill-rat")
+    started = call("start_encounter", opponents=[{"monster": "mill-rat"}])
     assert started.ok, started.reason
-    assert started.data["attacks"] == ["Bite"]
+    assert started.data["opponents"][0]["attacks"] == ["Bite"]
     assert started.data["rolls"][0]["modifier"] == 2
 
     # Brann goes first on 12; the rat's 10 is second.

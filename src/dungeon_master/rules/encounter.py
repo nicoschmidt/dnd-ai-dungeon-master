@@ -24,13 +24,27 @@ def check_attack_allowed(attacks_made: int, attacks_per_turn: int) -> Refused | 
     return None
 
 
-def next_turn(order_length: int, current: int | None, round: int) -> tuple[int, int]:
-    """(next combatant's index, round). After the last combatant a new round begins."""
-    if current is None:
-        return 0, max(round, 1)
-    if current + 1 >= order_length:
-        return 0, round + 1
-    return current + 1, round
+def next_turn(can_act: Sequence[bool], current: int | None, round: int) -> tuple[int, int]:
+    """(next combatant's index, round). After the last combatant a new round begins.
+
+    `can_act` holds, for each place in the turn order, whether that combatant
+    still takes turns: a downed opponent does not, and is passed over.
+    """
+    if not any(can_act):
+        raise ValueError("nobody in the turn order can act")
+    index, round = (0, max(round, 1)) if current is None else (current + 1, round)
+    while True:
+        if index >= len(can_act):
+            index, round = 0, round + 1
+        if can_act[index]:
+            return index, round
+        index += 1
+
+
+@dataclass(frozen=True)
+class OpponentStatus:
+    name: str
+    current_hit_points: int
 
 
 @dataclass(frozen=True)
@@ -45,11 +59,19 @@ class CharacterStatus:
 
 
 def check_outcome(
-    outcome: Outcome, opponent_hit_points: int, party: Sequence[CharacterStatus]
+    outcome: Outcome, opponents: Sequence[OpponentStatus], party: Sequence[CharacterStatus]
 ) -> Refused | None:
-    """Refuse an outcome the state contradicts, so the two cannot disagree."""
-    if outcome == "opponent_defeated" and opponent_hit_points > 0:
-        return Refused(f"The opponent still has {opponent_hit_points} hit points.")
+    """Refuse an outcome the state contradicts, so the two cannot disagree.
+
+    `opponent_defeated` means every opponent of the encounter is down.
+    """
+    standing = [o for o in opponents if o.current_hit_points > 0]
+    if outcome == "opponent_defeated" and standing:
+        return Refused(
+            "Still standing: "
+            + ", ".join(f"{o.name} ({o.current_hit_points} hit points)" for o in standing)
+            + "."
+        )
     if outcome == "party_defeated":
         conscious = [c.name for c in party if c.conscious]
         if conscious:

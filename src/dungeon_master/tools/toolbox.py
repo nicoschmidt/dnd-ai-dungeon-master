@@ -38,7 +38,7 @@ class ToolBox:
     read-aloud block newly among the revealed paths is published as
     `read_aloud`, so no adventure text reaches the table unrevealed.
 
-    The opponent's state and the plan are compared too, but never published:
+    The opponents' state and the plan are compared too, but never published:
     they are hidden. Their changes go to the journal only, which the game
     master's stream carries.
 
@@ -84,11 +84,11 @@ class ToolBox:
         # even if a handler changed something and then refused.
         after = self._snapshot()
         table = self._table_events(before, after)
-        hidden = (
-            [OpponentUpdated(opponent=after.opponent)]
-            if after.opponent is not None and after.opponent != before.opponent
-            else []
-        )
+        hidden = [
+            OpponentUpdated(opponent=opponent)
+            for opponent in after.opponents
+            if opponent not in before.opponents
+        ]
         data = result.model_dump(mode="json")["data"]
         call = self._journal.write(
             ToolCalled,
@@ -127,21 +127,22 @@ class ToolBox:
 
     def _snapshot(self) -> "_Snapshot":
         encounter = self._state.encounter
-        opponent = self._state.opponent
         return _Snapshot(
             party=[c.model_dump() for c in self._state.party],
             encounter=encounter.model_dump() if encounter else None,
-            opponent=None
-            if opponent is None
-            else Opponent(
-                monster=opponent.monster.id,
-                name=opponent.monster.name,
-                armour_class=opponent.monster.armour_class,
-                current_hit_points=opponent.current_hit_points,
-                max_hit_points=opponent.monster.hit_points,
-                conditions=list(opponent.conditions),
-                attacks_this_turn=opponent.attacks_this_turn,
-                initiative=opponent.initiative.total,
+            opponents=tuple(
+                Opponent(
+                    id=o.id,
+                    monster=o.monster.id,
+                    name=o.name,
+                    armour_class=o.monster.armour_class,
+                    current_hit_points=o.current_hit_points,
+                    max_hit_points=o.monster.hit_points,
+                    conditions=list(o.conditions),
+                    attacks_this_turn=o.attacks_this_turn,
+                    initiative=o.initiative.total,
+                )
+                for o in self._state.opponents
             ),
             plan=self._state.plan,
             revealed=tuple(self._state.revealed),
@@ -171,6 +172,6 @@ class _Snapshot:
 
     party: list[dict[str, Any]]
     encounter: dict[str, Any] | None
-    opponent: Opponent | None
+    opponents: tuple[Opponent, ...]
     plan: str | None
     revealed: tuple[str, ...]

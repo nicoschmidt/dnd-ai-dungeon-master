@@ -1,7 +1,5 @@
 """The turn order and its tie rules (docs/domain/combat.md)."""
 
-import pytest
-
 from dungeon_master.rules.initiative import InitiativeEntry, turn_order
 
 
@@ -9,8 +7,8 @@ def character(id: str, total: int, dex: int = 0) -> InitiativeEntry:
     return InitiativeEntry(id, "character", total, dex)
 
 
-def opponent(total: int, dex: int = 0) -> InitiativeEntry:
-    return InitiativeEntry("ogre", "opponent", total, dex)
+def opponent(total: int, dex: int = 0, id: str = "ogre") -> InitiativeEntry:
+    return InitiativeEntry(id, "opponent", total, dex)
 
 
 def ids(entries) -> list[str]:
@@ -41,6 +39,24 @@ def test_in_a_three_way_tie_each_character_is_placed_against_the_opponent() -> N
     assert ids(entries) == ["b", "ogre", "a"]
 
 
-def test_more_than_one_opponent_is_not_iteration_001() -> None:
-    with pytest.raises(ValueError):
-        turn_order([opponent(10), opponent(12)])
+def test_opponents_of_one_stat_block_act_one_after_another() -> None:
+    rats = [opponent(14, dex=2, id="mill-rat-1"), opponent(14, dex=2, id="mill-rat-2")]
+
+    assert ids([character("a", 16), *rats, character("b", 9)]) == [
+        "a",
+        "mill-rat-1",
+        "mill-rat-2",
+        "b",
+    ]
+
+
+def test_in_a_tie_with_several_opponents_each_character_finds_its_place() -> None:
+    entries = [
+        character("a", 12, dex=1),
+        character("b", 12, dex=4),
+        opponent(12, dex=0, id="villager"),
+        opponent(12, dex=3, id="wolf"),
+    ]
+
+    # Wolf (3) before villager (0); b beats both, a only the villager.
+    assert ids(entries) == ["b", "wolf", "a", "villager"]

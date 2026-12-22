@@ -27,7 +27,8 @@ export interface GameMasterState {
   seed: number | null
   configuration: Configuration | null
   credentialMode: Configuration['credential_mode'] | null
-  opponent: Opponent | null
+  // The current encounter's opponents, each as its last update left it.
+  opponents: Opponent[]
   // Every plan the dungeon master wrote, the current one last.
   plans: PlanUpdated[]
   calls: ToolCallEntry[]
@@ -38,7 +39,7 @@ export const initialGameMasterState: GameMasterState = {
   seed: null,
   configuration: null,
   credentialMode: null,
-  opponent: null,
+  opponents: [],
   plans: [],
   calls: [],
   turns: [],
@@ -67,14 +68,28 @@ export function applyRecord(state: GameMasterState, record: JournalRecord): Game
         ),
       }
     case 'state_event':
-      return record.event.type === 'opponent_updated'
-        ? { ...state, opponent: record.event.opponent }
-        : state
+      switch (record.event.type) {
+        case 'opponent_updated':
+          return { ...state, opponents: updated(state.opponents, record.event.opponent) }
+        case 'encounter_updated': {
+          // A new encounter's opponents replace the last one's.
+          const ids = new Set(record.event.encounter?.opponents.map((o) => o.id))
+          return { ...state, opponents: state.opponents.filter((o) => ids.has(o.id)) }
+        }
+        default:
+          return state
+      }
     case 'plan_update':
       return { ...state, plans: [...state.plans, record] }
     case 'model_turn':
       return { ...state, turns: [...state.turns, { turn: record, cost: turnCost(state, record) }] }
   }
+}
+
+function updated(opponents: Opponent[], opponent: Opponent): Opponent[] {
+  return opponents.some((o) => o.id === opponent.id)
+    ? opponents.map((o) => (o.id === opponent.id ? opponent : o))
+    : [...opponents, opponent]
 }
 
 function turnCost(state: GameMasterState, turn: ModelTurn): number | null {

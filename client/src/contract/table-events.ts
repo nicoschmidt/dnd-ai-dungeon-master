@@ -13,10 +13,10 @@ export type TableEvent =
   TurnStarted | NarrationDelta | TurnFinished | PartyUpdated | EncounterUpdated | ReadAloudRevealed | TableError
 
 /**
- * The table's event contract, version 1. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.
+ * The table's event contract, version 2. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.
  */
 export interface TableContract {
-  contract_version: 1
+  contract_version: 2
   event: TableEvent
   action: DeclaredAction
   party_entry: PartyEntry
@@ -133,14 +133,17 @@ export interface EncounterUpdated {
 /**
  * What the table may know about the encounter (docs/domain/combat.md).
  *
- * The opponent's numbers are not here: they are hidden from the table and
- * belong to the opponent's own state (#31).
+ * The opponents' numbers are not here: they are hidden from the table and
+ * belong to each opponent's own state.
  *
  * This interface was referenced by `TableContract`'s JSON-Schema
  * via the `definition` "Encounter".
  */
 export interface Encounter {
-  opponent_name: string
+  /**
+   * @minItems 1
+   */
+  opponents: [EncounterOpponent, ...EncounterOpponent[]]
   /**
    * 0 until the turn order is fixed.
    */
@@ -154,6 +157,26 @@ export interface Encounter {
    * Set when the encounter has ended.
    */
   outcome: ('opponent_defeated' | 'opponent_fled' | 'party_fled' | 'party_defeated' | 'parley') | null
+}
+/**
+ * One opponent as the table may know it: who it is, and whether it is down.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "EncounterOpponent".
+ */
+export interface EncounterOpponent {
+  /**
+   * Unique in the encounter: ogre, or mill-rat-2 among several.
+   */
+  id: string
+  /**
+   * As the table reads it: Ogre, or Mill Rat 2 among several.
+   */
+  name: string
+  /**
+   * At 0 hit points: it takes no more turns.
+   */
+  down: boolean
 }
 /**
  * One place in the turn order.

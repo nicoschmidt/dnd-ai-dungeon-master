@@ -5,6 +5,7 @@ import type { DeclaredAction } from './contract/index.ts'
 import { useStrings } from './language/strings.ts'
 import { Narration } from './Narration.tsx'
 import { PartyDialog } from './party/PartyDialog.tsx'
+import { opponentsLabel } from './party/presentation.ts'
 import { SavePartyButton } from './party/SavePartyButton.tsx'
 import { StateStrip } from './party/StateStrip.tsx'
 import { StatusPanel } from './party/StatusPanel.tsx'
@@ -45,7 +46,7 @@ function App() {
           <p className="fight-pill">
             <span className="dot" aria-hidden="true" />
             <span>
-              {t.header.fightAgainst} <strong>{fight.opponent_name}</strong>
+              {t.header.fightAgainst} <strong>{opponentsLabel(fight, t)}</strong>
             </span>
             <span className="round">
               · {fight.round === 0 ? t.header.rollingInitiative : t.header.round(fight.round)}

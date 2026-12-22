@@ -43,11 +43,12 @@ export function StatusPanel({ party, encounter }: Props) {
   )
 }
 
-// The opponent appears by name only: its numbers are hidden information and
-// are not in `encounter_updated` at all.
+// The opponents appear by name, and as down once they are: their numbers are
+// hidden information and are not in `encounter_updated` at all.
 function Fight({ encounter }: { encounter: Encounter }) {
   const t = useStrings()
   const current = currentCombatant(encounter)
+  const down = new Set(encounter.opponents.filter((o) => o.down).map((o) => o.id))
 
   return (
     <section aria-labelledby="fight-heading">
@@ -72,7 +73,9 @@ function Fight({ encounter }: { encounter: Encounter }) {
                 <span className="tag">{t.state.onTurn}</span>
               ) : (
                 combatant.kind === 'opponent' && (
-                  <span className="opponent">{t.state.opponent}</span>
+                  <span className="opponent">
+                    {down.has(combatant.id) ? t.state.down : t.state.opponent}
+                  </span>
                 )
               )}
             </li>

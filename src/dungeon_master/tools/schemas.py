@@ -13,15 +13,31 @@ from ..rules.saving_throws import Ability
 from ..session.party import Condition
 
 OPPONENT = "opponent"
-TARGET_DESCRIPTION = f"A character's id, or {OPPONENT!r} for the opponent."
+OPPONENT_DESCRIPTION = (
+    f"The opponent's id, as start_encounter returned it. {OPPONENT!r} names the only "
+    "opponent, and is refused while there are several."
+)
+TARGET_DESCRIPTION = (
+    f"A character's id, or an opponent's id. {OPPONENT!r} names the only opponent, and is "
+    "refused while there are several."
+)
 
 
 class Arguments(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class OpponentsOfAKind(Arguments):
+    monster: str = Field(description="The monster's id in the adventure.")
+    count: int = Field(default=1, ge=1, le=30, description="How many of it there are.")
+
+
 class StartEncounter(Arguments):
-    opponent_id: str = Field(description="The opponent's identity in the adventure.")
+    opponents: list[OpponentsOfAKind] = Field(
+        min_length=1,
+        description="Who the party fights: each monster once, with how many of it. "
+        "Several of one monster are numbered: mill-rat-1, mill-rat-2.",
+    )
 
 
 class RecordInitiative(Arguments):
@@ -34,6 +50,9 @@ class RecordInitiative(Arguments):
 
 class ResolvePlayerAttack(Arguments):
     character_id: str = Field(description="The attacking character.")
+    opponent_id: str = Field(
+        default=OPPONENT, description="The opponent attacked. " + OPPONENT_DESCRIPTION
+    )
     total: int = Field(description="The attack total the player reported.")
     natural_roll: int | None = Field(
         default=None,
@@ -44,12 +63,18 @@ class ResolvePlayerAttack(Arguments):
 
 
 class OpponentSavingThrow(Arguments):
+    opponent_id: str = Field(
+        default=OPPONENT, description="The opponent who saves. " + OPPONENT_DESCRIPTION
+    )
     ability: Ability
     dc: int = Field(ge=1, description="The spell save DC the player named.")
     mode: Mode = "normal"
 
 
 class OpponentAttack(Arguments):
+    opponent_id: str = Field(
+        default=OPPONENT, description="The opponent who attacks. " + OPPONENT_DESCRIPTION
+    )
     attack: str = Field(description="The name of one of the opponent's declared attacks.")
     target_id: str = Field(description="The character the opponent attacks.")
     mode: Mode = "normal"

@@ -17,7 +17,7 @@ from dungeon_master.events.contract import (
     table_event_adapter,
 )
 from dungeon_master.session.party import Character
-from dungeon_master.session.state import Combatant, Encounter
+from dungeon_master.session.state import Combatant, Encounter, EncounterOpponent
 
 
 def _character(**overrides) -> Character:
@@ -40,7 +40,7 @@ EVENTS = [
     PartyUpdated(party=[_character(current_hit_points=17, conditions=["prone"])]),
     EncounterUpdated(
         encounter=Encounter(
-            opponent_name="Ogre",
+            opponents=[EncounterOpponent(id="ogre", name="Ogre", down=False)],
             round=1,
             turn_order=[
                 Combatant(kind="character", id="brann", name="Brann"),
