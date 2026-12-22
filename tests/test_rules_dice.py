@@ -5,7 +5,7 @@ import random
 import pytest
 from fakes import FixedDice
 
-from dungeon_master.rules.dice import roll_d20, roll_dice
+from dungeon_master.rules.dice import parse_dice, roll_d20, roll_dice, roll_expression
 
 
 def test_a_normal_d20_keeps_its_one_die() -> None:
@@ -30,6 +30,31 @@ def test_damage_dice_add_the_modifier_once() -> None:
     roll = roll_dice(FixedDice(3, 8), "test", 2, 8, 4)
 
     assert (roll.dice, roll.total, roll.expression) == ((3, 8), 15, "2d8+4")
+
+
+@pytest.mark.parametrize(
+    ("expression", "parts"), [("1d4+1", (1, 4, 1)), ("2d6", (2, 6, 0)), ("3d8-2", (3, 8, -2))]
+)
+def test_a_dice_expression_reads_as_count_sides_and_modifier(
+    expression: str, parts: tuple[int, int, int]
+) -> None:
+    assert parse_dice(expression) == parts
+
+
+def test_a_dice_expression_rolls_as_it_reads() -> None:
+    roll = roll_expression(FixedDice(3), "Mill Rat: how many", "1d4+1")
+
+    assert (roll.purpose, roll.dice, roll.total, roll.expression) == (
+        "Mill Rat: how many",
+        (3,),
+        4,
+        "1d4+1",
+    )
+
+
+def test_what_is_not_a_dice_expression_is_refused() -> None:
+    with pytest.raises(ValueError, match="not a dice expression"):
+        parse_dice("d20")
 
 
 def test_a_roll_records_its_purpose_and_mode() -> None:

@@ -13,11 +13,11 @@ table sees.
 from collections.abc import Set
 from dataclasses import asdict
 
-from ..adventure.models import ReadAloud, Secret
+from ..adventure.models import Encounter as EncounterContent, ReadAloud, Secret
 from ..adventure.paths import Nested, nested, with_article
 from ..adventure.repository import UnknownContent
 from ..rules import attacks, damage, healing, saving_throws
-from ..rules.dice import RollRecord, roll_d20
+from ..rules.dice import RollRecord, roll_d20, roll_expression
 from ..rules.encounter import (
     CharacterStatus,
     OpponentStatus,
@@ -267,21 +267,35 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
     if state.encounter is not None and state.encounter.outcome is None:
         names = ", ".join(o.name for o in state.encounter.opponents)
         return ToolResult.refused(f"An encounter against {names} is already running.")
-    listed = [group.monster for group in args.opponents]
-    twice = sorted({m for m in listed if listed.count(m) > 1})
-    if twice:
-        return ToolResult.refused(
-            f"List each monster once, with how many of it there are: {', '.join(twice)}."
-        )
-    groups = []
-    for group in args.opponents:
+    rolls: list[RollRecord] = []
+    if args.encounter is not None:
         try:
-            groups.append((context.adventure.monster(group.monster), group.count))
+            found = context.adventure.resolve(args.encounter)
+        except UnknownContent as error:
+            return ToolResult.refused(str(error))
+        if not isinstance(found, Nested) or not isinstance(found.item, EncounterContent):
+            kind = found.kind if isinstance(found, Nested) else "entity"
+            return ToolResult.refused(
+                f"{args.encounter!r} names {with_article(kind)}, not an encounter."
+            )
+        counts = _counted(context, found.item, len(state.party), rolls)
+    else:
+        assert args.opponents is not None  # the schema asks for one of the two
+        listed = [group.monster for group in args.opponents]
+        twice = sorted({m for m in listed if listed.count(m) > 1})
+        if twice:
+            return ToolResult.refused(
+                f"List each monster once, with how many of it there are: {', '.join(twice)}."
+            )
+        counts = {group.monster: group.count for group in args.opponents}
+    groups = []
+    for monster_id, count in counts.items():
+        try:
+            groups.append((context.adventure.monster(monster_id), count))
         except UnknownContent as error:
             return ToolResult.refused(str(error))
 
     opponents: list[OpponentState] = []
-    rolls: list[RollRecord] = []
     for monster, count in groups:
         for n in range(1, count + 1):
             numbered = count > 1
@@ -313,6 +327,25 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
         waiting_for_initiative=[c.name for c in state.party],
         rolls=_rolls(*rolls),
     )
+
+
+def _counted(
+    context: ToolContext, encounter: EncounterContent, party_size: int, rolls: list[RollRecord]
+) -> dict[str, int]:
+    """How many of each monster the encounter has for the party: a dice count is rolled.
+
+    A monster listed twice counts once, with both counts added up.
+    """
+    counts: dict[str, int] = {}
+    for opponent in encounter.opponents_for(party_size):
+        count = opponent.count_for(party_size)
+        if isinstance(count, str):
+            name = context.adventure.monster(opponent.monster).name
+            roll = roll_expression(context.dice, f"{name}: how many", count)
+            rolls.append(roll)
+            count = roll.total
+        counts[opponent.monster] = counts.get(opponent.monster, 0) + count
+    return counts
 
 
 def record_initiative(context: ToolContext, args: schemas.RecordInitiative) -> ToolResult:

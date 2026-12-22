@@ -4,7 +4,9 @@ Their meaning is docs/domain/combat.md's; the descriptions here are what the
 model reads, so they say what to pass rather than how the code works.
 """
 
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..rules.damage import DamageType
 from ..rules.dice import Mode
@@ -33,11 +35,25 @@ class OpponentsOfAKind(Arguments):
 
 
 class StartEncounter(Arguments):
-    opponents: list[OpponentsOfAKind] = Field(
-        min_length=1,
-        description="Who the party fights: each monster once, with how many of it. "
-        "Several of one monster are numbered: mill-rat-1, mill-rat-2.",
+    """Either an encounter of the adventure, by its path, or the opponents themselves."""
+
+    encounter: str | None = Field(
+        default=None,
+        description="The full path of an encounter in the adventure: old-mill/a3/rats. "
+        "The code works out its opponents for the party.",
     )
+    opponents: list[OpponentsOfAKind] | None = Field(
+        default=None,
+        min_length=1,
+        description="For a fight the adventure does not name: each monster once, with how "
+        "many of it. Several of one monster are numbered: mill-rat-1, mill-rat-2.",
+    )
+
+    @model_validator(mode="after")
+    def _one_of_them(self) -> Self:
+        if (self.encounter is None) == (self.opponents is None):
+            raise ValueError("give either encounter or opponents")
+        return self
 
 
 class RecordInitiative(Arguments):

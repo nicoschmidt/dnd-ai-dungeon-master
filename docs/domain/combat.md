@@ -67,8 +67,12 @@ its own.
 
 ### 1. Start
 
-The encounter is started with the opponents: each monster's identity and how
-many of it there are. Opponents of a monster that comes more than once are
+The encounter is started with the opponents: an encounter of the adventure,
+by its path, when the dungeon master judges that its trigger is met, or for a
+fight the adventure does not name, each monster's identity and how many of it
+there are. For an encounter of the adventure the code works out the opponents
+for the party at the table, from its `scaling` and its counts, and rolls a
+count given as dice. Opponents of a monster that comes more than once are
 numbered, by id and by name (`mill-rat-1`, "Mill Rat 1"); one that comes once
 keeps the monster's id and name. Every tool that concerns an opponent names it
 by its id; `opponent` names the only one, and is refused while there are

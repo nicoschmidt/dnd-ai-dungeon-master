@@ -175,7 +175,7 @@ does not name.
 
 | Tool | Arguments |
 | --- | --- |
-| `start_encounter` | `opponents`: each a `monster` id and its `count` (1 to 30) |
+| `start_encounter` | either `encounter`, the path of an encounter in the adventure such as `old-mill/a3/rats`, or `opponents`: each a `monster` id and its `count` (1 to 30) |
 | `record_initiative` | `character_id`, `total`, `dexterity_modifier` |
 | `resolve_player_attack` | `character_id`, `total`, `natural_roll` (1 or 20, optional), `opponent_id` |
 | `opponent_saving_throw` | `opponent_id`, `ability`, `dc`, `mode` |
@@ -188,6 +188,11 @@ does not name.
 | `end_encounter` | `outcome` |
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor` |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
+
+`start_encounter` with an `encounter` path works out its opponents for the
+party at the table, as [the adventure package](adventure-package.md) describes
+an encounter's `scaling` and counts. A dice count is rolled, and the roll is in
+the result. A path that names no encounter is refused, naming it.
 
 `target` is a character's id or an opponent's. `start_encounter` numbers the
 opponents of a monster that comes more than once (`mill-rat-1`, `mill-rat-2`);
