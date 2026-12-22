@@ -86,9 +86,8 @@ Each reported total is recorded, together with the Dexterity modifier the
 player added: a tie with the opponent cannot be decided without it, and the
 model cannot see the opponent's total to know whether to ask. The modifier is
 held for the encounter only, not on the character. The code rolls the
-opponents' initiative when the encounter starts: one roll per monster, shared
-by all opponents of that stat block, as the SRD suggests for a group of the
-same creatures. They act one after another, in their numbered order. Once every character has a
+opponents' initiative when the encounter starts, one roll for each opponent,
+so each takes its own place in the turn order. Once every character has a
 value, the turn order is fixed for the encounter:
 
 - highest first
@@ -154,10 +153,10 @@ is passed over.
 
 ### 4. An opponent's turn
 
-Each opponent acts on its own turn. The model decides what the opponent does and whom it targets — including
-whether it attacks at all. For an attack it names one of the opponent's
-declared attacks, the target character and the mode (normal, advantage,
-disadvantage). The code then:
+Each opponent acts on its own turn. The model decides what the opponent does
+and whom it targets — including whether it attacks at all. For an attack it
+names one of the opponent's declared attacks, the target character and the
+mode (normal, advantage, disadvantage). The code then:
 
 1. rolls the d20 in that mode and adds the attack's bonus
 2. natural 1 misses, natural 20 is a critical hit, otherwise compare with the
@@ -304,7 +303,7 @@ follows the table above.
 
 | Tool | Changes | Notes |
 | --- | --- | --- |
-| `start_encounter` | encounter, opponents | one initiative roll per monster |
+| `start_encounter` | encounter, opponents | rolls each opponent's initiative |
 | `record_initiative` | turn order | one call per character, with the Dexterity modifier |
 | `resolve_player_attack` | nothing | returns hit, miss or critical hit |
 | `opponent_saving_throw` | nothing | returns success or failure |
