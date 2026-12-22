@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from fakes import Call, Fail, Say, ScriptedDungeonMaster
+from fakes import Call, Fail, Say, ScriptedDungeonMaster, seat
 
 from dungeon_master.api.app import (
     JournalInsideRepository,
@@ -58,6 +58,7 @@ def brann() -> PartyEntry:
 
 
 async def play(table: TableSession, action: DeclaredAction = ACTION) -> None:
+    seat(table)
     table.declare_action(action)
     await table.turns.wait()
 
@@ -72,11 +73,9 @@ def read(path: Path) -> list:
 async def test_a_tool_call_is_journaled_with_its_rolls_and_the_state_it_changed() -> None:
     dungeon_master = ScriptedDungeonMaster(Call("start_encounter", START_OGRE))
     table = TableSession(dungeon_master, seed=7)
-    table.enter_party(brann())
-
     await play(table)
 
-    call, roll, public, hidden = table.journal.records[2:6]
+    call, roll, public, hidden = table.journal.records[1:5]
     (result,) = dungeon_master.results
     assert isinstance(call, ToolCalled)
     assert (call.name, call.ok) == ("start_encounter", True)
@@ -107,8 +106,6 @@ async def test_a_hidden_change_is_journaled_but_never_sent_to_the_table() -> Non
         ),
         seed=7,
     )
-    table.enter_party(brann())
-
     await play(table)
 
     call = table.journal.records[-3]
@@ -227,7 +224,6 @@ async def test_the_file_holds_every_record_as_one_line_of_json(tmp_path: Path) -
         ScriptedDungeonMaster(Say("Roll."), Call("start_encounter", START_OGRE)),
         journal_dir=tmp_path,
     )
-    table.enter_party(brann())
     await play(table)
     await table.close()
 

@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "JournalContract",
-  "description": "The session journal's records, version 2. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.",
+  "description": "The session journal's records, version 3. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.",
   "type": "object",
   "properties": {
     "journal_version": {
-      "const": 2
+      "const": 3
     },
     "record": {
       "$ref": "#/$defs/JournalRecord"
@@ -176,7 +176,7 @@
           "type": "string"
         },
         "version": {
-          "default": 2,
+          "default": 3,
           "type": "integer"
         },
         "type": {
@@ -394,7 +394,7 @@
     },
     "ModelTurn": {
       "additionalProperties": false,
-      "description": "One declared action answered: what it cost, what ran it, and what it said.",
+      "description": "One turn of the dungeon master: what it cost, what ran it, and what it said.",
       "properties": {
         "seq": {
           "description": "The record's place in the session, from 1.",
@@ -410,7 +410,7 @@
           "type": "string"
         },
         "version": {
-          "default": 2,
+          "default": 3,
           "type": "integer"
         },
         "type": {
@@ -422,15 +422,22 @@
           "type": "string"
         },
         "action": {
-          "$ref": "#/$defs/DeclaredAction",
-          "description": "The declared action as the player sent it."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeclaredAction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The declared action as the player sent it; null when the turn is the opening."
         },
         "narration": {
           "description": "Everything the table was told in this turn.",
           "type": "string"
         },
         "latency_ms": {
-          "description": "From the action's acceptance to the turn's end.",
+          "description": "From the turn's start to its end.",
           "minimum": 0,
           "type": "number"
         },
@@ -701,7 +708,7 @@
           "type": "string"
         },
         "version": {
-          "default": 2,
+          "default": 3,
           "type": "integer"
         },
         "type": {
@@ -800,7 +807,7 @@
           "type": "string"
         },
         "version": {
-          "default": 2,
+          "default": 3,
           "type": "integer"
         },
         "type": {
@@ -1069,7 +1076,7 @@
           "type": "string"
         },
         "version": {
-          "default": 2,
+          "default": 3,
           "type": "integer"
         },
         "type": {
@@ -1130,7 +1137,7 @@
           "type": "string"
         },
         "version": {
-          "default": 2,
+          "default": 3,
           "type": "integer"
         },
         "type": {
@@ -1185,7 +1192,7 @@
           "type": "string"
         },
         "version": {
-          "default": 2,
+          "default": 3,
           "type": "integer"
         },
         "type": {
@@ -1274,7 +1281,7 @@
           "type": "string"
         },
         "version": {
-          "default": 2,
+          "default": 3,
           "type": "integer"
         },
         "type": {

@@ -13,16 +13,16 @@ export type TableEvent =
   TurnStarted | NarrationDelta | TurnFinished | PartyUpdated | EncounterUpdated | ReadAloudRevealed | TableError
 
 /**
- * The table's event contract, version 2. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.
+ * The table's event contract, version 3. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.
  */
 export interface TableContract {
-  contract_version: 2
+  contract_version: 3
   event: TableEvent
   action: DeclaredAction
   party_entry: PartyEntry
 }
 /**
- * A declared action was accepted, and the dungeon master is answering it.
+ * The dungeon master is answering a declared action, or opening the scene.
  *
  * This interface was referenced by `TableContract`'s JSON-Schema
  * via the `definition` "TurnStarted".
@@ -30,7 +30,10 @@ export interface TableContract {
 export interface TurnStarted {
   type: 'turn_started'
   turn_id: string
-  action: DeclaredAction
+  /**
+   * The declared action as the player sent it; null when the turn is the opening.
+   */
+  action: DeclaredAction | null
 }
 /**
  * What a player typed: the declared action and the dice they rolled.

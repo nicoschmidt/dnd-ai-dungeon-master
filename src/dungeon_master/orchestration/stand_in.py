@@ -19,10 +19,17 @@ class StandInDungeonMaster:
         self._delay = delay
         self.last_turn: TurnRecord | None = None
 
-    async def take_turn(self, action: DeclaredAction, tools: ToolBox) -> AsyncIterator[str]:
-        speaker = next((c.name for c in tools.party() if c.id == action.character_id), None)
-        declared = f"You declared, {speaker}" if speaker else "You declared"
-        text = f"No dungeon master is connected yet. {declared}: {action.text}"
+    async def take_turn(
+        self, action: DeclaredAction | None, tools: ToolBox
+    ) -> AsyncIterator[str]:
+        text = f"No dungeon master is connected yet. {_answer(action, tools)}"
         for word in re.findall(r"\S+\s*", text):
             await asyncio.sleep(self._delay)
             yield word
+
+
+def _answer(action: DeclaredAction | None, tools: ToolBox) -> str:
+    if action is None:
+        return "The party is entered. What do you do?"
+    speaker = next((c.name for c in tools.party() if c.id == action.character_id), None)
+    return f"You declared{f', {speaker}' if speaker else ''}: {action.text}"

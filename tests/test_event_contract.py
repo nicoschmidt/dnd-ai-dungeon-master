@@ -35,6 +35,7 @@ def _character(**overrides) -> Character:
 
 EVENTS = [
     TurnStarted(turn_id="t1", action=DeclaredAction(text="I attack, 17", character_id="brann")),
+    TurnStarted(turn_id="t0", action=None),
     NarrationDelta(turn_id="t1", text="Der Oger "),
     TurnFinished(turn_id="t1"),
     PartyUpdated(party=[_character(current_hit_points=17, conditions=["prone"])]),

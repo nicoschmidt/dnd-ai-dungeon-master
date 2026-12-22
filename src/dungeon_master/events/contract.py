@@ -1,5 +1,7 @@
 """The events on the table's stream, and the declared action that starts a turn.
 
+One turn has no declared action: the opening, which the entered party starts.
+
 Narration and state are separate event types (ADR-0005, commitment 2): a
 number on the status panel arrives as `party_updated`, never inside
 `narration_delta`. The set of event types is closed by construction, because
@@ -37,7 +39,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from ..session.party import Character, CharacterEntry, PartyEntry
 from ..session.state import Encounter
 
-CONTRACT_VERSION = 2
+CONTRACT_VERSION = 3
 
 
 class _Model(BaseModel):
@@ -56,11 +58,13 @@ class DeclaredAction(_Model):
 
 
 class TurnStarted(_Model):
-    """A declared action was accepted, and the dungeon master is answering it."""
+    """The dungeon master is answering a declared action, or opening the scene."""
 
     type: Literal["turn_started"] = "turn_started"
     turn_id: str
-    action: DeclaredAction
+    action: DeclaredAction | None = Field(
+        description="The declared action as the player sent it; null when the turn is the opening."
+    )
 
 
 class NarrationDelta(_Model):

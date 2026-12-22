@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { TableEvent } from '../contract/index.ts'
-import { applyEvent, initialTableState, type TableState } from './tableState.ts'
+import { applyEvent, initialTableState, openingFailed, type TableState } from './tableState.ts'
 
 function play(...events: TableEvent[]): TableState {
   return events.reduce(applyEvent, initialTableState)
@@ -40,5 +40,44 @@ describe('a turn', () => {
       { kind: 'read_aloud', path: 'old-mill/a3/trapdoor/found', text },
       { kind: 'narration', text: 'Who goes first?' },
     ])
+  })
+})
+
+describe('the opening', () => {
+  const opened: TableEvent = { type: 'turn_started', turn_id: 't0', action: null }
+  const failed: TableEvent = {
+    type: 'error',
+    code: 'agent_failed',
+    message: 'Try again.',
+    turn_id: 't0',
+  }
+  const finished: TableEvent = { type: 'turn_finished', turn_id: 't0' }
+
+  it('is a turn without an action', () => {
+    const state = play(opened, { type: 'narration_delta', turn_id: 't0', text: 'Rain.' })
+
+    expect(state.busy).toBe(true)
+    expect(state.turns).toEqual([
+      {
+        id: 't0',
+        action: null,
+        passages: [{ kind: 'narration', text: 'Rain.' }],
+        finished: false,
+      },
+    ])
+  })
+
+  it('can be started again once it has failed, until another turn starts', () => {
+    expect(openingFailed(play(opened, finished))).toBe(false)
+    expect(openingFailed(play(opened, failed))).toBe(false)
+    expect(openingFailed(play(opened, failed, finished))).toBe(true)
+    expect(openingFailed(play(opened, failed, finished, started))).toBe(false)
+  })
+
+  it('is not what failed when a declared action did', () => {
+    const state = play(opened, finished, started, failed, { ...finished, turn_id: 't1' })
+
+    expect(state.error).not.toBeNull()
+    expect(openingFailed(state)).toBe(false)
   })
 })

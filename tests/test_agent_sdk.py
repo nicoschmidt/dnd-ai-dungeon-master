@@ -18,6 +18,7 @@ from claude_agent_sdk import (
     StreamEvent,
     SystemMessage,
 )
+from fakes import seat
 from table_client import client, frames
 
 from dungeon_master.adventure.builtin import iteration_001_repository
@@ -26,7 +27,6 @@ from dungeon_master.events.contract import PartyUpdated
 from dungeon_master.orchestration.agent_sdk import AgentSdkDungeonMaster, _sdk_tool
 from dungeon_master.orchestration.credentials import CredentialSwitch
 from dungeon_master.orchestration.prompt import fight_prompt
-from dungeon_master.session.party import Character
 from dungeon_master.settings import Settings
 from dungeon_master.tools.registry import TOOLS
 
@@ -93,17 +93,7 @@ def app_with(tmp_path: Path, query: ScriptedQuery, **overrides):
     app = create_app(
         tmp_path / "no-build", dungeon_master, settings=config, credentials=credentials
     )
-    app.state.session.state.party.append(
-        Character(
-            id="brann",
-            name="Brann",
-            character_class="Fighter",
-            level=3,
-            armour_class=16,
-            max_hit_points=28,
-            current_hit_points=28,
-        )
-    )
+    seat(app.state.session)
     return app, dungeon_master
 
 

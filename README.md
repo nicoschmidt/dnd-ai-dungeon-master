@@ -10,14 +10,14 @@ the players what they do, and adjudicating the results they roll.
 Early. Iteration 001 — one combat encounter — is under way; see
 [`docs/iterations/`](docs/iterations/README.md). What exists so far: one
 process that serves the API and the built client; the table's event stream,
-with narration arriving word by word; a form to enter the party and a status
-panel that shows it; an input for the declared action, with the acting
-character preselected; the rules of combat in deterministic code; an opponent,
-the SRD's Ogre, through the adventure port; and the dungeon master's tools,
-which run a whole encounter against it — initiative, attacks, saving throws,
-damage, turns and the outcome — with the opponent's numbers hidden from the
-table. The dungeon master is a Claude agent, on your own Claude subscription
-or on an API key.
+with narration arriving word by word; a form to enter the party, after which
+the dungeon master opens the scene, and a status panel that shows it; an input
+for the declared action, with the acting character preselected; the rules of
+combat in deterministic code; an opponent, the SRD's Ogre, through the
+adventure port; and the dungeon master's tools, which run a whole encounter
+against it — initiative, attacks, saving throws, damage, turns and the outcome
+— with the opponent's numbers hidden from the table. The dungeon master is a
+Claude agent, on your own Claude subscription or on an API key.
 
 ## Running it
 
@@ -156,9 +156,14 @@ Then open <http://localhost:5173>, not port 8000.
 curl -N http://127.0.0.1:8000/api/session/stream
 ```
 
-and in another, declare an action:
+and in another, enter a party, which starts the opening, and then declare an
+action:
 
 ```bash
+curl -X PUT http://127.0.0.1:8000/api/session/party \
+  -H 'content-type: application/json' \
+  -d '{"characters": [{"name": "Brann", "character_class": "Fighter", "level": 3,
+       "armour_class": 16, "max_hit_points": 28}]}'
 curl -X POST http://127.0.0.1:8000/api/session/actions \
   -H 'content-type: application/json' -d '{"text": "I attack the ogre, 17"}'
 ```

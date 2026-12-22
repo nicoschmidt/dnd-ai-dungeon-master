@@ -80,7 +80,9 @@ class AgentSdkDungeonMaster:
             cwd=self._agent_dir,
         )
 
-    async def take_turn(self, action: DeclaredAction, tools: ToolBox) -> AsyncIterator[str]:
+    async def take_turn(
+        self, action: DeclaredAction | None, tools: ToolBox
+    ) -> AsyncIterator[str]:
         mode = self._credentials.mode
         self.last_turn = TurnRecord(model=self._model, credential_mode=mode)
         options = self.options(tools)
@@ -168,11 +170,11 @@ def _limit_reached(mode: CredentialMode) -> DungeonMasterError:
         return DungeonMasterError(
             "usage_limit_reached",
             "The Claude subscription's usage limit is reached. Switch the dungeon master "
-            f"to the API key ({SWITCH_HINT}) and declare the action again.",
+            f"to the API key ({SWITCH_HINT}) and try again.",
         )
     return DungeonMasterError(
         "usage_limit_reached",
-        "The API key's rate limit is reached. Wait a moment, then declare the action again.",
+        "The API key's rate limit is reached. Wait a moment, then try again.",
     )
 
 
@@ -183,7 +185,7 @@ def _assistant_error(mode: CredentialMode, error: str) -> Exception:
         return DungeonMasterError(
             "authentication_failed",
             "Claude Code is not logged in on this machine: run `claude /login` or "
-            "`claude setup-token`, then declare the action again."
+            "`claude setup-token`, then try again."
             if mode == "subscription"
             else "The API key was rejected. Check DM_ANTHROPIC_API_KEY.",
         )

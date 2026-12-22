@@ -9,6 +9,7 @@ import { opponentsLabel } from './party/presentation.ts'
 import { SavePartyButton } from './party/SavePartyButton.tsx'
 import { StateStrip } from './party/StateStrip.tsx'
 import { StatusPanel } from './party/StatusPanel.tsx'
+import { openingFailed } from './stream/tableState.ts'
 import { useTableStream } from './stream/useTableStream.ts'
 
 function App() {
@@ -20,12 +21,16 @@ function App() {
   // The fight is running from the start of an encounter until its outcome.
   const fight = state.encounter && !state.encounter.outcome ? state.encounter : null
 
-  async function declare(action: DeclaredAction): Promise<boolean> {
-    const response = await fetch('/api/session/actions', {
-      method: 'POST',
+  // Both start a turn, whose narration and changes arrive on the stream.
+  const declare = (action: DeclaredAction) =>
+    startTurn('/api/session/actions', {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(action),
-    }).catch(() => null)
+    })
+  const openAgain = () => startTurn('/api/session/opening')
+
+  async function startTurn(url: string, request: RequestInit = {}): Promise<boolean> {
+    const response = await fetch(url, { method: 'POST', ...request }).catch(() => null)
 
     if (response?.status === 202) {
       setSendError(null)
@@ -64,9 +69,11 @@ function App() {
             {t.header.partyFixed}
           </button>
         ) : (
-          <button type="button" className="party-button" onClick={() => setEditingParty(true)}>
-            {state.party.length === 0 ? t.header.enterParty : t.header.editParty}
-          </button>
+          state.party.length > 0 && (
+            <button type="button" className="party-button" onClick={() => setEditingParty(true)}>
+              {t.header.editParty}
+            </button>
+          )
         )}
       </header>
 
@@ -74,14 +81,34 @@ function App() {
 
       <main className="story">
         <Narration turns={state.turns} party={state.party} />
-        {state.error && <p role="alert">{t.errors[state.error.code]}</p>}
+        {state.error && (
+          <div role="alert">
+            <p>
+              {t.errors[state.error.code]} {!openingFailed(state) && t.send.declareAgain}
+            </p>
+            {openingFailed(state) && (
+              <button type="button" className="secondary" onClick={() => void openAgain()}>
+                {t.send.openAgain}
+              </button>
+            )}
+          </div>
+        )}
         {sendError && <p role="alert">{sendError}</p>}
-        <ActionForm
-          party={state.party}
-          encounter={state.encounter}
-          busy={state.busy}
-          onDeclare={declare}
-        />
+        {state.party.length === 0 ? (
+          <section className="action enter-party">
+            <p>{t.start.invitation}</p>
+            <button type="button" className="primary" onClick={() => setEditingParty(true)}>
+              {t.start.enterParty}
+            </button>
+          </section>
+        ) : (
+          <ActionForm
+            party={state.party}
+            encounter={state.encounter}
+            busy={state.busy}
+            onDeclare={declare}
+          />
+        )}
       </main>
 
       <StatusPanel party={state.party} encounter={state.encounter} />

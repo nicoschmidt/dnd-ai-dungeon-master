@@ -8,7 +8,7 @@ against a scripted dungeon master, as at the table.
 from pathlib import Path
 
 import pytest
-from fakes import Call, FixedDice, Say, ScriptedDungeonMaster
+from fakes import Call, FixedDice, Say, ScriptedDungeonMaster, seat
 
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
 from dungeon_master.adventure.paths import known_connections, nested
@@ -239,6 +239,7 @@ async def test_no_table_event_carries_what_the_party_has_not_discovered() -> Non
     )
     hidden_before = hidden_texts(table.state.revealed)
 
+    seat(table)
     table.declare_action(DeclaredAction(text="I move the sacks"))
     await table.turns.wait()
     table.events.close()

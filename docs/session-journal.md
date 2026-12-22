@@ -61,7 +61,7 @@ Every line is one JSON object with this header:
 | `seq` | The record's place in the session, from 1, without gaps. |
 | `at` | When it was written, in UTC (ISO 8601). |
 | `session_id` | The session's id. |
-| `version` | The journal format's version, `JOURNAL_VERSION`, currently 2. |
+| `version` | The journal format's version, `JOURNAL_VERSION`, currently 3. |
 | `type` | One of the types below. |
 
 Records refer to each other by `seq`.
@@ -160,13 +160,13 @@ nothing.
 
 ### `model_turn`
 
-One declared action answered, written just before `turn_finished`.
+One turn of the dungeon master, written just before `turn_finished`.
 
 | Field | Meaning |
 | --- | --- |
-| `turn_id`, `action` | The turn, and the declared action as the player sent it. |
+| `turn_id`, `action` | The turn, and the declared action as the player sent it; `null` when the turn is [the opening](event-contract.md#the-opening). |
 | `narration` | Everything the table was told in this turn. |
-| `latency_ms` | From the action's acceptance to the turn's end. |
+| `latency_ms` | From the turn's start to its end. |
 | `error` | The error code the table was sent, when the turn failed. |
 | `model`, `credential_mode` | What the turn ran on. |
 | `agent_session_id` | The agent session the SDK resumes each turn. |

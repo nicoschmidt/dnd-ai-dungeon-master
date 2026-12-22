@@ -13,21 +13,23 @@ export const en = {
   },
   send: {
     busy: 'The dungeon master is still answering the last action.',
-    failed: 'The action did not reach the dungeon master. Try again.',
+    failed: 'That did not reach the dungeon master. Try again.',
+    declareAgain: 'Declare the action again.',
+    openAgain: 'Start the opening again',
   },
   // A failed turn, by its error code. The event's own message is English and
   // technical; the backend's terminal has it (docs/event-contract.md).
   errors: {
-    agent_failed: 'The dungeon master could not finish this turn. Declare the action again.',
+    agent_failed: 'The dungeon master could not finish this turn.',
     authentication_failed:
       'The dungeon master could not log in: Claude Code is not logged in on this machine, or ' +
-      'the API key was rejected. The backend’s terminal says which. Then declare the action again.',
+      'the API key was rejected. The backend’s terminal says which.',
     credential_mismatch:
       'The dungeon master would have run on another credential than the chosen one, so it was ' +
       'stopped before anything reached the model. The backend’s terminal says which.',
     usage_limit_reached:
       'The usage limit is reached: the subscription’s, or the API key’s rate limit. The ' +
-      'backend’s terminal says which, and what to do. Then declare the action again.',
+      'backend’s terminal says which, and what to do.',
   } satisfies Record<TableError['code'], string>,
   header: {
     fightAgainst: 'Fight against',
@@ -35,8 +37,12 @@ export const en = {
     rollingInitiative: 'rolling initiative',
     round: (round: number) => `round ${round}`,
     partyFixed: 'The party is fixed for this encounter',
-    enterParty: 'Enter the party',
     editParty: 'Edit the party',
+  },
+  // Until there is a party: what the page offers in the place of the input.
+  start: {
+    invitation: 'Once your party is entered, the dungeon master begins the story.',
+    enterParty: 'Enter the party',
   },
   action: {
     form: 'Declare an action',
@@ -59,7 +65,8 @@ export const en = {
   },
   narration: {
     label: 'Narration',
-    empty: 'The story begins with what you do.',
+    empty: 'The story has not begun yet.',
+    speaking: 'The dungeon master is speaking…',
     readAloud: 'Read aloud',
   },
   state: {
@@ -180,6 +187,7 @@ export const en = {
     switchFailed: 'The switch did not reach the backend.',
     turns: 'Turns',
     noTurns: 'No turn yet.',
+    opening: 'Opening',
     turn: (index: number) => `Turn ${index}`,
     model: 'Model',
     noModel: 'no model',

@@ -1,4 +1,4 @@
-"""What the dungeon master is told: once per session, and with every declared action.
+"""What the dungeon master is told: once per session, and with every turn.
 
 Written for this project. The rules it states are docs/domain/combat.md's; what
 is played comes from the adventure, never from this file: iteration 001's
@@ -127,6 +127,14 @@ The scene in this session plays at one location. The party stays there.
 {location}
 """
 
+OPENING = """\
+The party has just been entered, and nobody has declared anything yet. Open the \
+scene. If the adventure's text has an arrival with a read-aloud block that fits, \
+reveal it first; otherwise set the scene in your own words, from what you know of \
+the place and of how the party comes to be there. Do not say or decide what the \
+characters do, and do not start a fight yet. End by asking the group what they do.\
+"""
+
 
 def fight_prompt(language: Language, adventure: AdventureRepository) -> str:
     """The system prompt for iteration 001's built-in fight."""
@@ -251,11 +259,10 @@ def _opponent(adventure: AdventureRepository, opponent: Opponent) -> str:
 
 
 def turn_prompt(
-    action: DeclaredAction, party: list[Character], encounter: Encounter | None
+    action: DeclaredAction | None, party: list[Character], encounter: Encounter | None
 ) -> str:
-    """The declared action, with the public state the table sees right now."""
-    speaker = next((c.name for c in party if c.id == action.character_id), None)
-    lines = [f"{speaker or 'The table'} declares: {action.text}", "", "The party now:"]
+    """The declared action, or the opening, with the public state the table sees right now."""
+    lines = [_declared(action, party) if action else OPENING, "", "The party now:"]
     for c in party:
         temporary = f" +{c.temporary_hit_points} temporary" if c.temporary_hit_points else ""
         conditions = f", {', '.join(c.conditions)}" if c.conditions else ""
@@ -275,3 +282,8 @@ def turn_prompt(
         acting = encounter.turn_order[encounter.current_turn or 0].name
         lines.append(f"\nRound {encounter.round}, {acting}'s turn.")
     return "\n".join(lines)
+
+
+def _declared(action: DeclaredAction, party: list[Character]) -> str:
+    speaker = next((c.name for c in party if c.id == action.character_id), None)
+    return f"{speaker or 'The table'} declares: {action.text}"

@@ -10,7 +10,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from fakes import Call, Say, ScriptedScene
+from fakes import Call, Say, ScriptedScene, seat
 
 from dungeon_master.adventure.builtin import iteration_001_repository
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
@@ -178,6 +178,7 @@ async def test_a_scripted_scene_sends_the_table_exactly_what_was_revealed() -> N
         adventure=ADVENTURE,
     )
 
+    seat(table)
     for text in ("We walk up to the mill", "We go into the grain store", "I move the sacks"):
         table.declare_action(DeclaredAction(text=text))
         await table.turns.wait()
