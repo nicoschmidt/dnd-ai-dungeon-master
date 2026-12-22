@@ -9,7 +9,8 @@
  * This interface was referenced by `TableContract`'s JSON-Schema
  * via the `definition` "TableEvent".
  */
-export type TableEvent = TurnStarted | NarrationDelta | TurnFinished | PartyUpdated | EncounterUpdated | TableError
+export type TableEvent =
+  TurnStarted | NarrationDelta | TurnFinished | PartyUpdated | EncounterUpdated | ReadAloudRevealed | TableError
 
 /**
  * The table's event contract, version 1. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.
@@ -164,6 +165,27 @@ export interface Combatant {
   kind: 'character' | 'opponent'
   id: string
   name: string
+}
+/**
+ * A read-aloud block the dungeon master revealed, word for word.
+ *
+ * The table shows it as boxed text, set apart from the narration. Only a
+ * revealed block is ever sent: its text is the adventure's own, and reaches
+ * the table no other way.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "ReadAloudRevealed".
+ */
+export interface ReadAloudRevealed {
+  type: 'read_aloud'
+  /**
+   * Where the block sits in the adventure: old-mill/a3/enter.
+   */
+  path: string
+  /**
+   * Its paragraphs, unchanged.
+   */
+  text: string[]
 }
 /**
  * Something went wrong that the table should know about.

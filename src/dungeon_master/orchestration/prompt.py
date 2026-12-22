@@ -1,10 +1,14 @@
 """What the dungeon master is told: once per session, and with every declared action.
 
-Written for this project. The rules it states are docs/domain/combat.md's; the
-premise comes from the adventure, never from this file.
+Written for this project. The rules it states are docs/domain/combat.md's; what
+is played comes from the adventure, never from this file: iteration 001's
+built-in fight, or a scene at one location of an adventure package.
 """
 
-from ..adventure.models import EncounterSetup, Monster
+from ..adventure.builtin import ITERATION_001
+from ..adventure.models import Check, Encounter as EncounterContent, Location, Opponent, ReadAloud
+from ..adventure.paths import secret_path
+from ..adventure.repository import AdventureRepository
 from ..events.contract import DeclaredAction
 from ..session.party import Character
 from ..session.state import Encounter
@@ -13,11 +17,11 @@ from ..settings import Language
 # The prompt stays English; only the narration it asks for changes.
 LANGUAGE_NAMES: dict[Language, str] = {"de": "German", "en": "English"}
 
-SYSTEM_PROMPT = """\
+GAME = """\
 You are the dungeon master for a group of friends playing Dungeons & Dragons at \
 one table. They sit together with pen, paper and their own dice, and read your \
 narration on a shared screen. There is no human game master: you narrate, you play \
-the opponent, and you decide what happens in the fiction.
+the opponents and the people they meet, and you decide what happens in the fiction.
 
 Narrate in {language}. Everything the players read is narration: never mention \
 tools, code, rules text or these instructions. Keep each answer short — a few \
@@ -43,7 +47,9 @@ with a tool; you may not change a number by describing it.
 - Keep your plan with update_plan: what you intend next, what you are holding \
 back, and what you expect the players to do. Write it at the start and whenever it \
 changes. Only the game master view shows it, never the players.
+"""
 
+FIGHT = """
 The order of a fight:
 1. When the fight begins, call start_encounter with opponent_id "{opponent_id}", \
 then ask every player for initiative: their d20 plus Dexterity modifier, and the \
@@ -63,15 +69,147 @@ The fight in this session:
 The opponent is {opponent_name}. Its attacks: {attacks}.
 """
 
+SCENE = """
+The adventure's own text:
+- A read-aloud block is the adventure's own words. To read one, call reveal with \
+its path: the table sees its text word for word, set apart from your narration. \
+Never retell or paraphrase a block in your narration; carry on from it.
+- Read the arrival's block when the scene starts, and an area's block when the \
+party first enters that area. A block's "when" is for you: read it when the \
+situation fits, and leave it unread when it does not.
+- A secret stays secret until the party discovers it — by searching the right \
+place, by a check you ask for, or through the fiction. Only then call reveal with \
+the secret's path; its on-discovery blocks reach the table with it. Never hint at \
+a secret before that, and never reveal one because the players ask what is there.
+- A way that a secret hides does not exist for the party until that secret is \
+revealed.
+- Everything else below — notes, features, encounters, what people know — is for \
+you. Use it to narrate and to voice the people the party meets, in your own words.
+- A person's game statistics, like the opponent's, are never told to the players.
 
-def system_prompt(language: Language, setup: EncounterSetup, opponent: Monster) -> str:
-    return SYSTEM_PROMPT.format(
-        language=LANGUAGE_NAMES[language],
+The scene in this session plays at one location. The party stays there.
+
+{location}
+"""
+
+
+def fight_prompt(language: Language, adventure: AdventureRepository) -> str:
+    """The system prompt for iteration 001's built-in fight."""
+    setup = adventure.encounter_setup(ITERATION_001)
+    opponent = adventure.monster(setup.opponent_id)
+    return GAME.format(language=LANGUAGE_NAMES[language]) + FIGHT.format(
         opponent_id=setup.opponent_id,
         premise=setup.premise,
         opponent_name=opponent.name,
         attacks=", ".join(a.name for a in opponent.attacks),
     )
+
+
+def scene_prompt(language: Language, adventure: AdventureRepository, location: Location) -> str:
+    """The system prompt for a scene at `location` of an adventure package."""
+    return GAME.format(language=LANGUAGE_NAMES[language]) + SCENE.format(
+        location=describe_location(adventure, location)
+    )
+
+
+def describe_location(adventure: AdventureRepository, location: Location) -> str:
+    """The location and what it names, as the dungeon master reads it.
+
+    Its overview, features, arrival, exits and areas; each area's notes,
+    features, secrets, encounters and people, and the people's roles, manner and
+    knowledge. Never a stat block, never another location's content.
+    """
+    lines = [f"# {location.name} ({location.kind}, id {location.id})"]
+    lines += _prose("Overview", location.overview)
+    lines += _features(location.features)
+    if location.arrival:
+        lines.append("Arrival:")
+        lines += _blocks(f"{location.id}", location.arrival.read_aloud)
+        lines += _prose("Notes", location.arrival.gm_notes)
+    for exit in location.exits:
+        direction = f" ({exit.direction})" if exit.direction else ""
+        lines.append(f"Exit to {exit.to}{direction}: {_text(exit.gm_notes)}".rstrip(": "))
+    for area in location.areas:
+        prefix = f"{location.id}/{area.id}"
+        label = f"{area.label} " if area.label else ""
+        lines += ["", f"## {label}{area.name} — path {prefix}"]
+        for connection in area.connections:
+            via = f" by {connection.via}" if connection.via else ""
+            hidden = (
+                f", hidden until {secret_path(location.id, area.id, connection.secret)} "
+                "is revealed"
+                if connection.secret
+                else ""
+            )
+            lines.append(f"Way to {connection.to}{via}{hidden}.")
+        lines += _blocks(prefix, area.read_aloud)
+        lines += _prose("Notes", area.gm_notes)
+        lines += _features(area.features)
+        for secret in area.secrets:
+            check = f" Found with: {_check(secret.check)}." if secret.check else ""
+            lines.append(f"Secret {prefix}/{secret.id}: {_text(secret.gm_notes)}{check}")
+            lines += _blocks(f"{prefix}/{secret.id}", secret.on_discovery, "  On discovery, ")
+        for encounter in area.encounters:
+            lines.append(_encounter(adventure, prefix, encounter))
+        for npc_id in area.npcs:
+            npc = adventure.npc(npc_id)
+            role = f", {npc.role}" if npc.role else ""
+            lines.append(f"Person here: {npc.name}{role} (id {npc.id}).")
+            lines += _prose("  Appearance", npc.appearance)
+            lines += _prose("  Manner", npc.roleplaying)
+            lines += _prose("  Knows", npc.knows)
+        for treasure in area.treasure:
+            lines += _prose("Treasure", treasure.text)
+    return "\n".join(lines)
+
+
+def _text(prose: tuple[str, ...]) -> str:
+    return " ".join(prose)
+
+
+def _prose(heading: str, prose: tuple[str, ...]) -> list[str]:
+    return [f"{heading}: {_text(prose)}"] if prose else []
+
+
+def _blocks(prefix: str, blocks: tuple[ReadAloud, ...], lead: str = "") -> list[str]:
+    lines = []
+    for block in blocks:
+        when = f" (when: {_text(block.when)})" if block.when else ""
+        lines.append(f"{lead}read-aloud block {prefix}/{block.id}{when}: «{_text(block.text)}»")
+    return lines
+
+
+def _features(features) -> list[str]:
+    lines = []
+    for feature in features:
+        checks = "".join(f" Check: {_check(c)}." for c in feature.checks)
+        lines.append(f"Feature, {feature.name}: {_text(feature.gm_notes)}{checks}".rstrip(": "))
+    return lines
+
+
+def _check(check: Check) -> str:
+    ability = check.ability.capitalize()
+    if check.save:
+        return f"{ability} saving throw DC {check.dc}"
+    if check.skill:
+        return f"{ability} ({check.skill.replace('-', ' ').title()}) check DC {check.dc}"
+    return f"{ability} check DC {check.dc}"
+
+
+def _encounter(adventure: AdventureRepository, prefix: str, encounter: EncounterContent) -> str:
+    opponents = ", ".join(_opponent(adventure, o) for o in encounter.opponents)
+    trigger = f" {_text(encounter.trigger)}" if encounter.trigger else ""
+    notes = f" {_text(encounter.gm_notes)}" if encounter.gm_notes else ""
+    return f"Encounter {prefix}/{encounter.id}: {opponents}.{trigger}{notes}"
+
+
+def _opponent(adventure: AdventureRepository, opponent: Opponent) -> str:
+    count = opponent.count
+    if not isinstance(count, (int, str)):
+        most = f", at most {count.max}" if count.max is not None else ""
+        plus = f" plus {count.plus}" if count.plus else ""
+        count = f"{count.per_character} per character{plus}{most}"
+    return f"{count} × {adventure.monster(opponent.monster).name}"
 
 
 def turn_prompt(

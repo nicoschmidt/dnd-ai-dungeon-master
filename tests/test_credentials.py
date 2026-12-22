@@ -9,7 +9,6 @@ import pytest
 from claude_agent_sdk import query
 from fakes import ScriptedDungeonMaster
 
-from dungeon_master.adventure.builtin import iteration_001_repository
 from dungeon_master.orchestration.agent_sdk import AgentSdkDungeonMaster
 from dungeon_master.orchestration.credentials import REDACTED, CredentialSwitch, NoApiKey
 from dungeon_master.orchestration.session import TableSession
@@ -116,9 +115,7 @@ async def environment_of_the_cli(tmp_path: Path, switch: CredentialSwitch) -> di
     cli.chmod(cli.stat().st_mode | stat.S_IEXEC)
     dump = tmp_path / "env.json"
 
-    adapter = AgentSdkDungeonMaster(
-        settings(agent_dir=tmp_path / "agent"), switch, iteration_001_repository()
-    )
+    adapter = AgentSdkDungeonMaster(settings(agent_dir=tmp_path / "agent"), switch, "a prompt")
     table = TableSession(ScriptedDungeonMaster())
     options = adapter.options(table.tools)
     options = dataclasses.replace(

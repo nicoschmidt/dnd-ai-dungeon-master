@@ -58,6 +58,7 @@ export const de: Strings = {
   narration: {
     label: 'Erzählung',
     empty: 'Die Geschichte beginnt mit dem, was ihr tut.',
+    readAloud: 'Vorlesetext',
   },
   state: {
     label: 'Spielstand',

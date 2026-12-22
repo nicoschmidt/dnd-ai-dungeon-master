@@ -8,7 +8,8 @@ from typing import Any
 from pydantic import ValidationError
 
 from ..adventure.repository import AdventureRepository
-from ..events.contract import EncounterUpdated, PartyUpdated, TableEvent
+from ..adventure.paths import Nested
+from ..events.contract import EncounterUpdated, PartyUpdated, ReadAloudRevealed, TableEvent
 from ..journal import (
     Journal,
     Opponent,
@@ -33,7 +34,9 @@ class ToolBox:
     tool's schema are refused before the handler sees them, and when the party
     or the encounter differs afterwards, the matching state event is
     published. That is what makes ADR-0002's third commitment checkable: no
-    number reaches the status panel except through here.
+    number reaches the status panel except through here. In the same way, a
+    read-aloud block newly among the revealed paths is published as
+    `read_aloud`, so no adventure text reaches the table unrevealed.
 
     The opponent's state and the plan are compared too, but never published:
     they are hidden. Their changes go to the journal only, which the game
@@ -141,12 +144,13 @@ class ToolBox:
                 initiative=opponent.initiative.total,
             ),
             plan=self._state.plan,
+            revealed=tuple(self._state.revealed),
         )
 
     def _table_events(
         self, before: "_Snapshot", after: "_Snapshot"
-    ) -> list[PartyUpdated | EncounterUpdated]:
-        events: list[PartyUpdated | EncounterUpdated] = []
+    ) -> list[PartyUpdated | EncounterUpdated | ReadAloudRevealed]:
+        events: list[PartyUpdated | EncounterUpdated | ReadAloudRevealed] = []
         if after.party != before.party:
             events.append(PartyUpdated(party=[c.model_copy(deep=True) for c in self._state.party]))
         if after.encounter != before.encounter:
@@ -154,6 +158,10 @@ class ToolBox:
             events.append(
                 EncounterUpdated(encounter=encounter.model_copy(deep=True) if encounter else None)
             )
+        for path in after.revealed[len(before.revealed) :]:
+            found = self._context.adventure.resolve(path)
+            if isinstance(found, Nested) and found.kind == "read-aloud block":
+                events.append(ReadAloudRevealed(path=path, text=list(found.item.text)))
         return events
 
 
@@ -165,3 +173,4 @@ class _Snapshot:
     encounter: dict[str, Any] | None
     opponent: Opponent | None
     plan: str | None
+    revealed: tuple[str, ...]

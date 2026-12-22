@@ -84,6 +84,7 @@ has a type off it, or when the stream sends one during a fight.
 | `turn_finished` | `turn_id` | The dungeon master is done with this turn. The next action may be declared. Sent after every `turn_started`, also when the turn failed. |
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
 | `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. |
+| `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
 | `error` | `code`, `message`, `turn_id` | Something the table should know went wrong. `message` is written for the table and never carries an exception's text. |
 
 **Party state** is exactly what
@@ -196,8 +197,9 @@ set of paths the party has discovered, empty at the start. `reveal` adds a
 secret or a read-aloud block to it — a secret together with its
 `on_discovery` blocks — and returns the text that may now be read out. It
 refuses a path the adventure does not hold, one that names anything else, and
-one already revealed. It publishes no event: the text reaches the table only
-as narration. Which connections the party knows follows from the same set: a
+one already revealed. Each read-aloud block it reveals reaches the table as
+`read_aloud`, published by the `ToolBox` like any other change of state; the
+dungeon master carries on from it rather than retelling it. Which connections the party knows follows from the same set: a
 connection behind a secret is known once that secret is revealed.
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or

@@ -82,6 +82,18 @@ no switch in the interface: to change the language, change `.env`, restart
 the backend and reload the page. Prompts, tool names and the journal stay
 English. The stand-in's echo is English in both.
 
+### Playing a scene from an adventure package
+
+Without further configuration the backend runs iteration 001's built-in
+fight. To play a scene from an adventure package instead, name its directory
+in `DM_ADVENTURE_DIR` — outside this repository, which never holds adventure
+content ([ADR-0003](docs/adr/0003-adventure-content-separation.md)) — and,
+optionally, the location in `DM_LOCATION`; it defaults to the package's
+`start`. A package that does not validate stops the backend at its start,
+naming every finding. The dungeon master reads the location's read-aloud
+blocks to the table word for word, as boxed text, and keeps its secrets until
+the party discovers them.
+
 ### At the table: one process
 
 ```bash

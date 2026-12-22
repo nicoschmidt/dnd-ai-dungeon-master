@@ -16,11 +16,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from ..adventure.builtin import iteration_001_repository
+from ..adventure.filesystem import FileSystemAdventureRepository
 from ..adventure.repository import AdventureRepository
 from ..journal import Configuration
 from ..orchestration.agent import DungeonMaster
 from ..orchestration.agent_sdk import AgentSdkDungeonMaster
 from ..orchestration.credentials import CredentialSwitch
+from ..orchestration.prompt import fight_prompt, scene_prompt
 from ..orchestration.session import TableSession
 from ..orchestration.stand_in import StandInDungeonMaster
 from ..settings import Language, Settings
@@ -53,6 +55,23 @@ def check_journal_dir(journal_dir: Path, repository: Path | None) -> Path:
     return resolved
 
 
+def open_adventure(settings: Settings) -> tuple[AdventureRepository, str]:
+    """What the table plays, and the dungeon master's system prompt for it.
+
+    Without `DM_ADVENTURE_DIR`, iteration 001's built-in fight. With it, a scene
+    at `DM_LOCATION`, or at the manifest's `start`. A package that does not
+    validate raises `PackageRefused` naming every finding, and an unknown
+    location `UnknownContent` naming the known ones, so the backend does not
+    start on them.
+    """
+    if settings.adventure_dir is None:
+        adventure: AdventureRepository = iteration_001_repository()
+        return adventure, fight_prompt(settings.language, adventure)
+    adventure = FileSystemAdventureRepository(settings.adventure_dir)
+    location = adventure.location(settings.location or adventure.manifest().start)
+    return adventure, scene_prompt(settings.language, adventure, location)
+
+
 class Health(BaseModel):
     status: str
 
@@ -78,7 +97,6 @@ def language(request: Request) -> TableLanguage:
 def create_app(
     client_dist: Path | None = None,
     dungeon_master: DungeonMaster | None = None,
-    adventure: AdventureRepository | None = None,
     *,
     settings: Settings | None = None,
     credentials: CredentialSwitch | None = None,
@@ -88,9 +106,9 @@ def create_app(
     Configuration comes from `Settings`: `DM_` environment variables or `.env`.
     `client_dist` is the directory of the built client, `DM_CLIENT_DIST` unless
     given. The dungeon master is the Claude agent, or the stand-in with
-    `DM_DUNGEON_MASTER=stand_in`; tests pass their own. `adventure` defaults to
-    iteration 001's built-in fight. `credentials` is the one switch the API
-    and the dungeon master share; pass it with a dungeon master that uses it.
+    `DM_DUNGEON_MASTER=stand_in`; tests pass their own. What is played comes
+    from `open_adventure`. `credentials` is the one switch the API and the
+    dungeon master share; pass it with a dungeon master that uses it.
 
     The session journal goes to `DM_JOURNAL_DIR`; with a directory inside the
     repository's working tree, the application refuses to start.
@@ -98,11 +116,11 @@ def create_app(
     settings = settings or Settings()
     journal_dir = check_journal_dir(settings.journal_dir, repository_root())
     client_dist = client_dist or settings.client_dist
-    adventure = adventure or iteration_001_repository()
+    adventure, system_prompt = open_adventure(settings)
     credentials = credentials or CredentialSwitch(settings)
     if dungeon_master is None:
         dungeon_master = (
-            AgentSdkDungeonMaster(settings, credentials, adventure)
+            AgentSdkDungeonMaster(settings, credentials, system_prompt)
             if settings.dungeon_master == "agent"
             else StandInDungeonMaster()
         )

@@ -155,7 +155,7 @@ export interface StateEvent {
   /**
    * The event as it was sent, or would be.
    */
-  event: PartyUpdated | EncounterUpdated | OpponentUpdated
+  event: PartyUpdated | EncounterUpdated | ReadAloudRevealed | OpponentUpdated
   /**
    * The `seq` of the tool call that caused it; None for the players' own.
    */
@@ -260,6 +260,27 @@ export interface Combatant {
   kind: 'character' | 'opponent'
   id: string
   name: string
+}
+/**
+ * A read-aloud block the dungeon master revealed, word for word.
+ *
+ * The table shows it as boxed text, set apart from the narration. Only a
+ * revealed block is ever sent: its text is the adventure's own, and reaches
+ * the table no other way.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "ReadAloudRevealed".
+ */
+export interface ReadAloudRevealed {
+  type: 'read_aloud'
+  /**
+   * Where the block sits in the adventure: old-mill/a3/enter.
+   */
+  path: string
+  /**
+   * Its paragraphs, unchanged.
+   */
+  text: string[]
 }
 /**
  * The opponent's state changed. Hidden: never on the table's stream.

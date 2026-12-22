@@ -691,6 +691,35 @@
       "title": "PlanUpdated",
       "type": "object"
     },
+    "ReadAloudRevealed": {
+      "additionalProperties": false,
+      "description": "A read-aloud block the dungeon master revealed, word for word.\n\nThe table shows it as boxed text, set apart from the narration. Only a\nrevealed block is ever sent: its text is the adventure's own, and reaches\nthe table no other way.",
+      "properties": {
+        "type": {
+          "const": "read_aloud",
+          "default": "read_aloud",
+          "type": "string"
+        },
+        "path": {
+          "description": "Where the block sits in the adventure: old-mill/a3/enter.",
+          "type": "string"
+        },
+        "text": {
+          "description": "Its paragraphs, unchanged.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "path",
+        "text"
+      ],
+      "title": "ReadAloudRevealed",
+      "type": "object"
+    },
     "Rolled": {
       "additionalProperties": false,
       "description": "One roll the code made, complete enough to check it by hand.",
@@ -860,7 +889,8 @@
             "mapping": {
               "encounter_updated": "#/$defs/EncounterUpdated",
               "opponent_updated": "#/$defs/OpponentUpdated",
-              "party_updated": "#/$defs/PartyUpdated"
+              "party_updated": "#/$defs/PartyUpdated",
+              "read_aloud": "#/$defs/ReadAloudRevealed"
             },
             "propertyName": "type"
           },
@@ -870,6 +900,9 @@
             },
             {
               "$ref": "#/$defs/EncounterUpdated"
+            },
+            {
+              "$ref": "#/$defs/ReadAloudRevealed"
             },
             {
               "$ref": "#/$defs/OpponentUpdated"

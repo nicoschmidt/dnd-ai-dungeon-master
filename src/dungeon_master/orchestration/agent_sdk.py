@@ -29,15 +29,13 @@ from claude_agent_sdk import (
 )
 from claude_agent_sdk import query as sdk_query
 
-from ..adventure.builtin import ITERATION_001
-from ..adventure.repository import AdventureRepository
 from ..events.contract import DeclaredAction
 from ..settings import CredentialMode, Settings
 from ..tools.registry import ToolSpec
 from ..tools.toolbox import ToolBox
 from .agent import DungeonMasterError, TurnRecord
 from .credentials import CredentialSwitch
-from .prompt import system_prompt, turn_prompt
+from .prompt import turn_prompt
 
 SERVER = "dm"
 MAX_AGENT_TURNS_PER_ACTION = 30
@@ -45,19 +43,17 @@ MAX_AGENT_TURNS_PER_ACTION = 30
 
 
 class AgentSdkDungeonMaster:
+    """`system_prompt` is what is played: `prompt.fight_prompt` or `prompt.scene_prompt`."""
+
     def __init__(
         self,
         settings: Settings,
         credentials: CredentialSwitch,
-        adventure: AdventureRepository,
+        system_prompt: str,
         *,
-        encounter_id: str = ITERATION_001,
         query: Callable[..., AsyncIterator[Any]] = sdk_query,
     ) -> None:
-        setup = adventure.encounter_setup(encounter_id)
-        self._system_prompt = system_prompt(
-            settings.language, setup, adventure.monster(setup.opponent_id)
-        )
+        self._system_prompt = system_prompt
         self._model = settings.model
         self._agent_dir = settings.agent_dir
         self._credentials = credentials
