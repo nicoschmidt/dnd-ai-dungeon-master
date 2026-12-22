@@ -37,6 +37,7 @@ flowchart TD
         state["Session state<br/>party · adventure progress · what is known"]
         repo["AdventureRepository (port)<br/>+ asset endpoint with reveal check"]
         journal[("Session journal<br/>JSONL, outside the repo")]
+        saves[("Saved games<br/>one file each, outside the repo")]
     end
 
     model["Claude model API"]
@@ -56,6 +57,7 @@ flowchart TD
     journal -->|"hidden events (own SSE stream)"| gmview
     tools --> journal
     orch --> journal
+    state <-->|"after every turn, and on opening a game"| saves
     client -->|"declared actions (POST)"| orch
     client -->|"asset requests"| repo
     orch <--> model
@@ -108,7 +110,8 @@ every roll the code makes with its dice, every state event, every update of the
 agent's plan, and per model turn the usage, cost and credential mode. The tool
 layer and orchestration write it; it contains adventure text and is kept like
 the adventure package. It is a record, not persistence
-([ADR-0006](adr/0006-game-master-view-and-session-journal.md)).
+([ADR-0006](adr/0006-game-master-view-and-session-journal.md)): no code restores
+a game from it.
 
 **Game master view.** A separate route, `/gm`, in the same client, fed by its
 own SSE stream and rendered from the journal: opponent state, roll records, tool
@@ -137,6 +140,18 @@ iterations as responsibility moves out of the model
 **Session state.** What must survive a restart: party state, adventure
 progress, what the players have learned. Narrative texture that need not
 survive stays in the model's context and is deliberately not modelled here.
+
+**Saved games.** A saved game is a snapshot of the session state and of the story
+the table has read, in one versioned file outside the repository
+([ADR-0009](adr/0009-saved-games.md)). Every game saves itself after every turn;
+the group can also save under a name at any time, and open any saved game at any
+time. A named save is a fixed point: opening it starts a game of its own from
+there. The page sees only names, dates and the party, because the files hold
+hidden state. Opening a game starts a new session, with a new journal and a new
+agent session that is told the story, the plan and the state; the agent's
+transcript is never needed. What is neither state nor story, nor in the dungeon
+master's plan, does not survive. Content is saved by id, so the adventure package
+has to be there. Built with #67 and the issue that follows it.
 
 **Party state.** Of each character the system holds only what it computes
 *against* ([ADR-0004](adr/0004-character-state-ownership.md)): name, class and
@@ -210,6 +225,7 @@ question of [ADR-0007](adr/0007-model-credentials.md) again.
 | Game master view and session journal | [ADR-0006](adr/0006-game-master-view-and-session-journal.md) | accepted |
 | Model credentials: subscription or API key | [ADR-0007](adr/0007-model-credentials.md) | accepted |
 | Ingest pipeline: transcribe, structure, correct | [ADR-0008](adr/0008-ingest-pipeline.md) | accepted |
+| Saved games: snapshots, resumed without the transcript | [ADR-0009](adr/0009-saved-games.md) | accepted |
 
 ## Open
 
@@ -219,5 +235,5 @@ question of [ADR-0007](adr/0007-model-credentials.md) again.
 - Whether limited resources — spell slots, rage uses, hit dice — ever cross
   into the state the system owns. They are outside it today
   ([ADR-0004](adr/0004-character-state-ownership.md)).
-- Whether a session is restored by replaying its journal
-  ([ADR-0006](adr/0006-game-master-view-and-session-journal.md)).
+- How a story that has grown too long for one prompt is summarised
+  ([ADR-0009](adr/0009-saved-games.md)).

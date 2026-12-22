@@ -1,6 +1,6 @@
 # ADR-0009: Games are saved as snapshots, and the dungeon master resumes from the snapshot alone
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** Maintainer
 - **Supersedes:** —
