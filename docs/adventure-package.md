@@ -256,7 +256,8 @@ are both areas.
   condition language.
 - An opponent's `count` takes one of three shapes:
   - a number: `2`;
-  - a dice expression, rolled when the encounter starts: `"1d4+1"`;
+  - a dice expression, rolled when the encounter starts: `"1d4+1"`. Its
+    lowest roll is at least 1;
   - since 1.1, a number per character:
     `{ "per_character": 1, "plus": 1, "max": 5 }` is "one per character plus
     one, at most five". `per_character` defaults to 1 and `plus` to 0, and
@@ -474,7 +475,8 @@ content repository calls in its own CI:
    the schema is generated from, so the two cannot disagree.
 2. **Package checks** in code, which JSON Schema cannot express: every file
    name equals its id; every reference resolves; every asset entry's file
-   exists; a table's rows cover every result of its die exactly once; quest
+   exists; a table's rows cover every result of its die exactly once; a dice
+   count of opponents cannot roll below 1; quest
    `after` lists have no cycle; `schema_version` has a major the loader reads,
    and is not older than the additions the package uses (a count per character
    needs 1.1, several regions for an area or encounters when leaving 1.2, a

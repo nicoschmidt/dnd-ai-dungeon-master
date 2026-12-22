@@ -614,6 +614,19 @@ def test_a_count_per_character_in_a_1_0_package_is_a_finding(package: Path) -> N
     ]
 
 
+def test_a_dice_count_that_can_roll_no_opponent_is_a_finding(package: Path) -> None:
+    edit(
+        package,
+        "locations/old-mill.json",
+        lambda d: d["areas"][2]["encounters"][0]["opponents"][0].update(count="1d4-1"),
+    )
+
+    assert findings(package) == [
+        "locations/old-mill.json: areas[2].encounters[0].opponents[0].count: "
+        "1d4-1 can roll no opponent at all"
+    ]
+
+
 # An area in several regions (schema 1.2, #96).
 
 

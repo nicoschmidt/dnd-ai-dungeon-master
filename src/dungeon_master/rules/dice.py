@@ -1,10 +1,11 @@
 """The dice the code rolls, and the record of every roll.
 
-The code rolls only for the opponent, never for a player character
+The code rolls only for the opponents, never for a player character
 (docs/domain/combat.md). The random source is injected: seeded per session at
 the table, a fixed sequence in tests.
 """
 
+import re
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -73,3 +74,17 @@ def roll_dice(
         mode="normal",
         total=sum(dice) + modifier,
     )
+
+
+def parse_dice(expression: str) -> tuple[int, int, int]:
+    """`2d6+1` as its count, sides and modifier: (2, 6, 1)."""
+    match = re.fullmatch(r"([0-9]+)d([0-9]+)([+-][0-9]+)?", expression)
+    if match is None:
+        raise ValueError(f"not a dice expression: {expression!r}")
+    return int(match[1]), int(match[2]), int(match[3] or 0)
+
+
+def roll_expression(source: RandomSource, purpose: str, expression: str) -> RollRecord:
+    """A dice expression such as `1d4+1`, rolled."""
+    count, sides, modifier = parse_dice(expression)
+    return roll_dice(source, purpose, count, sides, modifier)

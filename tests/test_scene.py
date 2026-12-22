@@ -250,6 +250,14 @@ def test_an_encounter_names_its_opponents_monster_ids() -> None:
     assert "Encounter old-mill/a3/rats: 1d4+1 × Mill Rat (monster id mill-rat)." in prompt
 
 
+def test_an_encounter_is_started_by_its_path_once_its_trigger_is_met() -> None:
+    prompt = scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
+
+    assert "(monster id mill-rat). Starts when: When anyone moves the sacks." in prompt
+    assert 'An encounter starts when what its "starts when" says comes true' in prompt
+    assert "call start_encounter with the encounter's path, not with the monsters" in prompt
+
+
 def test_the_scene_and_the_fight_share_the_rules_of_the_game() -> None:
     scene = scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
     fight = fight_prompt("en", iteration_001_repository())
@@ -259,7 +267,8 @@ def test_the_scene_and_the_fight_share_the_rules_of_the_game() -> None:
     for rule in (
         "the difficulty class of every check and saving throw",
         "Tell the players only what their characters perceive or already know",
-        "call start_encounter with each monster's id and how many of it there are",
+        "call start_encounter: with the encounter's path when the adventure names the fight",
+        "otherwise with each monster's id and how many of it there are",
         "Call end_turn as soon as a turn is done, before you ask the next combatant",
         "Every hit on the dying character is a failure",
         "at three failures the character is dead (add_condition dead)",

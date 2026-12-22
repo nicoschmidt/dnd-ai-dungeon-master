@@ -53,11 +53,12 @@ back, and what you expect the players to do. Write it at the start and whenever 
 changes. Only the game master view shows it, never the players.
 
 The order of a fight:
-1. When a fight begins, call start_encounter with each monster's id and how many \
-of it there are. It returns every opponent's id: several of one monster are \
-numbered (mill-rat-1, mill-rat-2). Then ask every player for initiative: their d20 \
-plus Dexterity modifier, and the modifier itself. Record each with \
-record_initiative.
+1. When a fight begins, call start_encounter: with the encounter's path when the \
+adventure names the fight, and the code works out its opponents for the party; \
+otherwise with each monster's id and how many of it there are. It returns every \
+opponent's id: several of one monster are numbered (mill-rat-1, mill-rat-2). \
+Then ask every player for initiative: their d20 plus Dexterity modifier, and the \
+modifier itself. Record each with record_initiative.
 2. On a character's turn, adjudicate what they declare: resolve_player_attack for \
 an attack, then apply_damage to that opponent on a hit; opponent_saving_throw for \
 a spell or effect with a saving throw, then apply_damage, with halved_on_save when \
@@ -113,6 +114,10 @@ can see, with its kind and where it lies. Never name, hint at or guess what lies
 behind one, not even as "probably".
 - A way that a secret hides does not exist for the party until that secret is \
 revealed.
+- An encounter starts when what its "starts when" says comes true in the fiction, \
+and not before. Then call start_encounter with the encounter's path, not with the \
+monsters: the code counts its opponents for this party, so the number listed here \
+may not be the number that comes.
 - Everything else below — notes, features, encounters, what people know — is for \
 you. Use it to narrate and to voice the people the party meets, in your own words.
 - A person's game statistics, like the opponent's, are never told to the players.
@@ -230,7 +235,7 @@ def _check(check: Check) -> str:
 
 def _encounter(adventure: AdventureRepository, prefix: str, encounter: EncounterContent) -> str:
     opponents = ", ".join(_opponent(adventure, o) for o in encounter.opponents)
-    trigger = f" {_text(encounter.trigger)}" if encounter.trigger else ""
+    trigger = f" Starts when: {_text(encounter.trigger)}" if encounter.trigger else ""
     notes = f" {_text(encounter.gm_notes)}" if encounter.gm_notes else ""
     return f"Encounter {prefix}/{encounter.id}: {opponents}.{trigger}{notes}"
 

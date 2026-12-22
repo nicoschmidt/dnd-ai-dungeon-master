@@ -41,6 +41,7 @@ from .models import (
     RandomTable,
     Rule,
 )
+from ..rules.dice import parse_dice
 from .paths import nested, secret_path, with_article
 
 MANIFEST = "adventure.json"
@@ -466,6 +467,13 @@ class _Checker:
                             entry.file,
                             f"{at}[{o}].count: a count per character needs schema_version 1.1",
                         )
+                    if isinstance(opponent.count, str):
+                        dice, _, modifier = parse_dice(opponent.count)
+                        if dice + modifier < 1:
+                            self.add(
+                                entry.file,
+                                f"{at}[{o}].count: {opponent.count} can roll no opponent at all",
+                            )
 
     def _declares_before(self, version: str) -> bool:
         """Whether the manifest declares a schema version older than ``version``."""
@@ -517,7 +525,7 @@ class _Checker:
 
     def _table(self, entry: Entry[RandomTable]) -> None:
         table = entry.model
-        count, sides, modifier = _parse_dice(table.dice)
+        count, sides, modifier = parse_dice(table.dice)
         low, high = count + modifier, count * sides + modifier
         covered: dict[int, int] = {}
         for i, row in enumerate(table.rows):
@@ -559,12 +567,6 @@ class _Checker:
         for file in self.package.asset_files:
             if file not in described:
                 self.add(file, "an image without an asset entry beside it")
-
-
-def _parse_dice(expression: str) -> tuple[int, int, int]:
-    match = re.fullmatch(r"([0-9]+)d([0-9]+)([+-][0-9]+)?", expression)
-    assert match, expression  # the model's pattern holds
-    return int(match[1]), int(match[2]), int(match[3] or 0)
 
 
 def _results(results: list[int]) -> str:
