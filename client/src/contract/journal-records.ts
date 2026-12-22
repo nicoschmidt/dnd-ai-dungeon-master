@@ -10,7 +10,7 @@
  * via the `definition` "JournalRecord".
  */
 export type JournalRecord =
-  SessionStarted | ToolCalled | Rolled | StateEvent | PlanUpdated | CredentialSwitched | ModelTurn
+  SessionStarted | SceneStarted | ToolCalled | Rolled | StateEvent | PlanUpdated | CredentialSwitched | ModelTurn
 
 /**
  * The session journal's records, version 2. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.
@@ -56,6 +56,114 @@ export interface Configuration {
   language: string
   credential_mode: 'subscription' | 'api_key'
   api_key_configured: boolean
+}
+/**
+ * The scene a package plays, as far as it can be discovered (#119).
+ *
+ * Written once, right after `session_started`, when the session plays a
+ * location of a package. It carries adventure text: the journal stays out of
+ * the repository for that reason (ADR-0003).
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SceneStarted".
+ */
+export interface SceneStarted {
+  /**
+   * The record's place in the session, from 1.
+   */
+  seq: number
+  /**
+   * When it was written, in UTC.
+   */
+  at: string
+  session_id: string
+  version: number
+  type: 'scene_started'
+  /**
+   * The location's id.
+   */
+  location: string
+  name: string
+  /**
+   * The arrival's read-aloud blocks.
+   */
+  arrival: SceneBlock[]
+  /**
+   * In the package's order.
+   */
+  areas: SceneArea[]
+}
+/**
+ * A read-aloud block, with its text.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SceneBlock".
+ */
+export interface SceneBlock {
+  path: string
+  /**
+   * When to read it, as the adventure says.
+   */
+  when: string[]
+  /**
+   * Its paragraphs.
+   */
+  text: string[]
+}
+/**
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SceneArea".
+ */
+export interface SceneArea {
+  path: string
+  label: string | null
+  name: string
+  read_aloud: SceneBlock[]
+  secrets: SceneSecret[]
+  /**
+   * Only the ways a secret hides: the others the party knows from the start.
+   */
+  connections: SceneConnection[]
+}
+/**
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SceneSecret".
+ */
+export interface SceneSecret {
+  path: string
+  gm_notes: string[]
+  check: SceneCheck | null
+  on_discovery: SceneBlock[]
+}
+/**
+ * How a secret is found: an ability check, a skill check, or a saving throw.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SceneCheck".
+ */
+export interface SceneCheck {
+  ability: string
+  skill: string | null
+  save: boolean
+  dc: number
+}
+/**
+ * A way to another area that a secret hides.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SceneConnection".
+ */
+export interface SceneConnection {
+  /**
+   * The area's full path.
+   */
+  to: string
+  via: string | null
+  direction: string | null
+  /**
+   * The full path of the secret that hides it.
+   */
+  secret: string
 }
 /**
  * One call of one tool, whatever came of it.
@@ -133,8 +241,8 @@ export interface Rolled {
  * A change of state, on whichever stream carries it.
  *
  * `table` events are the ones the table's stream sent. `game_master` events
- * carry hidden state, such as the opponent's, which only the game master
- * view shows.
+ * carry hidden state, such as the opponents' or what the party discovered,
+ * which only the game master view shows.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
  * via the `definition` "StateEvent".
@@ -155,7 +263,7 @@ export interface StateEvent {
   /**
    * The event as it was sent, or would be.
    */
-  event: PartyUpdated | EncounterUpdated | ReadAloudRevealed | OpponentUpdated
+  event: PartyUpdated | EncounterUpdated | ReadAloudRevealed | OpponentUpdated | Revealed
   /**
    * The `seq` of the tool call that caused it; None for the players' own.
    */
@@ -358,6 +466,21 @@ export interface Opponent {
    * The initiative total its stat block rolled.
    */
   initiative: number
+}
+/**
+ * Paths the party discovered, in the order revealed. Hidden: the table gets only the text.
+ *
+ * One per `reveal` call: a secret's path, then its `on_discovery` blocks'.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "Revealed".
+ */
+export interface Revealed {
+  type: 'revealed'
+  /**
+   * @minItems 1
+   */
+  paths: [string, ...string[]]
 }
 /**
  * The dungeon master's plan, as it wrote it through a tool.

@@ -112,8 +112,8 @@ the adventure package. It is a record, not persistence
 
 **Game master view.** A separate route, `/gm`, in the same client, fed by its
 own SSE stream and rendered from the journal: opponent state, roll records, tool
-calls, the agent's plan, cost per turn, and from iteration 002 undiscovered
-adventure information. The table's stream carries a closed list of event types,
+calls, the agent's plan, cost per turn, and in a scene from a package what
+the party has and has not discovered. The table's stream carries a closed list of event types,
 enforced by a test, so nothing hidden reaches the shared screen by a rendering
 mistake. The agent's plan is written through a tool, never extracted from its
 reasoning. The SDK's OpenTelemetry export is an optional second layer, pointed

@@ -38,19 +38,25 @@ def anyio_backend() -> str:
 
 
 def test_without_a_package_the_built_in_fight_is_played() -> None:
-    adventure, prompt = open_adventure(Settings(language="en"))
+    play = open_adventure(Settings(language="en"))
 
-    assert prompt == fight_prompt("en", iteration_001_repository())
-    assert adventure.encounter_setup("iteration-001").opponent_id == "ogre"
+    assert play.system_prompt == fight_prompt("en", iteration_001_repository())
+    assert play.adventure.encounter_setup("iteration-001").opponent_id == "ogre"
+    assert play.location is None
 
 
 def test_a_package_plays_at_the_manifests_start_unless_a_location_is_named() -> None:
-    _, at_start = open_adventure(Settings(adventure_dir=EXAMPLE))
-    _, at_the_mill = open_adventure(Settings(adventure_dir=EXAMPLE, location="old-mill"))
+    at_start = open_adventure(Settings(adventure_dir=EXAMPLE))
+    at_the_mill = open_adventure(Settings(adventure_dir=EXAMPLE, location="old-mill"))
 
     assert ADVENTURE.manifest().start == "crow-creek"
-    assert at_start == scene_prompt("de", ADVENTURE, ADVENTURE.location("crow-creek"))
-    assert at_the_mill == scene_prompt("de", ADVENTURE, ADVENTURE.location("old-mill"))
+    assert at_start.system_prompt == scene_prompt(
+        "de", ADVENTURE, ADVENTURE.location("crow-creek")
+    )
+    assert at_the_mill.system_prompt == scene_prompt(
+        "de", ADVENTURE, ADVENTURE.location("old-mill")
+    )
+    assert at_the_mill.location == ADVENTURE.location("old-mill")
 
 
 def test_a_package_that_does_not_validate_is_refused_naming_the_findings(

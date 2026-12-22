@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from ..adventure.builtin import iteration_001_repository
+from ..adventure.models import Location
 from ..adventure.repository import AdventureRepository
 from ..events.contract import DeclaredAction, PartyUpdated
 from ..events.log import EventLog
@@ -13,9 +14,11 @@ from ..journal import (
     Configuration,
     CredentialSwitched,
     Journal,
+    SceneStarted,
     SessionStarted,
     StateEvent,
     journal_file,
+    scene_started,
     utc_now,
 )
 from ..session.party import Character, PartyEntry, build_party
@@ -41,7 +44,9 @@ class TableSession:
     `seed` seeds the dice the code rolls for the opponent, so a session's rolls
     can be reproduced; it is drawn at random unless given, and is the first
     thing the journal records. `adventure` is where opponents come from:
-    iteration 001's built-in fight unless another is given.
+    iteration 001's built-in fight unless another is given. `location` is the
+    scene a package plays, which the journal records next; there is none for
+    the built-in fight.
 
     The journal goes to a file of its own in `journal_dir`, or, without one,
     stays in memory, as in tests. `configuration` is what the session runs
@@ -53,6 +58,7 @@ class TableSession:
         dungeon_master: DungeonMaster,
         *,
         adventure: AdventureRepository | None = None,
+        location: Location | None = None,
         seed: int | None = None,
         redact: Callable[[str], str] = lambda text: text,
         journal_dir: Path | None = None,
@@ -68,6 +74,8 @@ class TableSession:
             redact=redact,
         )
         self.journal.write(SessionStarted, seed=self.seed, configuration=configuration)
+        if location is not None:
+            self.journal.write(SceneStarted, **scene_started(location))
         self.tools = ToolBox(
             self.state,
             self.events.publish,

@@ -210,7 +210,7 @@ What is visible today, and where.
 | --- | --- |
 | What the table receives | the event stream |
 | Requests, warnings, a failed turn | the backend's terminal |
-| The opponent's numbers, the plan, every tool call and roll, each turn's tokens and cost, and the credential switch | the game master view, `/gm` |
+| The opponents' numbers, what the party has and has not discovered, the plan, every tool call and roll, each turn's tokens and cost, and the credential switch | the game master view, `/gm` |
 | Every tool call with its arguments and result, every roll, every state change — hidden ones included — and each turn's narration and cost | the session journal |
 | What the model was told and what it answered, word for word | the Claude Code session transcript |
 | Which credential is in use | `GET /api/session/credentials` |
@@ -240,8 +240,10 @@ and errors get through.
 
 ### The game master view
 
-`/gm`, in the same client: the opponent's armour class, hit points and
-conditions, the dungeon master's plan and its history, every tool call with its
+`/gm`, in the same client: the opponents' armour class, hit points and
+conditions; in a scene from a package, its read-aloud blocks, secrets and
+secret ways by area, each marked undiscovered until it is revealed and then
+with when and by which call; the dungeon master's plan and its history, every tool call with its
 arguments, its rolls and its result or refusal, each turn's tokens and cost,
 and the credential mode with the switch. It renders from the game master's
 stream, which is the session journal as it is written

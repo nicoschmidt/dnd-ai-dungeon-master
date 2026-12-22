@@ -5,6 +5,9 @@ import {
   type Configuration,
   type Opponent,
   type PlanUpdated,
+  type SceneBlock,
+  type SceneCheck,
+  type SceneStarted,
 } from '../contract/journal.ts'
 import { useStrings } from '../language/strings.ts'
 import { useEventStream } from '../stream/useEventStream.ts'
@@ -13,6 +16,7 @@ import {
   describeRoll,
   initialGameMasterState,
   tokens,
+  type Discovery,
   type ToolCallEntry,
   type TurnEntry,
 } from './gmState.ts'
@@ -69,6 +73,7 @@ function LiveView() {
         <CredentialPanel mode={state.credentialMode} configuration={state.configuration} />
       </div>
       <div className="gm-log">
+        {state.scene && <ScenePanel scene={state.scene} discovered={state.discovered} />}
         <TurnsPanel turns={state.turns} />
         <CallsPanel calls={state.calls} />
       </div>
@@ -125,6 +130,151 @@ function OpponentPanel({ opponents }: { opponents: Opponent[] }) {
       )}
     </section>
   )
+}
+
+// The scene's read-aloud blocks, secrets and secret ways, grouped by area in
+// the package's order, each marked discovered or not. Read-only.
+function ScenePanel({
+  scene,
+  discovered,
+}: {
+  scene: SceneStarted
+  discovered: Record<string, Discovery>
+}) {
+  const t = useStrings()
+  const areaName = (path: string) => {
+    const area = scene.areas.find((a) => a.path === path)
+    return area ? areaTitle(area) : path
+  }
+  return (
+    <section className="gm-panel" aria-labelledby="gm-scene">
+      <h2 id="gm-scene" className="eyebrow">
+        {t.gm.scene(scene.name)}
+      </h2>
+      {scene.arrival.length > 0 && (
+        <SceneGroup title={t.gm.arrival}>
+          {scene.arrival.map((block) => (
+            <BlockEntry key={block.path} block={block} discovery={discovered[block.path]} />
+          ))}
+        </SceneGroup>
+      )}
+      {scene.areas
+        .filter((a) => a.read_aloud.length + a.secrets.length + a.connections.length > 0)
+        .map((area) => (
+          <SceneGroup key={area.path} title={areaTitle(area)}>
+            {area.read_aloud.map((block) => (
+              <BlockEntry key={block.path} block={block} discovery={discovered[block.path]} />
+            ))}
+            {area.secrets.map((secret) => (
+              <SceneEntry
+                key={secret.path}
+                kind={t.gm.secret}
+                path={secret.path}
+                discovery={discovered[secret.path]}
+              >
+                {secret.gm_notes.map((note, i) => (
+                  <p key={i}>{note}</p>
+                ))}
+                {secret.check && (
+                  <p className="gm-empty">
+                    {t.gm.foundWith}: {checkText(secret.check)}
+                  </p>
+                )}
+                {secret.on_discovery.map((block) => (
+                  <p key={block.path} className="gm-read-aloud">
+                    <span className="gm-empty">{t.gm.onDiscovery}: </span>
+                    {block.text.join(' ')}
+                  </p>
+                ))}
+              </SceneEntry>
+            ))}
+            {area.connections.map((way) => (
+              <SceneEntry
+                key={`${way.secret}→${way.to}`}
+                kind={t.gm.secretWay}
+                path={way.secret}
+                discovery={discovered[way.secret]}
+                pending={t.gm.unknown}
+              >
+                <p>
+                  {t.gm.wayTo(areaName(way.to))}
+                  {[way.via, way.direction].filter(Boolean).map((part) => `, ${part}`)}
+                </p>
+              </SceneEntry>
+            ))}
+          </SceneGroup>
+        ))}
+    </section>
+  )
+}
+
+function SceneGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="gm-scene-group">
+      <h3 className="gm-name">{title}</h3>
+      <ul className="gm-entries" aria-label={title}>
+        {children}
+      </ul>
+    </div>
+  )
+}
+
+function BlockEntry({ block, discovery }: { block: SceneBlock; discovery?: Discovery }) {
+  const t = useStrings()
+  return (
+    <SceneEntry kind={t.gm.readAloud} path={block.path} discovery={discovery}>
+      {block.when.length > 0 && (
+        <p className="gm-empty">
+          {t.gm.when}: {block.when.join(' ')}
+        </p>
+      )}
+      <p className="gm-read-aloud">{block.text.join(' ')}</p>
+    </SceneEntry>
+  )
+}
+
+// One discoverable entry: set apart until it is revealed, then with when and
+// by which call.
+function SceneEntry({
+  kind,
+  path,
+  discovery,
+  pending,
+  children,
+}: {
+  kind: string
+  path: string
+  discovery?: Discovery
+  pending?: string
+  children: ReactNode
+}) {
+  const t = useStrings()
+  return (
+    <li className={discovery ? 'gm-entry' : 'gm-entry undiscovered'} aria-label={`${kind} ${path}`}>
+      <p className="gm-entry-head">
+        <strong>{kind}</strong>
+        <span className="gm-code">{path}</span>
+        {discovery ? (
+          <span className="gm-discovered">
+            {discovery.toolCall !== null && t.gm.revealedBy(discovery.toolCall)}{' '}
+            <time dateTime={discovery.at}>{clock(discovery.at)}</time>
+          </span>
+        ) : (
+          <span className="tag">{pending ?? t.gm.undiscovered}</span>
+        )}
+      </p>
+      {children}
+    </li>
+  )
+}
+
+function areaTitle(area: { label: string | null; name: string }): string {
+  return area.label ? `${area.label} ${area.name}` : area.name
+}
+
+function checkText(check: SceneCheck): string {
+  const kind = check.save ? 'save' : check.skill ? `(${check.skill})` : 'check'
+  return `${check.ability} ${kind} DC ${check.dc}`
 }
 
 function PlanPanel({ plans }: { plans: PlanUpdated[] }) {

@@ -5,10 +5,29 @@ import type { JournalRecord, Opponent, Rolled } from '../contract/journal.ts'
 import { en } from '../language/en.ts'
 import { applyRecord, describeRoll, initialGameMasterState, tokens } from './gmState.ts'
 import { ogre, session } from './records.fixture.ts'
+import { sceneStarted, trapdoorRevealed } from './scene.fixture.ts'
 
 const state = session.reduce(applyRecord, initialGameMasterState)
 
 describe('the game master state', () => {
+  it('holds no scene without a package', () => {
+    expect(state.scene).toBeNull()
+    expect(state.discovered).toEqual({})
+  })
+
+  it('marks the trapdoor and its way undiscovered before the reveal and discovered after', () => {
+    const before = [...session, sceneStarted].reduce(applyRecord, initialGameMasterState)
+    const after = trapdoorRevealed.reduce(applyRecord, before)
+
+    expect(before.scene).toEqual(sceneStarted)
+    expect(before.discovered).toEqual({})
+    const discovery = { at: '2026-12-22T20:00:04Z', toolCall: 3 }
+    expect(after.discovered).toEqual({
+      'old-mill/a3/trapdoor': discovery,
+      'old-mill/a3/trapdoor/found': discovery,
+    })
+  })
+
   it('holds the opponent as its last update left it', () => {
     expect(state.opponents).toEqual([ogre])
   })

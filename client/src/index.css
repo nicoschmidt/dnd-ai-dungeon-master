@@ -1206,6 +1206,30 @@ button:disabled {
   font-size: var(--type-small);
 }
 
+/* The scene: what the party has not discovered is set apart. */
+.gm-scene-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.gm-entry.undiscovered {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: var(--sunken);
+}
+
+.gm-discovered {
+  margin-left: auto;
+  font-size: var(--type-label);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.gm-read-aloud {
+  font-style: italic;
+}
+
 /* Narrower screens put a compact strip of the state above the story instead
    of the pane beside it, so the state stays in view on a tablet held
    upright. Last in the file, so it overrides the rules above. */
