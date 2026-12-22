@@ -15,7 +15,8 @@ export type Passage =
 
 export interface Turn {
   id: string
-  action: DeclaredAction
+  // Null for the opening: the dungeon master sets the scene, nobody has acted.
+  action: DeclaredAction | null
   passages: Passage[]
   finished: boolean
 }
@@ -92,6 +93,11 @@ function narrate(passages: Passage[], text: string): Passage[] {
   return last?.kind === 'narration'
     ? [...passages.slice(0, -1), { kind: 'narration', text: last.text + text }]
     : [...passages, { kind: 'narration', text }]
+}
+
+// Whether the last turn was an opening that failed: it can be started again.
+export function openingFailed({ busy, error, turns }: TableState): boolean {
+  return !busy && error !== null && turns.at(-1)?.action === null
 }
 
 // Whose turn it is in a running encounter, character or opponent; null before

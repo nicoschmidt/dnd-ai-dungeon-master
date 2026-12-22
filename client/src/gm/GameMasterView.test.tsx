@@ -131,6 +131,15 @@ describe('the game master view', () => {
     expect(turns.getByText('Cost $0.0300')).toBeTruthy()
   })
 
+  it('names a turn without a declared action as the opening', async () => {
+    const source = await live()
+    const last = session.findLast((record) => record.type === 'model_turn')!
+    act(() => source.deliver({ ...last, seq: 99, action: null }))
+
+    const turns = within(screen.getByRole('list', { name: 'Turns' }))
+    expect(turns.getByText('Opening')).toBeTruthy()
+  })
+
   it('shows the active credential mode and switches it', async () => {
     await live()
     const fetch = backend(

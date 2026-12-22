@@ -13,7 +13,7 @@ The authoritative declaration is the code: the Pydantic models in
 committed. A test fails when the schema is stale, and CI fails when the
 TypeScript is.
 
-The contract is versioned (`CONTRACT_VERSION`, currently 2) and changed
+The contract is versioned (`CONTRACT_VERSION`, currently 3) and changed
 deliberately, like the adventure schema. The version goes up when an existing
 shape changes — a field renamed, removed or given a new meaning. An addition
 that every existing reader can ignore does not change it.
@@ -23,10 +23,11 @@ that every existing reader can ignore does not change it.
 | Route | Does |
 | --- | --- |
 | `GET /api/session/stream` | The table's event stream, `text/event-stream`. Opened once by the page and kept open. |
-| `POST /api/session/actions` | Declare an action. Body: a `DeclaredAction`. Answers `202` with the `turn_id`; everything the turn produces arrives on the stream. `409` while a turn is still running — interrupting the dungeon master is deliberately not possible (ADR-0005). `422` for a body that does not fit, or a `character_id` that is not in the party. |
+| `POST /api/session/actions` | Declare an action. Body: a `DeclaredAction`. Answers `202` with the `turn_id`; everything the turn produces arrives on the stream. `409` while a turn is still running — interrupting the dungeon master is deliberately not possible (ADR-0005) — and before the party is entered. `422` for a body that does not fit, or a `character_id` that is not in the party. |
+| `POST /api/session/opening` | Start the opening again after it failed. No body. Answers `202` with the `turn_id`, like an action. `409` unless the last turn was an opening that failed, and without a party. |
 | `GET /api/language` | The table's language, `{"language": "de" \| "en"}`, as `DM_LANGUAGE` configures it. The page asks once, before it renders anything; a page that cannot reach it starts in `de`. Not part of the generated contract: it is configuration, not an event. |
 | `GET /api/gm/stream`, `GET /api/gm/view` | The game master's stream and whether it runs. Not part of this contract: it carries the session journal's records ([the session journal](session-journal.md#the-game-masters-stream)). |
-| `PUT /api/session/party` | Enter the party. Body: a `PartyEntry`. Replaces the whole party, answers `200` with it, and publishes `party_updated`. `409` once the encounter has started: from then on only the dungeon master's tools change the party. `422` for a party that does not fit. |
+| `PUT /api/session/party` | Enter the party. Body: a `PartyEntry`. Replaces the whole party, answers `200` with it, and publishes `party_updated`. The first party of a session also starts [the opening](#the-opening). `409` once the encounter has started: from then on only the dungeon master's tools change the party. `422` for a party that does not fit. |
 
 One table, one session, in one process. The session lives as long as the
 backend does.
@@ -79,7 +80,7 @@ has a type off it, or when the stream sends one during a fight.
 
 | Event | Carries | Meaning |
 | --- | --- | --- |
-| `turn_started` | `turn_id`, `action` | A declared action was accepted. `action` is the `DeclaredAction` exactly as the player sent it. |
+| `turn_started` | `turn_id`, `action` | The dungeon master is answering. `action` is the `DeclaredAction` exactly as the player sent it, or `null` when the turn is [the opening](#the-opening). |
 | `narration_delta` | `turn_id`, `text` | The next piece of narration, in the order the model wrote it. Concatenating the deltas of a turn gives its narration. |
 | `turn_finished` | `turn_id` | The dungeon master is done with this turn. The next action may be declared. Sent after every `turn_started`, also when the turn failed. |
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
@@ -105,7 +106,7 @@ not in it.
 
 | Code | Meaning |
 | --- | --- |
-| `agent_failed` | The dungeon master could not finish the turn; the action can be declared again. |
+| `agent_failed` | The dungeon master could not finish the turn; it can be tried again. |
 | `authentication_failed` | Claude Code is not logged in (subscription), or the API key was rejected. The message says which, and what to do. |
 | `credential_mismatch` | The CLI reported a different credential than the chosen mode, so the turn was stopped before anything reached the model ([ADR-0007](adr/0007-model-credentials.md)). |
 | `usage_limit_reached` | The subscription's usage limit — the message names the switch to the API key — or the API key's rate limit. |
@@ -131,6 +132,21 @@ A roll has no field of its own. The client's dice block appends it to `text`
 as a line — `d20: 14 + 5 = 19`, `d20: 14 − 1 = 13`, `d8: 6`, with the die
 named in the table's language (`W20` in German) — the same whether
 the die was rolled at the table or by the client at the player's click.
+
+## The opening
+
+The first turn of a session has no declared action. It starts when the group
+enters its party for the first time: the dungeon master sets the scene, and
+ends by asking the group what they do. Nobody has typed anything, so
+`turn_started` carries `action: null`, and the page shows the turn without a
+speaker. Everything else is as in any turn: one at a time, narration and state
+on the stream, `turn_finished` at the end.
+
+Until there is a party, the page offers entering one in the place of the input,
+and a declared action is refused. Changing the party later starts no second
+opening. A failed opening is an `error` like any failed turn; the page offers to
+start it again, with `POST /api/session/opening`, until another turn has
+started. The group may also simply declare an action and play on.
 
 ## Entering the party
 

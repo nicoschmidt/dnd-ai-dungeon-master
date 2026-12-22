@@ -42,17 +42,20 @@ export function Narration({ turns, party }: Props) {
       <div className="column">
         {turns.length === 0 && <p className="empty">{t.narration.empty}</p>}
         {turns.map((turn) => {
-          const speaker = party.find((c) => c.id === turn.action.character_id)
+          const { action } = turn
+          const speaker = party.find((c) => c.id === action?.character_id)
           return (
             <article key={turn.id} className="turn">
-              <div className="declared">
-                {speaker && <Avatar character={speaker} party={party} small />}
-                <p>
-                  {speaker && <strong>{speaker.name}</strong>}
-                  {speaker && ' — '}
-                  {turn.action.text}
-                </p>
-              </div>
+              {action && (
+                <div className="declared">
+                  {speaker && <Avatar character={speaker} party={party} small />}
+                  <p>
+                    {speaker && <strong>{speaker.name}</strong>}
+                    {speaker && ' — '}
+                    {action.text}
+                  </p>
+                </div>
+              )}
               {turn.passages.map((passage, i) =>
                 passage.kind === 'narration' ? (
                   <p key={i} className="told">
@@ -66,6 +69,7 @@ export function Narration({ turns, party }: Props) {
                   </blockquote>
                 ),
               )}
+              {!turn.finished && <p className="speaking">{t.narration.speaking}</p>}
             </article>
           )
         })}

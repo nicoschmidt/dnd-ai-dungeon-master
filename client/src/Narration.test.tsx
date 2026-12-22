@@ -75,4 +75,16 @@ describe('Narration', () => {
     expect([...boxed.querySelectorAll('p')].map((p) => p.textContent)).toEqual(block.text)
     expect(screen.getByText('You step inside.')).not.toBe(boxed)
   })
+
+  it('shows the opening without a declared action, and says who is speaking until it ends', () => {
+    const opening: Turn = { ...turn('Rain on the mill.'), action: null }
+    const { container, rerender } = render(<Narration turns={[opening]} party={[]} />)
+
+    expect(screen.getByText('Rain on the mill.')).toBeTruthy()
+    expect(container.querySelector('.declared')).toBeNull()
+    expect(screen.getByText('The dungeon master is speaking…')).toBeTruthy()
+
+    rerender(<Narration turns={[{ ...opening, finished: true }]} party={[]} />)
+    expect(screen.queryByText('The dungeon master is speaking…')).toBeNull()
+  })
 })

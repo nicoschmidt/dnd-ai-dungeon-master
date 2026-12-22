@@ -373,7 +373,7 @@ function TurnsPanel({ turns }: { turns: TurnEntry[] }) {
                 <li key={turn.seq} className="gm-entry">
                   <p className="gm-entry-head">
                     <strong>{t.gm.turn(index + 1)}</strong>
-                    <span>{turn.action.text}</span>
+                    <span>{turn.action?.text ?? t.gm.opening}</span>
                   </p>
                   <p className="gm-entry-facts">
                     <span>{turn.model ?? t.gm.noModel}</span>

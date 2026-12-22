@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from fakes import ScriptedDungeonMaster
+from fakes import ScriptedDungeonMaster, seat
 from pydantic import ValidationError
 from table_client import client, frames
 
@@ -131,13 +131,15 @@ async def test_entering_the_party_produces_exactly_one_party_updated(tmp_path: P
         response = await http.put(
             "/api/session/party", json={"characters": [entry(), entry("Mira", max_hit_points=9)]}
         )
+        await table.turns.wait()
         table.events.close()
         stream = await http.get("/api/session/stream")
 
     assert response.status_code == 200
     assert [c["id"] for c in response.json()] == ["brann", "mira"]
     received = frames(stream.text)
-    assert [f["event"] for f in received] == ["party_updated"]
+    # The first party also starts the opening (#128, tests/test_opening.py).
+    assert [f["event"] for f in received] == ["party_updated", "turn_started", "turn_finished"]
     sent = [Character.model_validate(c) for c in json.loads(received[0]["data"])["party"]]
     assert sent == table.state.party
 
@@ -167,6 +169,7 @@ async def test_the_party_is_fixed_once_the_encounter_has_started(tmp_path: Path)
 
 async def test_an_action_for_a_character_not_in_the_party_is_rejected(tmp_path: Path) -> None:
     app = _app(tmp_path)
+    seat(app.state.session)
 
     async with client(app) as http:
         response = await http.post(
@@ -179,9 +182,9 @@ async def test_an_action_for_a_character_not_in_the_party_is_rejected(tmp_path: 
 async def test_the_acting_character_reaches_the_dungeon_master(tmp_path: Path) -> None:
     app = _app(tmp_path, StandInDungeonMaster(delay=0))
     table = app.state.session
+    seat(table)
 
     async with client(app) as http:
-        await http.put("/api/session/party", json={"characters": [entry()]})
         response = await http.post(
             "/api/session/actions", json={"text": "I attack, 17", "character_id": "brann"}
         )

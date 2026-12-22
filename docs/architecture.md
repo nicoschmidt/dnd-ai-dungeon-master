@@ -89,7 +89,8 @@ arrives as `narration_delta`, durable state as `party_updated` and its
 siblings, as declared in [the event contract](event-contract.md). The status
 panel renders from the state events and from nothing else, so a number on the
 panel always came through a tool. A declared action and the dice the player
-rolled go back as an ordinary `POST`. Event ids and the browser's own
+rolled go back as an ordinary `POST`. The first turn has none: entering the party
+starts it, and the dungeon master opens the scene. Event ids and the browser's own
 `Last-Event-ID` carry a session across a dropped connection. See
 [ADR-0005](adr/0005-concrete-web-stack.md).
 

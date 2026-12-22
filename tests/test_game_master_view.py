@@ -10,7 +10,7 @@ from typing import get_args
 
 import pytest
 from fastapi import FastAPI
-from fakes import Call, Say, ScriptedDungeonMaster
+from fakes import Call, Say, ScriptedDungeonMaster, seat
 from table_client import client, frames
 
 from dungeon_master.api.app import create_app
@@ -32,18 +32,6 @@ TABLE_EVENT_TYPES = {
     "encounter_updated",
     "read_aloud",  # only a block the dungeon master revealed (#116)
     "error",
-}
-
-PARTY = {
-    "characters": [
-        {
-            "name": "Brann",
-            "character_class": "Fighter",
-            "level": 3,
-            "armour_class": 16,
-            "max_hit_points": 28,
-        }
-    ]
 }
 
 FIGHT = ScriptedDungeonMaster(
@@ -71,8 +59,8 @@ def app_with(tmp_path: Path, dungeon_master=None, **settings) -> FastAPI:
 
 
 async def play_fight(app: FastAPI) -> None:
+    seat(app.state.session)
     async with client(app) as http:
-        assert (await http.put("/api/session/party", json=PARTY)).status_code == 200
         response = await http.post("/api/session/actions", json={"text": "I attack, 17"})
         assert response.status_code == 202
         await app.state.session.turns.wait()

@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "TableContract",
-  "description": "The table's event contract, version 2. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.",
+  "description": "The table's event contract, version 3. Generated from dungeon_master.events.contract by `python -m dungeon_master.events.schema`; do not edit by hand.",
   "type": "object",
   "properties": {
     "contract_version": {
-      "const": 2
+      "const": 3
     },
     "event": {
       "$ref": "#/$defs/TableEvent"
@@ -530,7 +530,7 @@
     },
     "TurnStarted": {
       "additionalProperties": false,
-      "description": "A declared action was accepted, and the dungeon master is answering it.",
+      "description": "The dungeon master is answering a declared action, or opening the scene.",
       "properties": {
         "type": {
           "const": "turn_started",
@@ -541,7 +541,15 @@
           "type": "string"
         },
         "action": {
-          "$ref": "#/$defs/DeclaredAction"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeclaredAction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The declared action as the player sent it; null when the turn is the opening."
         }
       },
       "required": [

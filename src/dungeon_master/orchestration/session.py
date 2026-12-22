@@ -34,6 +34,14 @@ class PartyLocked(Exception):
     """The encounter has started: from now on only tools change the party."""
 
 
+class PartyMissing(Exception):
+    """Nobody has been entered yet, so nobody can act and there is no scene to open."""
+
+
+class SceneOpened(Exception):
+    """The scene is open, or opening: only an opening that failed is started again."""
+
+
 class UnknownCharacter(Exception):
     """A declared action names a character the party does not have."""
 
@@ -92,6 +100,7 @@ class TableSession:
 
         The players' action rather than the agent's, so it does not go through
         the tools; the table hears of it the same way, as `party_updated`.
+        The first party starts the session's first turn, the opening.
         """
         if self.state.encounter is not None:
             raise PartyLocked()
@@ -99,7 +108,17 @@ class TableSession:
         event = PartyUpdated(party=[c.model_copy(deep=True) for c in self.state.party])
         self.journal.write(StateEvent, stream="table", event=event)
         self.events.publish(event)
+        if self.state.party and not self.turns.started:
+            self.turns.start(None)
         return self.state.party
+
+    def open_scene(self) -> str:
+        """Start the opening again after it failed. Returns the turn's id."""
+        if not self.state.party:
+            raise PartyMissing()
+        if not self.turns.opening_failed:
+            raise SceneOpened()
+        return self.turns.start(None)
 
     def switch_credentials(self, credentials: CredentialSwitch, mode: CredentialMode) -> None:
         """Switch what pays for the model, from the next turn on, and journal it."""
@@ -108,6 +127,8 @@ class TableSession:
 
     def declare_action(self, action: DeclaredAction) -> str:
         """Start a turn. Returns its id."""
+        if not self.state.party:
+            raise PartyMissing()
         if action.character_id is not None and self.state.character(action.character_id) is None:
             raise UnknownCharacter(action.character_id)
         return self.turns.start(action)

@@ -7,7 +7,7 @@ against a scripted dungeon master.
 from pathlib import Path
 
 import pytest
-from fakes import Call, Say, ScriptedDungeonMaster
+from fakes import Call, Say, ScriptedDungeonMaster, seat
 
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
 from dungeon_master.adventure.paths import nested, secret_path
@@ -120,6 +120,7 @@ async def test_revealing_the_trapdoor_journals_one_hidden_event_with_its_paths()
         location=MILL,
     )
 
+    seat(table)
     table.declare_action(DeclaredAction(text="I move the sacks"))
     await table.turns.wait()
 

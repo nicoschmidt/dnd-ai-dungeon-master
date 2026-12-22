@@ -20,7 +20,7 @@ from ..events.contract import DeclaredAction, EncounterUpdated, PartyUpdated, Re
 from ..session.party import Condition
 from ..settings import CredentialMode
 
-JOURNAL_VERSION = 2
+JOURNAL_VERSION = 3
 
 # In the serialisation schema, fields with defaults are always present, so the
 # game master view's generated types do not make `type` optional.
@@ -233,13 +233,15 @@ class CredentialSwitched(Record):
 
 
 class ModelTurn(Record):
-    """One declared action answered: what it cost, what ran it, and what it said."""
+    """One turn of the dungeon master: what it cost, what ran it, and what it said."""
 
     type: Literal["model_turn"] = "model_turn"
     turn_id: str
-    action: DeclaredAction = Field(description="The declared action as the player sent it.")
+    action: DeclaredAction | None = Field(
+        description="The declared action as the player sent it; null when the turn is the opening."
+    )
     narration: str = Field(description="Everything the table was told in this turn.")
-    latency_ms: float = Field(ge=0, description="From the action's acceptance to the turn's end.")
+    latency_ms: float = Field(ge=0, description="From the turn's start to its end.")
     error: str | None = Field(default=None, description="The error code the table was sent.")
     model: str | None = Field(
         default=None, description="None without a model, as with the stand-in."

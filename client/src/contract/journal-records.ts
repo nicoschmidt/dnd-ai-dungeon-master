@@ -13,10 +13,10 @@ export type JournalRecord =
   SessionStarted | SceneStarted | ToolCalled | Rolled | StateEvent | PlanUpdated | CredentialSwitched | ModelTurn
 
 /**
- * The session journal's records, version 2. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.
+ * The session journal's records, version 3. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.
  */
 export interface JournalContract {
-  journal_version: 2
+  journal_version: 3
   record: JournalRecord
 }
 /**
@@ -527,7 +527,7 @@ export interface CredentialSwitched {
   credential_mode: 'subscription' | 'api_key'
 }
 /**
- * One declared action answered: what it cost, what ran it, and what it said.
+ * One turn of the dungeon master: what it cost, what ran it, and what it said.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
  * via the `definition` "ModelTurn".
@@ -545,13 +545,16 @@ export interface ModelTurn {
   version: number
   type: 'model_turn'
   turn_id: string
-  action: DeclaredAction
+  /**
+   * The declared action as the player sent it; null when the turn is the opening.
+   */
+  action: DeclaredAction | null
   /**
    * Everything the table was told in this turn.
    */
   narration: string
   /**
-   * From the action's acceptance to the turn's end.
+   * From the turn's start to its end.
    */
   latency_ms: number
   /**
@@ -587,22 +590,12 @@ export interface ModelTurn {
   sdk_is_error: boolean | null
 }
 /**
- * The declared action as the player sent it.
- */
-export interface DeclaredAction {
-  text: string
-  /**
-   * The acting character, when the client knows it.
-   */
-  character_id: string | null
-}
-/**
  * What a player typed: the declared action and the dice they rolled.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
  * via the `definition` "DeclaredAction".
  */
-export interface DeclaredAction1 {
+export interface DeclaredAction {
   text: string
   /**
    * The acting character, when the client knows it.

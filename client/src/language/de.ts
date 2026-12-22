@@ -11,22 +11,22 @@ export const de: Strings = {
   },
   send: {
     busy: 'Der Dungeon Master antwortet noch auf die letzte Aktion.',
-    failed: 'Die Aktion hat den Dungeon Master nicht erreicht. Bitte noch einmal versuchen.',
+    failed: 'Das hat den Dungeon Master nicht erreicht. Bitte noch einmal versuchen.',
+    declareAgain: 'Bitte die Aktion noch einmal ansagen.',
+    openAgain: 'Eröffnung noch einmal starten',
   },
   errors: {
-    agent_failed:
-      'Der Dungeon Master konnte diesen Zug nicht beenden. Bitte die Aktion noch einmal ansagen.',
+    agent_failed: 'Der Dungeon Master konnte diesen Zug nicht beenden.',
     authentication_failed:
       'Der Dungeon Master konnte sich nicht anmelden: Claude Code ist auf diesem Rechner nicht ' +
       'angemeldet, oder der API-Schlüssel wurde abgelehnt. Was davon, steht im Terminal des ' +
-      'Backends. Danach die Aktion noch einmal ansagen.',
+      'Backends.',
     credential_mismatch:
       'Der Dungeon Master wäre mit einer anderen Anmeldung als der gewählten gelaufen und wurde ' +
       'angehalten, bevor etwas das Modell erreicht hat. Welche, steht im Terminal des Backends.',
     usage_limit_reached:
       'Das Nutzungslimit ist erreicht: das des Abos oder das Ratenlimit des API-Schlüssels. ' +
-      'Was davon und was zu tun ist, steht im Terminal des Backends. Danach die Aktion noch ' +
-      'einmal ansagen.',
+      'Was davon und was zu tun ist, steht im Terminal des Backends.',
   },
   header: {
     fightAgainst: 'Kampf gegen',
@@ -34,8 +34,11 @@ export const de: Strings = {
     rollingInitiative: 'Initiative wird gewürfelt',
     round: (round) => `Runde ${round}`,
     partyFixed: 'Die Gruppe steht für diesen Kampf fest',
-    enterParty: 'Gruppe eintragen',
     editParty: 'Gruppe bearbeiten',
+  },
+  start: {
+    invitation: 'Sobald eure Gruppe eingetragen ist, beginnt der Dungeon Master zu erzählen.',
+    enterParty: 'Gruppe eintragen',
   },
   action: {
     form: 'Eine Aktion ansagen',
@@ -58,7 +61,8 @@ export const de: Strings = {
   },
   narration: {
     label: 'Erzählung',
-    empty: 'Die Geschichte beginnt mit dem, was ihr tut.',
+    empty: 'Die Geschichte hat noch nicht begonnen.',
+    speaking: 'Der Dungeon Master erzählt…',
     readAloud: 'Vorlesetext',
   },
   state: {
@@ -178,6 +182,7 @@ export const de: Strings = {
     switchFailed: 'Der Wechsel hat das Backend nicht erreicht.',
     turns: 'Züge',
     noTurns: 'Noch kein Zug.',
+    opening: 'Eröffnung',
     turn: (index) => `Zug ${index}`,
     model: 'Modell',
     noModel: 'kein Modell',

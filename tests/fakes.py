@@ -7,6 +7,8 @@ from typing import Any
 
 from dungeon_master.events.contract import DeclaredAction
 from dungeon_master.orchestration.agent import TurnRecord
+from dungeon_master.orchestration.session import TableSession
+from dungeon_master.session.party import Character
 from dungeon_master.tools.result import ToolResult
 from dungeon_master.tools.toolbox import ToolBox
 
@@ -37,11 +39,13 @@ class Fail:
 class ScriptedDungeonMaster:
     def __init__(self, *steps: Say | Call | Hold | Fail) -> None:
         self.steps = steps
-        self.actions: list[DeclaredAction] = []
+        self.actions: list[DeclaredAction | None] = []
         self.results: list[ToolResult] = []
         self.last_turn: TurnRecord | None = None
 
-    async def take_turn(self, action: DeclaredAction, tools: ToolBox) -> AsyncIterator[str]:
+    async def take_turn(
+        self, action: DeclaredAction | None, tools: ToolBox
+    ) -> AsyncIterator[str]:
         self.actions.append(action)
         for step in self.steps:
             match step:
@@ -62,8 +66,26 @@ class ScriptedScene:
         self._turns = [ScriptedDungeonMaster(*steps) for steps in turns]
         self.last_turn: TurnRecord | None = None
 
-    def take_turn(self, action: DeclaredAction, tools: ToolBox) -> AsyncIterator[str]:
+    def take_turn(self, action: DeclaredAction | None, tools: ToolBox) -> AsyncIterator[str]:
         return self._turns.pop(0).take_turn(action, tools)
+
+
+def seat(table: TableSession) -> None:
+    """Put Brann at the table without the opening that entering the party starts.
+
+    For a test about a declared action, so its script plays that turn only.
+    """
+    table.state.party.append(
+        Character(
+            id="brann",
+            name="Brann",
+            character_class="Fighter",
+            level=3,
+            armour_class=16,
+            max_hit_points=28,
+            current_hit_points=28,
+        )
+    )
 
 
 class FixedDice:

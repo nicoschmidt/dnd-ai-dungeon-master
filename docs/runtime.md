@@ -1,8 +1,9 @@
 # What happens when it runs
 
 How the pieces of [the architecture](architecture.md) talk to each other at run
-time: which processes there are, what starting the backend builds, what one
-declared action sets in motion, and where to look when something goes wrong.
+time: which processes there are, what starting the backend builds, what entering
+the party and one declared action set in motion, and where to look when
+something goes wrong.
 
 This document follows the code, not the decision records. When the code
 changes, this changes with it, in the same pull request.
@@ -42,7 +43,7 @@ flowchart LR
 - **While developing** there are two: `uvicorn` for the API, and the Vite dev
   server, which serves the client from its source with hot reload and passes
   every `/api` request through to `uvicorn`.
-- **For every declared action** the Agent SDK starts the Claude Code CLI as a
+- **For every turn** the Agent SDK starts the Claude Code CLI as a
   child process, which talks to the Claude API and ends with the turn. The
   CLI is bundled with the `claude-agent-sdk` package; nothing has to be
   installed for it.
@@ -85,7 +86,7 @@ sequenceDiagram
 
 With `DM_DUNGEON_MASTER=stand_in`, a `StandInDungeonMaster` takes the agent's
 place and no CLI is ever started. Nothing talks to the Claude API before the
-first declared action.
+party is entered.
 
 **What is played.** `DM_ADVENTURE_DIR` names an adventure package directory,
 outside the repository ([ADR-0003](adr/0003-adventure-content-separation.md)).
@@ -112,12 +113,27 @@ follows it. Then it renders and opens the event stream. A different language
 is a restart of the backend and a reload of the page; nothing switches while
 a session runs.
 
+## The opening
+
+The page offers entering the party in the place of the action input. The first
+`PUT /api/session/party` publishes `party_updated` and then starts a turn without
+a declared action: `TableSession.enter_party` calls the `TurnRunner` with `None`,
+and the turn prompt asks the dungeon master to open the scene instead of naming
+what a player declares. In a scene from a package it reveals the arrival's
+read-aloud block that fits; the built-in fight opens from its premise. From there
+on the turn runs exactly as below, from step 6.
+
+The opening is started once per session. When it fails, the page shows the error
+with a button that starts it again through `POST /api/session/opening`
+([the event contract](event-contract.md#the-opening)).
+
 ## One declared action
 
 The page has the table's event stream open from the moment it has rendered: one
 `GET /api/session/stream`, kept open, through which every event of the session
 arrives (see [the event contract](event-contract.md)). A declared action is a
-separate `POST`; everything it causes comes back on that stream.
+separate `POST`; everything it causes comes back on that stream. Before the party is
+entered, it is refused with `409`.
 
 ```mermaid
 sequenceDiagram
@@ -287,7 +303,7 @@ A few `jq` recipes, for the newest session:
 ```bash
 T=$(ls -t "$TRANSCRIPTS"/*.jsonl | head -1)
 
-# The conversation: every declared action, and what the dungeon master said.
+# The conversation: the opening and every declared action, and what the dungeon master said.
 jq -r 'if .type == "user" and (.message.content | type) == "string"
        then "\n> " + .message.content
        elif .type == "assistant"

@@ -1,4 +1,4 @@
-"""The table's routes: the event stream out; the declared action, the party and the credential mode in.
+"""The table's routes: the event stream out; what the group does and the credential mode in.
 
 Thin by intent (ADR-0005, commitment 4): each handler translates HTTP into one
 call on the session and back.
@@ -13,7 +13,13 @@ from pydantic import BaseModel
 
 from ..events.contract import Character, DeclaredAction, PartyEntry
 from ..orchestration.credentials import CredentialSwitch, NoApiKey
-from ..orchestration.session import PartyLocked, TableSession, UnknownCharacter
+from ..orchestration.session import (
+    PartyLocked,
+    PartyMissing,
+    SceneOpened,
+    TableSession,
+    UnknownCharacter,
+)
 from ..orchestration.turn import TurnInProgress
 from ..settings import CredentialMode
 
@@ -39,6 +45,10 @@ def _session(request: Request) -> TableSession:
     return request.app.state.session
 
 
+def _no_party() -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, "Enter the party first.")
+
+
 @router.get("/stream", response_class=EventSourceResponse)
 async def stream(
     request: Request,
@@ -61,6 +71,8 @@ async def declare_action(request: Request, action: DeclaredAction) -> TurnAccept
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"No character {error.args[0]!r} in the party."
         ) from None
+    except PartyMissing:
+        raise _no_party() from None
     except TurnInProgress:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "The dungeon master is still answering the last action."
@@ -68,9 +80,23 @@ async def declare_action(request: Request, action: DeclaredAction) -> TurnAccept
     return TurnAccepted(turn_id=turn_id)
 
 
+@router.post("/opening", status_code=status.HTTP_202_ACCEPTED)
+async def open_scene(request: Request) -> TurnAccepted:
+    """Start the opening again after it failed. The first one starts with the party."""
+    try:
+        return TurnAccepted(turn_id=_session(request).open_scene())
+    except PartyMissing:
+        raise _no_party() from None
+    except SceneOpened:
+        raise HTTPException(status.HTTP_409_CONFLICT, "The scene has been opened.") from None
+
+
 @router.put("/party")
 async def enter_party(request: Request, entry: PartyEntry) -> list[Character]:
-    """Replace the party, until the encounter starts. The table hears of it on the stream."""
+    """Replace the party, until the encounter starts. The table hears of it on the stream.
+
+    The first party also starts the opening, which arrives there too.
+    """
     try:
         return _session(request).enter_party(entry)
     except PartyLocked:

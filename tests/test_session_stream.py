@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 
-from fakes import Call, Fail, Hold, Say, ScriptedDungeonMaster
+from fakes import Call, Fail, Hold, Say, ScriptedDungeonMaster, seat
 from table_client import client as _client
 from table_client import frames as _frames
 
@@ -21,7 +21,6 @@ from dungeon_master.events.contract import NarrationDelta, TableError
 from dungeon_master.events.log import EventLog
 from dungeon_master.orchestration.session import TableSession
 from dungeon_master.orchestration.stand_in import StandInDungeonMaster
-from dungeon_master.session.party import Character
 
 pytestmark = pytest.mark.anyio
 
@@ -32,7 +31,9 @@ def anyio_backend() -> str:
 
 
 def _app(tmp_path: Path, dungeon_master) -> FastAPI:
-    return create_app(tmp_path / "no-build", dungeon_master)
+    app = create_app(tmp_path / "no-build", dungeon_master)
+    seat(app.state.session)
+    return app
 
 
 def _table(app: FastAPI) -> TableSession:
@@ -50,20 +51,6 @@ async def _declare_and_read(app: FastAPI, text: str, last_event_id: str | None =
     return response, stream
 
 
-def _add_brann(app: FastAPI) -> None:
-    _table(app).state.party.append(
-        Character(
-            id="brann",
-            name="Brann",
-            character_class="Fighter",
-            level=3,
-            armour_class=16,
-            max_hit_points=28,
-            current_hit_points=28,
-        )
-    )
-
-
 async def test_a_turn_reaches_the_table_as_named_events_in_order(tmp_path: Path) -> None:
     app = _app(
         tmp_path,
@@ -74,7 +61,6 @@ async def test_a_turn_reaches_the_table_as_named_events_in_order(tmp_path: Path)
             Say("und fällt."),
         ),
     )
-    _add_brann(app)
 
     accepted, stream = await _declare_and_read(app, "I trip him, 17")
 

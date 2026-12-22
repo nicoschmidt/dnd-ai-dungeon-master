@@ -55,8 +55,8 @@ class DungeonMaster(Protocol):
     last_turn: TurnRecord | None
     """The last turn's record, once `take_turn` has run; None without a model."""
 
-    def take_turn(self, action: DeclaredAction, tools: ToolBox) -> AsyncIterator[str]:
-        """Answer one declared action.
+    def take_turn(self, action: DeclaredAction | None, tools: ToolBox) -> AsyncIterator[str]:
+        """Answer one declared action, or open the scene when there is none.
 
         Yields the narration piece by piece, as it is written. Every change to
         durable state goes through `tools`, which tells the table about it.
