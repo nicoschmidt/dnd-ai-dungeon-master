@@ -365,6 +365,31 @@ export interface AdventureChoice {
 export interface SceneChoice {
   id: string
   name: string
+  fights: FightChoice[]
+}
+/**
+ * One encounter of a location, to begin with. It has no name, so its place and opponents.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "FightChoice".
+ */
+export interface FightChoice {
+  /**
+   * Its path in the adventure.
+   */
+  encounter: string
+  /**
+   * In an area of the location, on the way to it, or when leaving it.
+   */
+  place: 'area' | 'on_the_way' | 'leaving'
+  /**
+   * The area's name, for one in an area.
+   */
+  area: string | null
+  /**
+   * The monsters' names, each once.
+   */
+  opponents: string[]
 }
 /**
  * What the group chose to play, and who plays it.
@@ -381,6 +406,10 @@ export interface SessionStart {
    * A location of the adventure; none is from its beginning.
    */
   scene: string | null
+  /**
+   * The path of an encounter of the scene, to begin with.
+   */
+  encounter: string | null
   party: PartyEntry
 }
 /**

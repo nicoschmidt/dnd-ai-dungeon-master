@@ -68,6 +68,19 @@ def nested(location: Location) -> Iterator[Nested]:
             yield Nested(f"{prefix}/{encounter.id}", "encounter", encounter, location, area)
 
 
+def fights(location: Location) -> list[Nested]:
+    """The encounters of the location: on the way to it, when leaving it, and in its areas."""
+    return [found for found in nested(location) if found.kind == "encounter"]
+
+
+def fight_place(fight: Nested) -> Literal["area", "on_the_way", "leaving"]:
+    """Where one of `fights` happens."""
+    if fight.area is not None:
+        return "area"
+    assert fight.location is not None
+    return "leaving" if fight.item in fight.location.leaving_encounters else "on_the_way"
+
+
 def with_article(noun: str) -> str:
     """The noun with its indefinite article, for messages: an area, a secret."""
     return f"{'an' if noun[0] in 'aeiou' else 'a'} {noun}"

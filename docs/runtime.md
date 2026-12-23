@@ -99,8 +99,8 @@ sequenceDiagram
     B->>T: GET /api/start
     T->>L: offers()
     Note over L: every package in DM_ADVENTURES_DIR, checked;<br/>findings go to the terminal
-    T-->>B: titles, names of scenes, the last party
-    B->>T: POST /api/session {adventure, scene, party}
+    T-->>B: titles, names of scenes, their fights, the last party
+    B->>T: POST /api/session {adventure, scene, encounter, party}
     T->>L: open(adventure)
     Note over T: the system prompt: rules, language,<br/>and the scene's location or the fight
     T->>D: AgentSdkDungeonMaster(settings, credentials, system_prompt)
@@ -141,8 +141,8 @@ The dungeon master's system prompt holds that one location: its overview,
 features, arrival, exits and areas; each area's notes, features, secrets,
 encounters and people; and the people's roles, manner and knowledge — never
 a stat block, never another location. From the beginning, it also holds the
-manifest's introduction. A read-aloud block reaches the table
-only when the dungeon master reveals it, as a `read_aloud` event
+manifest's introduction; when the group chose a fight to begin with, that
+encounter and where it happens. A read-aloud block reaches the table only when the dungeon master reveals it, as a `read_aloud` event
 ([the event contract](event-contract.md#the-dungeon-masters-tools)).
 
 ## Continuing a game
@@ -189,7 +189,10 @@ without a declared action: `TableSession.enter_party` calls the `TurnRunner` wit
 `None`, and the turn prompt asks the dungeon master to open the scene instead of
 naming what a player declares. From the beginning of an adventure it reveals the
 introduction's read-aloud blocks first; in any scene from a package, the
-arrival's block that fits; the built-in fight opens from its premise. From there
+arrival's block that fits; the built-in fight opens from its premise. A game that
+begins with a chosen fight opens with one short passage, starts that encounter by
+its path and asks for initiative; at most the block of the fight's own area is
+read. From there
 on the turn runs exactly as below, from step 6.
 
 The opening is started once per game. When it fails, the page shows the error

@@ -1012,6 +1012,12 @@ button:disabled {
   font-weight: 600;
 }
 
+.fights h5 {
+  margin: 0 0 var(--space-8);
+  font-size: var(--type-control);
+  font-weight: 600;
+}
+
 .offer p {
   margin: 0;
   font-size: var(--type-control);

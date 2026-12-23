@@ -46,6 +46,7 @@ class Game(BaseModel):
     adventure: str | None = Field(description="None is the built-in fight.")
     location: str | None = Field(description="None in the built-in fight.")
     from_beginning: bool = Field(description="Whether the adventure's introduction belongs to it.")
+    encounter: str | None = Field(default=None, description="The path of the fight it began with.")
 
 
 class SavedOpponent(BaseModel):

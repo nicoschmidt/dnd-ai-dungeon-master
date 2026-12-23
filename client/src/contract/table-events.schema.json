@@ -386,6 +386,51 @@
       "title": "EncounterUpdated",
       "type": "object"
     },
+    "FightChoice": {
+      "additionalProperties": false,
+      "description": "One encounter of a location, to begin with. It has no name, so its place and opponents.",
+      "properties": {
+        "encounter": {
+          "description": "Its path in the adventure.",
+          "type": "string"
+        },
+        "place": {
+          "description": "In an area of the location, on the way to it, or when leaving it.",
+          "enum": [
+            "area",
+            "on_the_way",
+            "leaving"
+          ],
+          "type": "string"
+        },
+        "area": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The area's name, for one in an area."
+        },
+        "opponents": {
+          "description": "The monsters' names, each once.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "encounter",
+        "place",
+        "area",
+        "opponents"
+      ],
+      "title": "FightChoice",
+      "type": "object"
+    },
     "GameChoice": {
       "additionalProperties": false,
       "description": "A saved game the group can continue, as far as the table may know it.",
@@ -637,11 +682,18 @@
         },
         "name": {
           "type": "string"
+        },
+        "fights": {
+          "items": {
+            "$ref": "#/$defs/FightChoice"
+          },
+          "type": "array"
         }
       },
       "required": [
         "id",
-        "name"
+        "name",
+        "fights"
       ],
       "title": "SceneChoice",
       "type": "object"
@@ -709,6 +761,18 @@
           "default": null,
           "description": "A location of the adventure; none is from its beginning."
         },
+        "encounter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The path of an encounter of the scene, to begin with."
+        },
         "party": {
           "$ref": "#/$defs/PartyEntry"
         }
@@ -716,6 +780,7 @@
       "required": [
         "adventure",
         "scene",
+        "encounter",
         "party"
       ],
       "title": "SessionStart",

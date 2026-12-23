@@ -221,6 +221,10 @@ def test_the_opening_is_told_as_one_and_invents_no_players_sentence() -> None:
         "First write your plan with update_plan.",
         "has an introduction, reveal all its blocks first",
         "Then, if it has an arrival with a read-aloud block that fits, reveal that one",
+        "If your instructions name, by its path, a fight the game begins with, open with that",
+        "Reveal nothing, except the read-aloud block of the area the fight is in",
+        "Then call start_encounter with the fight's path, and end by asking every player for "
+        "initiative.",
         "do not start a fight yet",
         "End by asking the group what they do.",
     ):

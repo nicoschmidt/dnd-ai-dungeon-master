@@ -98,10 +98,11 @@ adventures/
 ```
 
 An adventure is played from its beginning, or as a scene at one of its
-locations. The names of the scenes can give the story away, so the page shows
-them only when asked. A package that does not validate is listed as not
-playable, and the backend's terminal names every finding; correct it and
-reload the page.
+locations, or as a single fight: the page lists each location's encounters by
+their place and opponents, and the scene goes on there once the fight is over.
+These names can give the story away, so the page shows them only when asked. A
+package that does not validate is listed as not playable, and the backend's
+terminal names every finding; correct it and reload the page.
 
 Then enter who plays, and the dungeon master opens the scene. It reads the
 location's read-aloud blocks to the table word for word, as boxed text, and

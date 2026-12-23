@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type {
   AdventureChoice,
+  FightChoice,
   PartyEntry,
   SessionStart,
   StartScreen as Offers,
@@ -16,7 +17,7 @@ import type { Connection } from './stream/useTableStream.ts'
 
 type Choice = Omit<SessionStart, 'party'>
 
-const BUILT_IN: Choice = { adventure: null, scene: null }
+const BUILT_IN: Choice = { adventure: null, scene: null, encounter: null }
 
 // While no session is running: the games to continue, and what there is to
 // play, then who plays it. Opening a game and confirming the party both
@@ -91,7 +92,17 @@ function Adventure({
 }) {
   const t = useStrings()
   // The names can give the story away, so they wait until the group asks.
-  const [showingScenes, setShowingScenes] = useState(false)
+  const [showing, setShowing] = useState<'scenes' | 'fights' | null>(null)
+  const withFights = scenes.filter((scene) => scene.fights.length > 0)
+
+  function toggle(list: 'scenes' | 'fights') {
+    setShowing(showing === list ? null : list)
+  }
+
+  function place({ place, area }: FightChoice): string | null {
+    if (place === 'area') return area
+    return place === 'leaving' ? t.start.leaving : t.start.onTheWay
+  }
 
   return (
     <li className="offer">
@@ -105,7 +116,7 @@ function Adventure({
               <button
                 type="button"
                 className="secondary"
-                onClick={() => onChoose({ adventure: id, scene: null })}
+                onClick={() => onChoose({ adventure: id, scene: null, encounter: null })}
               >
                 {t.start.fromBeginning}
               </button>
@@ -113,21 +124,31 @@ function Adventure({
             <button
               type="button"
               className="secondary"
-              aria-expanded={showingScenes}
-              onClick={() => setShowingScenes(!showingScenes)}
+              aria-expanded={showing === 'scenes'}
+              onClick={() => toggle('scenes')}
             >
-              {showingScenes ? t.start.hideScenes : t.start.showScenes}
+              {showing === 'scenes' ? t.start.hideScenes : t.start.showScenes}
             </button>
+            {withFights.length > 0 && (
+              <button
+                type="button"
+                className="secondary"
+                aria-expanded={showing === 'fights'}
+                onClick={() => toggle('fights')}
+              >
+                {showing === 'fights' ? t.start.hideFights : t.start.showFights}
+              </button>
+            )}
           </div>
           <p>{t.start.spoiler}</p>
-          {showingScenes && (
+          {showing === 'scenes' && (
             <ul className="scenes" aria-label={t.start.scenes(title)}>
               {scenes.map((scene) => (
                 <li key={scene.id}>
                   <button
                     type="button"
                     className="secondary"
-                    onClick={() => onChoose({ adventure: id, scene: scene.id })}
+                    onClick={() => onChoose({ adventure: id, scene: scene.id, encounter: null })}
                   >
                     {scene.name}
                   </button>
@@ -135,6 +156,27 @@ function Adventure({
               ))}
             </ul>
           )}
+          {showing === 'fights' &&
+            withFights.map((scene) => (
+              <section key={scene.id} className="fights">
+                <h5>{scene.name}</h5>
+                <ul className="scenes" aria-label={t.start.fights(scene.name)}>
+                  {scene.fights.map((fight) => (
+                    <li key={fight.encounter}>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() =>
+                          onChoose({ adventure: id, scene: scene.id, encounter: fight.encounter })
+                        }
+                      >
+                        {place(fight)} – {fight.opponents.join(', ')}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
         </>
       )}
     </li>

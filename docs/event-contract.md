@@ -23,7 +23,7 @@ that every existing reader can ignore does not change it.
 | Route | Does |
 | --- | --- |
 | `GET /api/start` | What the start screen shows, a `StartScreen`: the saved games, every adventure in `DM_ADVENTURES_DIR` and the party entered last since the backend started. See [the start screen](#the-start-screen). |
-| `POST /api/session` | Start a session. Body: a `SessionStart`. Answers `204`; the party and [the opening](#the-opening) arrive on the stream. `409` while a session is running. `422` for a body that does not fit, a party of nobody, or an adventure or scene that cannot be played. |
+| `POST /api/session` | Start a session. Body: a `SessionStart`. Answers `204`; the party and [the opening](#the-opening) arrive on the stream. `409` while a session is running. `422` for a body that does not fit, a party of nobody, or an adventure, scene or encounter that cannot be played. |
 | `POST /api/session/resume` | Open a saved game in a new session, in the place of the running one, if there is one. Body: a `SessionResume`. Answers `204`; the story, the party and the encounter arrive on the stream. `409` while a turn is running. `422` for a body that does not fit, or a game that is not there or cannot be continued; a running session then goes on. |
 | `POST /api/session/save` | Save the running game under a name, at any time. Body: a `SessionSave`. Answers `204`. `409` when the name is in use and `replace` is false. `422` for a name no file can have. `500` when the file cannot be written; the backend's terminal says why. |
 | `GET /api/session/game` | What is being played, a `GamePlayed`: the adventure's title and the scene's name. The page suggests a name to save under from it. |
@@ -160,7 +160,11 @@ already saved under it.
 
 `adventures` are what a new game can play: each adventure with its `id`
 (the name of its directory), its `title`, whether it can be played
-`from_beginning`, and its `scenes` — the locations, each with its id and name.
+`from_beginning`, and its `scenes` — the locations, each with its id and name,
+and its `fights`: the encounters in its areas, on the way to it and when leaving
+it. An encounter has no name, so a fight has its path as `encounter`, its
+`place` (`area`, `on_the_way` or `leaving`), the `area`'s name if it is in one,
+and the `opponents`' names, each once.
 The answer holds titles and names only, no other adventure text. A location with
 neither an arrival nor areas is not a scene, and an adventure that starts in
 one cannot be played from the beginning. An adventure without scenes cannot be
@@ -172,7 +176,8 @@ always there and not listed.
 the party form with it. The backend forgets it when it stops.
 
 `SessionStart` is the choice: `adventure`, or `null` for the built-in fight;
-`scene`, or `null` for from the beginning; and the `party` that plays, with at
+`scene`, or `null` for from the beginning; `encounter`, the path of one of the
+scene's fights to begin with, or `null`; and the `party` that plays, with at
 least one character. From the beginning, the dungeon master also reads the
 adventure's introduction before the arrival; a scene does without it.
 
@@ -195,8 +200,9 @@ the die was rolled at the table or by the client at the player's click.
 
 The first turn of a game has no declared action. It starts with the
 game, once the party is entered: the dungeon master sets the scene, and
-ends by asking the group what they do. Nobody has typed anything, so
-`turn_started` carries `action: null`, and the page shows the turn without a
+ends by asking the group what they do. In a game that begins with a fight, it
+starts that encounter and ends by asking for initiative. Nobody has typed
+anything, so `turn_started` carries `action: null`, and the page shows the turn without a
 speaker. Everything else is as in any turn: one at a time, narration and state
 on the stream, `turn_finished` at the end.
 

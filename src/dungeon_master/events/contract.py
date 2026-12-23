@@ -24,6 +24,7 @@ __all__ = [
     "CharacterEntry",
     "DeclaredAction",
     "EncounterUpdated",
+    "FightChoice",
     "GameChoice",
     "GamePlayed",
     "GameProblem",
@@ -176,11 +177,23 @@ TableEvent = Annotated[
 table_event_adapter: TypeAdapter[TableEvent] = TypeAdapter(TableEvent)
 
 
+class FightChoice(_Model):
+    """One encounter of a location, to begin with. It has no name, so its place and opponents."""
+
+    encounter: str = Field(description="Its path in the adventure.")
+    place: Literal["area", "on_the_way", "leaving"] = Field(
+        description="In an area of the location, on the way to it, or when leaving it."
+    )
+    area: str | None = Field(description="The area's name, for one in an area.")
+    opponents: list[str] = Field(description="The monsters' names, each once.")
+
+
 class SceneChoice(_Model):
     """One location of an adventure, as a scene to play. Its name can give the story away."""
 
     id: str
     name: str
+    fights: list[FightChoice]
 
 
 class AdventureChoice(_Model):
@@ -238,12 +251,21 @@ class SessionStart(_Model):
     scene: str | None = Field(
         default=None, description="A location of the adventure; none is from its beginning."
     )
+    encounter: str | None = Field(
+        default=None, description="The path of an encounter of the scene, to begin with."
+    )
     party: PartyEntry
 
     @model_validator(mode="after")
     def _somebody_plays(self) -> "SessionStart":
         if not self.party.characters:
             raise ValueError("a session needs at least one character")
+        return self
+
+    @model_validator(mode="after")
+    def _a_fight_is_in_a_scene(self) -> "SessionStart":
+        if self.encounter is not None and self.scene is None:
+            raise ValueError("an encounter needs its scene")
         return self
 
 
