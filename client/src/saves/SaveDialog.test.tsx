@@ -1,18 +1,31 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { GamePlayed } from '../contract/index.ts'
+import type { GameChoice, GamePlayed } from '../contract/index.ts'
 import { isoDay } from '../isoDay.ts'
 import { SaveDialog } from './SaveDialog.tsx'
 
 const mill: GamePlayed = { adventure: 'The Old Mill', scene: 'The mill' }
 
-// The backend: what is being played, and its answers to saving, one after another.
-async function open({ played = mill, answers = [204], busy = false } = {}) {
+const friday: GameChoice = {
+  id: 'Friday',
+  name: 'Friday',
+  adventure: 'The Old Mill',
+  scene: 'The mill',
+  party: ['Brann'],
+  last_played: '2026-01-02T19:30:00Z',
+  problem: null,
+}
+
+// The backend: what is being played, what is saved, and its answers to saving,
+// one after another.
+async function open({ played = mill, games = [] as GameChoice[], answers = [204], busy = false } = {}) {
   const fetch = vi.fn(async (url: string, _request?: RequestInit) =>
     url === '/api/session/game'
       ? Response.json(played)
-      : new Response(null, { status: answers.shift() }),
+      : url === '/api/start'
+        ? Response.json({ games, adventures: [], party: null })
+        : new Response(null, { status: answers.shift() }),
   )
   vi.stubGlobal('fetch', fetch)
   const onClose = vi.fn()
@@ -67,6 +80,28 @@ describe('saving under a name', () => {
       { name: 'Saturday', replace: false },
       { name: 'Saturday', replace: true },
     ])
+  })
+
+  it('lists the names in use, and replaces a chosen one after asking', async () => {
+    const own = { ...friday, id: 'autosave/g1', name: null }
+    const { sent, onClose } = await open({ games: [friday, own] })
+
+    const names = await screen.findByRole('list', { name: 'Replace a saved moment' })
+    expect(names.querySelectorAll('li')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: /^Friday/ }))
+
+    expect(name()).toHaveProperty('value', 'Friday')
+    expect(screen.getByRole('alert').textContent).toBe('“Friday” already exists. Replace it?')
+    expect(sent()).toEqual([])
+    click('Replace')
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(sent()).toEqual([{ name: 'Friday', replace: true }])
+  })
+
+  it('mentions no names in use while there are none', async () => {
+    await open()
+
+    expect(screen.queryByText('Replace a saved moment')).toBeNull()
   })
 
   it('says why a name is refused, and when saving failed', async () => {

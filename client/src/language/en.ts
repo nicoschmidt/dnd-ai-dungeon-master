@@ -87,6 +87,7 @@ export const en = {
     saveAbout: 'You can come back to this moment as often as you like. The game itself goes on.',
     saveBusy: 'The dungeon master is still speaking. What is saved is the last finished turn.',
     name: 'Name',
+    existing: 'Replace a saved moment',
     save: 'Save',
     replace: 'Replace',
     cancel: 'Cancel',

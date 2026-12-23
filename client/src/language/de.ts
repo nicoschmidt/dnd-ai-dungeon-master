@@ -81,6 +81,7 @@ export const de: Strings = {
     saveAbout: 'Zu diesem Moment könnt ihr zurück, so oft ihr wollt. Das Spiel selbst geht weiter.',
     saveBusy: 'Der Dungeon Master erzählt noch. Gespeichert wird der letzte beendete Zug.',
     name: 'Name',
+    existing: 'Einen gespeicherten Moment ersetzen',
     save: 'Speichern',
     replace: 'Ersetzen',
     cancel: 'Abbrechen',
