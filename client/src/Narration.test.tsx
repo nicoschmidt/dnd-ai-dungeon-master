@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import type { Shown } from './contract/index.ts'
 import { Narration } from './Narration.tsx'
 import type { Passage, Turn } from './stream/tableState.ts'
 
@@ -16,7 +17,7 @@ function turn(narration: string, ...passages: Passage[]): Turn {
 // jsdom lays nothing out. The pane is given a size, and its content a height
 // that grows with the narration, so scrolling can be measured.
 function renderPane() {
-  const view = render(<Narration turns={[turn('The door')]} party={[]} />)
+  const view = render(<Narration turns={[turn('The door')]} party={[]} onOpen={() => {}} />)
   const pane = screen.getByRole('region', { name: 'Narration' })
   let contentHeight = 1000
   Object.defineProperty(pane, 'clientHeight', { value: 400 })
@@ -24,7 +25,7 @@ function renderPane() {
 
   function narrate(narration: string, height: number) {
     contentHeight = height
-    view.rerender(<Narration turns={[turn(narration)]} party={[]} />)
+    view.rerender(<Narration turns={[turn(narration)]} party={[]} onOpen={() => {}} />)
   }
   function scrollTo(top: number) {
     pane.scrollTop = top
@@ -68,7 +69,7 @@ describe('Narration', () => {
       path: 'old-mill/a3/enter',
       text: ['Sacks of grain, gnawed open.', 'Something scurries behind them.'],
     }
-    render(<Narration turns={[turn('You step inside.', block)]} party={[]} />)
+    render(<Narration turns={[turn('You step inside.', block)]} party={[]} onOpen={() => {}} />)
 
     const boxed = screen.getByLabelText('Read aloud')
     expect(boxed.tagName).toBe('BLOCKQUOTE')
@@ -76,15 +77,66 @@ describe('Narration', () => {
     expect(screen.getByText('You step inside.')).not.toBe(boxed)
   })
 
+  const map: Shown = {
+    type: 'shown',
+    id: 'valley',
+    name: null,
+    text: [],
+    image: 'valley',
+    caption: 'The valley',
+  }
+
+  it('shows a handout with its name and text, and opens its picture large', () => {
+    const notice: Shown = { ...map, name: 'Notice', text: ['WANTED', 'Ask the mayor.'] }
+    const onOpen = vi.fn()
+    render(
+      <Narration
+        turns={[turn('A board.', { kind: 'shown', item: notice })]}
+        party={[]}
+        onOpen={onOpen}
+      />,
+    )
+
+    const card = screen.getByRole('figure', { name: 'Notice' })
+    expect([...card.querySelectorAll('p')].map((p) => p.textContent)).toEqual(notice.text)
+    fireEvent.click(screen.getByRole('button', { name: 'Open large: Notice' }))
+    expect(onOpen).toHaveBeenCalledWith(notice)
+  })
+
+  it('shows a handout without a picture as its text alone', () => {
+    const letter: Shown = { ...map, name: 'Letter', text: ['Come.'], image: null, caption: null }
+    render(
+      <Narration
+        turns={[turn('A letter.', { kind: 'shown', item: letter })]}
+        party={[]}
+        onOpen={() => {}}
+      />,
+    )
+
+    const card = screen.getByRole('figure', { name: 'Letter' })
+    expect(card.querySelector('button, img')).toBeNull()
+  })
+
+  it('still follows when a picture has loaded and made the story longer', () => {
+    const turns = [turn('Look.', { kind: 'shown', item: map })]
+    const { container } = render(<Narration turns={turns} party={[]} onOpen={() => {}} />)
+    const pane = screen.getByRole('region', { name: 'Narration' })
+    Object.defineProperty(pane, 'scrollHeight', { value: 1500 })
+
+    fireEvent.load(container.querySelector('img')!)
+
+    expect(pane.scrollTop).toBe(1500)
+  })
+
   it('shows the opening without a declared action, and says who is speaking until it ends', () => {
     const opening: Turn = { ...turn('Rain on the mill.'), action: null }
-    const { container, rerender } = render(<Narration turns={[opening]} party={[]} />)
+    const { container, rerender } = render(<Narration turns={[opening]} party={[]} onOpen={() => {}} />)
 
     expect(screen.getByText('Rain on the mill.')).toBeTruthy()
     expect(container.querySelector('.declared')).toBeNull()
     expect(screen.getByText('The dungeon master is speaking…')).toBeTruthy()
 
-    rerender(<Narration turns={[{ ...opening, finished: true }]} party={[]} />)
+    rerender(<Narration turns={[{ ...opening, finished: true }]} party={[]} onOpen={() => {}} />)
     expect(screen.queryByText('The dungeon master is speaking…')).toBeNull()
   })
 })

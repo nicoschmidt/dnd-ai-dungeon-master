@@ -139,7 +139,8 @@ class EndEncounter(Arguments):
 class Reveal(Arguments):
     path: str = Field(
         description="The full path of a secret or a read-aloud block, as the adventure "
-        "names it: old-mill/a3/trapdoor, or old-mill/a3/enter."
+        "names it: old-mill/a3/trapdoor, or old-mill/a3/enter. Or the id of a handout or "
+        "a picture you can show: notice-old-mill."
     )
 
 

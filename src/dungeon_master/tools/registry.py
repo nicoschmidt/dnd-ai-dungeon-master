@@ -100,7 +100,8 @@ TOOLS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "reveal",
-        "Reveal a secret the party has discovered, or a read-aloud block you read to them. "
+        "Reveal a secret the party has discovered, or a read-aloud block you read to them, or "
+        "show them a handout or a picture. "
         "Returns the text that may now reach the table. Refused for anything already revealed.",
         schemas.Reveal,
         handlers.reveal,

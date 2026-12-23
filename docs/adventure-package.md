@@ -448,6 +448,7 @@ arrival, the hook is a later minor version.
 - `file` is the image beside the entry, named after its id.
 - `visibility` is `players` or `gm`. A `players` asset reaches the table only
   once revealed, through the asset endpoint (ADR-0003); a `gm` asset never does.
+  The `caption` of a `players` asset reaches the table with it.
 - The map legend is one image. Its symbols are not cut out one by one.
 
 ## Maps and the party's map

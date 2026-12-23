@@ -168,3 +168,36 @@ describe('a failed turn', () => {
     expect(screen.queryByRole('button', { name: 'Start the opening again' })).toBeNull()
   })
 })
+
+describe('what the party has been shown', () => {
+  const notice: TableEvent = {
+    type: 'shown',
+    id: 'notice',
+    name: 'Notice',
+    text: ['WANTED'],
+    image: null,
+    caption: null,
+  }
+
+  it('is not mentioned while there is nothing', () => {
+    show(entered, opened, finished('t0'))
+
+    expect(screen.queryByRole('button', { name: 'Handouts and pictures' })).toBeNull()
+  })
+
+  it('can be opened again from one place, in the order given', () => {
+    const map: TableEvent = { ...notice, id: 'map', name: null, image: 'map', caption: 'The valley' }
+    show(entered, opened, notice, finished('t0'), declared, map, finished('t1'))
+
+    fireEvent.click(button('Handouts and pictures'))
+    const listed = screen.getByRole('list', { name: 'Handouts and pictures' })
+    expect([...listed.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Notice',
+      'The valley',
+    ])
+    fireEvent.click(button('The valley'))
+
+    expect(screen.queryByRole('dialog', { name: 'Handouts and pictures' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'The valley' })).toBeTruthy()
+  })
+})

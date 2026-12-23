@@ -8,9 +8,17 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from ..adventure.models import Handout
 from ..adventure.repository import AdventureRepository
 from ..adventure.paths import Nested
-from ..events.contract import EncounterUpdated, PartyUpdated, ReadAloudRevealed, TableEvent
+from ..adventure.showing import image_of, revealed_item
+from ..events.contract import (
+    EncounterUpdated,
+    PartyUpdated,
+    ReadAloudRevealed,
+    Shown,
+    TableEvent,
+)
 from ..journal import (
     Journal,
     Opponent,
@@ -30,6 +38,7 @@ from .result import ToolResult
 
 
 PublicEvent = PartyUpdated | EncounterUpdated
+RevealEvent = ReadAloudRevealed | Shown
 HiddenEvent = OpponentUpdated | Revealed
 
 
@@ -42,7 +51,8 @@ class ToolBox:
     published. That is what makes ADR-0002's third commitment checkable: no
     number reaches the status panel except through here. In the same way, a
     read-aloud block newly among the revealed paths is published as
-    `read_aloud`, so no adventure text reaches the table unrevealed.
+    `read_aloud`, and a handout or an image as `shown`, so nothing of the
+    adventure reaches the table unrevealed.
 
     The opponents' state, the revealed paths and the plan are compared too,
     but never published: they are hidden. Their changes go to the journal only, which the game
@@ -89,7 +99,7 @@ class ToolBox:
     def restate(self) -> None:
         """Tell the table and the journal the state a resumed game starts with.
 
-        What was read aloud is not repeated: the story has it.
+        What was read aloud or shown is not repeated: the story has it.
         """
         now = self._snapshot()
         self._record(
@@ -103,7 +113,7 @@ class ToolBox:
         # Compared whatever the result, so the table never sees stale state
         # even if a handler changed something and then refused.
         after = self._snapshot()
-        table = [*self._public_events(before, after), *self._read_aloud(before, after)]
+        table = [*self._public_events(before, after), *self._reveals(before, after)]
         hidden = _hidden_events(before, after)
         data = result.model_dump(mode="json")["data"]
         call = self._journal.write(
@@ -123,7 +133,7 @@ class ToolBox:
 
     def _record(
         self,
-        table: Sequence[PublicEvent | ReadAloudRevealed],
+        table: Sequence[PublicEvent | RevealEvent],
         hidden: Sequence[HiddenEvent],
         before: "_Snapshot",
         after: "_Snapshot",
@@ -186,11 +196,24 @@ class ToolBox:
             )
         return events
 
-    def _read_aloud(self, before: "_Snapshot", after: "_Snapshot") -> list[ReadAloudRevealed]:
-        events = []
+    def _reveals(self, before: "_Snapshot", after: "_Snapshot") -> list[RevealEvent]:
+        adventure = self._context.adventure
+        events: list[RevealEvent] = []
         for path in after.revealed[len(before.revealed) :]:
-            found = self._context.adventure.resolve(path)
-            if isinstance(found, Nested) and found.kind == "read-aloud block":
+            found = revealed_item(adventure, path)
+            if not isinstance(found, Nested):
+                image = image_of(adventure, found)
+                handout = found if isinstance(found, Handout) else None
+                events.append(
+                    Shown(
+                        id=path,
+                        name=handout.name if handout else None,
+                        text=list(handout.text) if handout else [],
+                        image=image.id if image else None,
+                        caption=image.caption if image else None,
+                    )
+                )
+            elif found.kind == "read-aloud block":
                 events.append(ReadAloudRevealed(path=path, text=list(found.item.text)))
         return events
 

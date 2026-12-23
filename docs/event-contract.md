@@ -25,6 +25,7 @@ that every existing reader can ignore does not change it.
 | `GET /api/start` | What the start screen shows, a `StartScreen`: the saved games, every adventure in `DM_ADVENTURES_DIR` and the party entered last since the backend started. See [the start screen](#the-start-screen). |
 | `POST /api/session` | Start a session. Body: a `SessionStart`. Answers `204`; the party and [the opening](#the-opening) arrive on the stream. `409` while a session is running. `422` for a body that does not fit, a party of nobody, or an adventure, scene or encounter that cannot be played. |
 | `POST /api/session/resume` | Open a saved game in a new session, in the place of the running one, if there is one. Body: a `SessionResume`. Answers `204`; the story, the party and the encounter arrive on the stream. `409` while a turn is running. `422` for a body that does not fit, or a game that is not there or cannot be continued; a running session then goes on. |
+| `GET /api/session/assets/{id}` | An image the party has been shown, by the id in the `shown` event. Every other gets the same `404`: unknown, not shown yet, or for the dungeon master alone. |
 | `POST /api/session/save` | Save the running game under a name, at any time. Body: a `SessionSave`. Answers `204`. `409` when the name is in use and `replace` is false. `422` for a name no file can have. `500` when the file cannot be written; the backend's terminal says why. |
 | `GET /api/session/game` | What is being played, a `GamePlayed`: the adventure's title and the scene's name. The page suggests a name to save under from it. |
 | `DELETE /api/session` | End the running session, a running turn included. The game stays saved as of its last finished turn. Answers `204`, also when none is running. |
@@ -105,6 +106,7 @@ has a type off it, or when the stream sends one during a fight.
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
 | `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. |
 | `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
+| `shown` | `id`, `name`, `text`, `image`, `caption` | A handout or a picture the dungeon master gave the party. A handout has its `name` and its `text`, word for word, and an `image` if it has one for the players; a picture alone has only the `image` and its `caption`. `image` is the id to fetch it by. The page shows it in the current turn, opens it large, and lists everything shown so far. |
 | `no_session` | — | No session is running: the page shows [the start screen](#the-start-screen). The only event that belongs to no session. |
 | `not_saved` | — | The game could not be saved, after a turn or a change of the party. It goes on; the page says so until the next turn starts. Why is in the backend's terminal. |
 | `error` | `code`, `message`, `turn_id` | Something the table should know went wrong. `message` is written for the table and never carries an exception's text. |
@@ -266,7 +268,7 @@ does not name.
 | `add_condition`, `remove_condition` | `target`, `condition` |
 | `end_turn` | — |
 | `end_encounter` | `outcome` |
-| `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor` |
+| `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
 
 `start_encounter` with an `encounter` path works out its opponents for the
@@ -294,6 +296,14 @@ what there is to reveal in it. Each read-aloud block it reveals reaches the
 table as `read_aloud`, published by the `ToolBox` like any other change of
 state. Which connections the party knows follows from the same paths: a
 connection behind a secret is known once that secret is revealed.
+
+`reveal` also shows a handout, or an image marked `players`, by its id, which
+joins the same list; the table receives it as `shown`. An image marked `gm` is
+refused, and a handout whose image is `gm` is shown without it. Ids are unique
+only within a kind: a handout comes before an image of the same id. The system
+prompt names what can be shown in the scene: the handouts, and the images for
+the players that are not a handout's own, not a portrait or the cover, and not
+of another location.
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or
 arguments that do not fit the schema before any handler runs, and it compares

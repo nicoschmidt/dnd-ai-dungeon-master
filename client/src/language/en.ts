@@ -129,6 +129,16 @@ export const en = {
     speaking: 'The dungeon master is speaking…',
     readAloud: 'Read aloud',
   },
+  // Handouts and pictures the party has been shown.
+  shown: {
+    list: 'Handouts and pictures',
+    picture: 'A picture',
+    enlarge: (title: string) => `Open large: ${title}`,
+    frame: 'Picture. Plus and minus zoom, the arrow keys move it.',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    close: 'Close',
+  },
   state: {
     label: 'State',
     party: 'Party',

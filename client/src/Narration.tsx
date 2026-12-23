@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef } from 'react'
 
-import type { Character } from './contract/index.ts'
+import type { Character, Shown } from './contract/index.ts'
 import { useStrings } from './language/strings.ts'
 import { Avatar } from './party/Avatar.tsx'
-import type { Turn } from './stream/tableState.ts'
+import { ShownCard } from './shown/ShownCard.tsx'
+import type { Passage, Turn } from './stream/tableState.ts'
 
 interface Props {
   turns: Turn[]
   party: Character[]
+  onOpen: (item: Shown) => void
 }
 
 // How close to the end, in pixels, still counts as reading at the end. A
@@ -16,7 +18,7 @@ const AT_END = 16
 
 // The story so far. It follows new text while the reader is at its end, and
 // stays where it is while the reader has scrolled up to read something again.
-export function Narration({ turns, party }: Props) {
+export function Narration({ turns, party, onOpen }: Props) {
   const t = useStrings()
   const pane = useRef<HTMLElement>(null)
   const following = useRef(true)
@@ -26,10 +28,34 @@ export function Narration({ turns, party }: Props) {
     if (el) following.current = el.scrollHeight - el.scrollTop - el.clientHeight <= AT_END
   }
 
-  useLayoutEffect(() => {
+  // Also once a picture has loaded, which has no height before.
+  function follow() {
     const el = pane.current
     if (el && following.current) el.scrollTop = el.scrollHeight
-  }, [turns])
+  }
+
+  useLayoutEffect(follow, [turns])
+
+  function passageOf(passage: Passage, key: number) {
+    switch (passage.kind) {
+      case 'narration':
+        return (
+          <p key={key} className="told">
+            {passage.text}
+          </p>
+        )
+      case 'read_aloud':
+        return (
+          <blockquote key={key} className="read-aloud" aria-label={t.narration.readAloud}>
+            {passage.text.map((paragraph, i) => (
+              <p key={i}>{paragraph}</p>
+            ))}
+          </blockquote>
+        )
+      case 'shown':
+        return <ShownCard key={key} item={passage.item} onOpen={onOpen} onLoad={follow} />
+    }
+  }
 
   return (
     <section
@@ -56,19 +82,7 @@ export function Narration({ turns, party }: Props) {
                   </p>
                 </div>
               )}
-              {turn.passages.map((passage, i) =>
-                passage.kind === 'narration' ? (
-                  <p key={i} className="told">
-                    {passage.text}
-                  </p>
-                ) : (
-                  <blockquote key={i} className="read-aloud" aria-label={t.narration.readAloud}>
-                    {passage.text.map((paragraph, j) => (
-                      <p key={j}>{paragraph}</p>
-                    ))}
-                  </blockquote>
-                ),
-              )}
+              {turn.passages.map(passageOf)}
               {!turn.finished && <p className="speaking">{t.narration.speaking}</p>}
             </article>
           )

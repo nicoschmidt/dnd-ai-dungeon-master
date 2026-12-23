@@ -3,15 +3,18 @@ import type {
   Combatant,
   DeclaredAction,
   Encounter,
+  Shown,
   TableError,
   TableEvent,
 } from '../contract/index.ts'
 
 // What a turn tells the table, in the order it arrived: the dungeon master's
-// narration, and the adventure's read-aloud blocks it revealed, word for word.
+// narration, the adventure's read-aloud blocks it revealed, word for word, and
+// the handouts and pictures it showed.
 export type Passage =
   | { kind: 'narration'; text: string }
   | { kind: 'read_aloud'; path: string; text: string[] }
+  | { kind: 'shown'; item: Shown }
 
 export interface Turn {
   id: string
@@ -66,16 +69,10 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
             : turn,
         ),
       }
-    case 'read_aloud': {
-      // It belongs to the turn that revealed it: the one still running.
-      const passage: Passage = { kind: 'read_aloud', path: event.path, text: event.text }
-      return {
-        ...state,
-        turns: state.turns.map((turn, i) =>
-          i === state.turns.length - 1 ? { ...turn, passages: [...turn.passages, passage] } : turn,
-        ),
-      }
-    }
+    case 'read_aloud':
+      return revealed(state, { kind: 'read_aloud', path: event.path, text: event.text })
+    case 'shown':
+      return revealed(state, { kind: 'shown', item: event })
     case 'turn_finished':
       return {
         ...state,
@@ -97,8 +94,25 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
   }
 }
 
+// What was revealed belongs to the turn that revealed it: the one still running.
+function revealed(state: TableState, passage: Passage): TableState {
+  return {
+    ...state,
+    turns: state.turns.map((turn, i) =>
+      i === state.turns.length - 1 ? { ...turn, passages: [...turn.passages, passage] } : turn,
+    ),
+  }
+}
+
+// Every handout and picture the party has been shown, in the order given.
+export function shownItems({ turns }: TableState): Shown[] {
+  return turns.flatMap((turn) =>
+    turn.passages.flatMap((passage) => (passage.kind === 'shown' ? [passage.item] : [])),
+  )
+}
+
 // The next piece of narration: it continues the narration before it, and
-// starts a new passage after a read-aloud block.
+// starts a new passage after anything revealed.
 function narrate(passages: Passage[], text: string): Passage[] {
   const last = passages.at(-1)
   return last?.kind === 'narration'

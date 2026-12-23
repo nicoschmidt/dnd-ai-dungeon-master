@@ -142,8 +142,13 @@ features, arrival, exits and areas; each area's notes, features, secrets,
 encounters and people; and the people's roles, manner and knowledge — never
 a stat block, never another location. From the beginning, it also holds the
 manifest's introduction; when the group chose a fight to begin with, that
-encounter and where it happens. A read-aloud block reaches the table only when the dungeon master reveals it, as a `read_aloud` event
-([the event contract](event-contract.md#the-dungeon-masters-tools)).
+encounter and where it happens. After the location come the handouts and pictures
+that can be shown, by id and name or caption. A read-aloud block reaches the table
+only when the dungeon master reveals it, as a `read_aloud` event, and a handout or
+a picture in the same way, as `shown`
+([the event contract](event-contract.md#the-dungeon-masters-tools)). The page then
+fetches the image from `GET /api/session/assets/{id}`, which serves nothing that
+has not been shown.
 
 ## Continuing a game
 

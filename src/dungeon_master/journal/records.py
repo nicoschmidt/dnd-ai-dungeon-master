@@ -16,7 +16,13 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from ..events.contract import DeclaredAction, EncounterUpdated, PartyUpdated, ReadAloudRevealed
+from ..events.contract import (
+    DeclaredAction,
+    EncounterUpdated,
+    PartyUpdated,
+    ReadAloudRevealed,
+    Shown,
+)
 from ..session.party import Condition
 from ..settings import CredentialMode
 
@@ -123,7 +129,8 @@ class OpponentUpdated(BaseModel):
 class Revealed(BaseModel):
     """Paths the party discovered, in the order revealed. Hidden: the table gets only the text.
 
-    One per `reveal` call: a secret's path, then its `on_discovery` blocks'.
+    One per `reveal` call: a secret's path, then its `on_discovery` blocks', or the
+    id of a handout or an image.
     """
 
     model_config = _CONFIG
@@ -133,7 +140,7 @@ class Revealed(BaseModel):
 
 
 StateChange = Annotated[
-    PartyUpdated | EncounterUpdated | ReadAloudRevealed | OpponentUpdated | Revealed,
+    PartyUpdated | EncounterUpdated | ReadAloudRevealed | Shown | OpponentUpdated | Revealed,
     Field(discriminator="type"),
 ]
 

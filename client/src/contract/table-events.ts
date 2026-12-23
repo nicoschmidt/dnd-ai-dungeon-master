@@ -16,6 +16,7 @@ export type TableEvent =
   | PartyUpdated
   | EncounterUpdated
   | ReadAloudRevealed
+  | Shown
   | TableError
   | NoSession
   | NotSaved
@@ -225,6 +226,36 @@ export interface ReadAloudRevealed {
    * Its paragraphs, unchanged.
    */
   text: string[]
+}
+/**
+ * A handout or an image the dungeon master showed the party.
+ *
+ * The table shows it in the narration, and can open it again. A handout has a
+ * name and a text, and an image if it has one for the players; an image alone
+ * has neither name nor text.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "Shown".
+ */
+export interface Shown {
+  type: 'shown'
+  /**
+   * The handout's id, or the image's.
+   */
+  id: string
+  name: string | null
+  /**
+   * The handout's paragraphs, unchanged.
+   */
+  text: string[]
+  /**
+   * The id to ask /api/session/assets for.
+   */
+  image: string | null
+  /**
+   * The image's.
+   */
+  caption: string | null
 }
 /**
  * Something went wrong that the table should know about.

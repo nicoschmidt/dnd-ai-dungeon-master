@@ -13,9 +13,10 @@ table sees.
 from collections.abc import Set
 from dataclasses import asdict
 
-from ..adventure.models import Encounter as EncounterContent, ReadAloud, Secret
+from ..adventure.models import AssetEntry, Encounter as EncounterContent, Handout, ReadAloud, Secret
 from ..adventure.paths import Nested, nested, with_article
 from ..adventure.repository import UnknownContent
+from ..adventure.showing import Showable, image_of, revealed_item, shown_image
 from ..rules import attacks, damage, healing, saving_throws
 from ..rules.dice import RollRecord, roll_d20, roll_expression
 from ..rules.encounter import (
@@ -44,19 +45,23 @@ from .result import ToolResult
 def reveal(context: ToolContext, args: schemas.Reveal) -> ToolResult:
     """Add a secret, with its `on_discovery` blocks, or a read-aloud block to what the party knows.
 
+    Or show the party a handout or an image, by its id.
+
     The result holds the text that may now reach the table: the block's, or
     the secret's `on_discovery` blocks'. A secret's own notes stay hidden. Its
     `note` tells the dungeon master that the table reads that text itself, so
     the narration carries on from it rather than retelling it.
     """
     try:
-        found = context.adventure.resolve(args.path)
+        found = revealed_item(context.adventure, args.path)
     except UnknownContent as error:
         return ToolResult.refused(str(error))
-    if not isinstance(found, Nested) or found.kind not in ("secret", "read-aloud block"):
-        kind = found.kind if isinstance(found, Nested) else "entity"
-        reason = f"{args.path!r} names {with_article(kind)}, not a secret or a read-aloud block."
-        if isinstance(found, Nested) and found.kind == "area":
+    if not isinstance(found, Nested):
+        return _show(context, args.path, found)
+    if found.kind not in ("secret", "read-aloud block"):
+        kind = with_article(found.kind)
+        reason = f"{args.path!r} names {kind}, not a secret or a read-aloud block."
+        if found.kind == "area":
             reason += " " + _what_an_area_holds(found)
         return ToolResult.refused(reason)
     if args.path in context.state.revealed:
@@ -75,6 +80,27 @@ def reveal(context: ToolContext, args: schemas.Reveal) -> ToolResult:
     )
 
 
+def _show(context: ToolContext, id: str, item: Showable) -> ToolResult:
+    revealed = context.state.revealed
+    if isinstance(item, AssetEntry):
+        if image_of(context.adventure, item) is None:
+            return ToolResult.refused(
+                f"{id!r} is for you alone. Tell the party what they see, in your own words."
+            )
+        shown = shown_image(context.adventure, revealed, id) is not None
+    else:
+        shown = id in revealed
+    if shown:
+        return ToolResult.refused(f"{id!r} is already revealed.")
+    revealed.append(id)
+    text = list(item.text) if isinstance(item, Handout) else []
+    return ToolResult.done(revealed=[id], text=text, note=SHOWN_NOTE)
+
+
+SHOWN_NOTE = (
+    "The table now sees it, and can open it again at any time. Do not repeat its text or "
+    "describe the picture: carry on from there."
+)
 READ_ALOUD_NOTE = (
     "The table now reads these blocks word for word. Do not repeat or retell them: "
     "carry on from where they end."

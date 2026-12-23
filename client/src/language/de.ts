@@ -123,6 +123,15 @@ export const de: Strings = {
     speaking: 'Der Dungeon Master erzählt…',
     readAloud: 'Vorlesetext',
   },
+  shown: {
+    list: 'Handouts und Bilder',
+    picture: 'Ein Bild',
+    enlarge: (title) => `Groß öffnen: ${title}`,
+    frame: 'Bild. Plus und Minus zoomen, die Pfeiltasten verschieben es.',
+    zoomIn: 'Vergrößern',
+    zoomOut: 'Verkleinern',
+    close: 'Schließen',
+  },
   state: {
     label: 'Spielstand',
     party: 'Gruppe',

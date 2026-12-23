@@ -150,8 +150,9 @@ The hidden events:
   any of them changes.
 - `revealed`, one per `reveal` call that added to what the party has
   discovered, with the `paths` it added in the order revealed: a secret's
-  path, then its `on_discovery` blocks'. Each path appears once in a session.
-  The table receives only the blocks' text, as `read_aloud`.
+  path, then its `on_discovery` blocks', or the id of a handout or an image. Each
+  path appears once in a session. The table receives only the blocks' text, as
+  `read_aloud`, and what it was shown, as `shown`. The journal never holds an image.
 
 Together with `scene_started`, `revealed` tells the game master view what the
 party has not discovered yet.

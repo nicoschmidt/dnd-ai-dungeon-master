@@ -786,6 +786,70 @@
       "title": "SessionStart",
       "type": "object"
     },
+    "Shown": {
+      "additionalProperties": false,
+      "description": "A handout or an image the dungeon master showed the party.\n\nThe table shows it in the narration, and can open it again. A handout has a\nname and a text, and an image if it has one for the players; an image alone\nhas neither name nor text.",
+      "properties": {
+        "type": {
+          "const": "shown",
+          "default": "shown",
+          "type": "string"
+        },
+        "id": {
+          "description": "The handout's id, or the image's.",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "description": "The handout's paragraphs, unchanged.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The id to ask /api/session/assets for."
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The image's."
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "name",
+        "text",
+        "image",
+        "caption"
+      ],
+      "title": "Shown",
+      "type": "object"
+    },
     "StartScreen": {
       "additionalProperties": false,
       "description": "What the start screen shows. The built-in fight is always there and not listed.",
@@ -887,6 +951,9 @@
           "$ref": "#/$defs/ReadAloudRevealed"
         },
         {
+          "$ref": "#/$defs/Shown"
+        },
+        {
           "$ref": "#/$defs/TableError"
         },
         {
@@ -905,6 +972,7 @@
           "party_updated": "#/$defs/PartyUpdated",
           "encounter_updated": "#/$defs/EncounterUpdated",
           "read_aloud": "#/$defs/ReadAloudRevealed",
+          "shown": "#/$defs/Shown",
           "error": "#/$defs/TableError",
           "no_session": "#/$defs/NoSession",
           "not_saved": "#/$defs/NotSaved"

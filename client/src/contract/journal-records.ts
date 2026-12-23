@@ -271,7 +271,7 @@ export interface StateEvent {
   /**
    * The event as it was sent, or would be.
    */
-  event: PartyUpdated | EncounterUpdated | ReadAloudRevealed | OpponentUpdated | Revealed
+  event: PartyUpdated | EncounterUpdated | ReadAloudRevealed | Shown | OpponentUpdated | Revealed
   /**
    * The `seq` of the tool call that caused it; None for the players' own, and for the state a resumed game starts with.
    */
@@ -422,6 +422,36 @@ export interface ReadAloudRevealed {
   text: string[]
 }
 /**
+ * A handout or an image the dungeon master showed the party.
+ *
+ * The table shows it in the narration, and can open it again. A handout has a
+ * name and a text, and an image if it has one for the players; an image alone
+ * has neither name nor text.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "Shown".
+ */
+export interface Shown {
+  type: 'shown'
+  /**
+   * The handout's id, or the image's.
+   */
+  id: string
+  name: string | null
+  /**
+   * The handout's paragraphs, unchanged.
+   */
+  text: string[]
+  /**
+   * The id to ask /api/session/assets for.
+   */
+  image: string | null
+  /**
+   * The image's.
+   */
+  caption: string | null
+}
+/**
  * One opponent's state changed. Hidden: never on the table's stream.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
@@ -478,7 +508,8 @@ export interface Opponent {
 /**
  * Paths the party discovered, in the order revealed. Hidden: the table gets only the text.
  *
- * One per `reveal` call: a secret's path, then its `on_discovery` blocks'.
+ * One per `reveal` call: a secret's path, then its `on_discovery` blocks', or the
+ * id of a handout or an image.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
  * via the `definition` "Revealed".

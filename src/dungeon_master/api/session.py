@@ -6,9 +6,10 @@ call on the session and back.
 
 import logging
 from collections.abc import AsyncIterable
+from mimetypes import guess_type
 from typing import Annotated
 
-from fastapi import APIRouter, Header, HTTPException, Request, status
+from fastapi import APIRouter, Header, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel
@@ -135,6 +136,20 @@ async def game_played(request: Request) -> GamePlayed:
     table = _table(request)
     table.running()
     return table.playing
+
+
+@router.get("/assets/{asset_id}")
+def asset(request: Request, asset_id: str) -> Response:
+    """An image the party has been shown (ADR-0003).
+
+    One answer for every other: unknown, not shown yet or for the dungeon master
+    alone, so that asking never tells what exists.
+    """
+    image = _table(request).running().image(asset_id)
+    if image is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such image.")
+    file, content = image
+    return Response(content, media_type=guess_type(file)[0] or "application/octet-stream")
 
 
 @router.post("/save", status_code=status.HTTP_204_NO_CONTENT)
