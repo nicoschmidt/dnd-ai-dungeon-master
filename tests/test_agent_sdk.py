@@ -180,6 +180,7 @@ async def test_the_agent_gets_only_the_tool_surface_and_none_of_the_maintainers_
     assert options.include_partial_messages is True
     assert options.model == "claude-sonnet-5"
     assert set(options.mcp_servers) == {"dm"}
+    assert options.strict_mcp_config is True
     assert options.allowed_tools == [f"mcp__dm__{tool.name}" for tool in TOOLS]
     assert options.env == {"ANTHROPIC_AUTH_TOKEN": "", "ANTHROPIC_API_KEY": ""}
     assert Path(options.cwd) == tmp_path / "agent"

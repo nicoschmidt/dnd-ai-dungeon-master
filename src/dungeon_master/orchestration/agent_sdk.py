@@ -73,6 +73,7 @@ class AgentSdkDungeonMaster:
             model=self._model,
             tools=[],
             mcp_servers={SERVER: server},
+            strict_mcp_config=True,  # or the maintainer's claude.ai connectors come along
             allowed_tools=[f"mcp__{SERVER}__{spec.name}" for spec in tools.specs],
             setting_sources=[],
             include_partial_messages=True,
