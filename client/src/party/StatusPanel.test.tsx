@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Character, Encounter, TableEvent } from '../contract/index.ts'
 import { applyEvent, initialTableState, type TableState } from '../stream/tableState.ts'
@@ -68,6 +68,8 @@ function marked(items: HTMLElement[]): string[] {
 function segment(card: HTMLElement, name: string): string {
   return (card.querySelector(`.bar > .${name}`) as HTMLElement).style.width
 }
+
+afterEach(() => localStorage.clear())
 
 describe('StatusPanel', () => {
   it('shows each character exactly as party_updated carries it', () => {
@@ -241,6 +243,36 @@ describe('StatusPanel', () => {
       caption: null,
       text: [],
     })
+  })
+
+  it('switches the fight and the party to large portraits, each on its own', () => {
+    const state = stateFrom(
+      { type: 'party_updated', party: [brann] },
+      { type: 'encounter_updated', encounter: ogre },
+    )
+    const large = () =>
+      ['Turn order', 'Characters'].map((name) =>
+        screen.getByRole('list', { name }).classList.contains('large-portraits'),
+      )
+    const flip = (region: string) =>
+      fireEvent.click(
+        within(screen.getByRole('region', { name: region })).getByRole('switch', {
+          name: 'Large portraits',
+        }),
+      )
+    renderPanel(state)
+    expect(large()).toEqual([false, false])
+
+    flip('Fight')
+    expect(large()).toEqual([true, false])
+    flip('Party')
+    flip('Fight')
+    expect(large()).toEqual([false, true])
+
+    // The browser keeps the choice over a reload.
+    cleanup()
+    renderPanel(state)
+    expect(large()).toEqual([false, true])
   })
 
   it('shows the people the party has met, with a portrait or their initials', () => {
