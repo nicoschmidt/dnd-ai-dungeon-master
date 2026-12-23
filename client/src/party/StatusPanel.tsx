@@ -51,22 +51,35 @@ export function StatusPanel({ party, encounter, people, onOpen }: Props) {
           </ul>
         )}
       </section>
-      {people.length > 0 && (
-        <section aria-labelledby="people-heading">
-          <h2 id="people-heading" className="eyebrow">
-            {t.state.people}
-          </h2>
-          <ul className="people" aria-labelledby="people-heading">
-            {people.map(({ name, portrait }, index) => (
-              <li key={index}>
-                <Avatar name={name} portrait={portrait} onOpen={onOpen} />
-                <span className="name">{name}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {people.length > 0 && <People people={people} onOpen={onOpen} />}
     </aside>
+  )
+}
+
+function People({ people, onOpen }: Pick<Props, 'people' | 'onOpen'>) {
+  const t = useStrings()
+  const [large, setLarge] = useKept('large-portraits-people', false)
+
+  return (
+    <section aria-labelledby="people-heading">
+      <div className="head">
+        <h2 id="people-heading" className="eyebrow">
+          {t.state.people}
+        </h2>
+        <PortraitSwitch large={large} onChange={setLarge} />
+      </div>
+      <ul
+        className={large ? 'people large-portraits' : 'people'}
+        aria-labelledby="people-heading"
+      >
+        {people.map(({ name, portrait }, index) => (
+          <li key={index}>
+            <Avatar name={name} portrait={portrait} onOpen={onOpen} />
+            <span className="name">{name}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

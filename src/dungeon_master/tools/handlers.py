@@ -13,9 +13,16 @@ table sees.
 from collections.abc import Set
 from dataclasses import asdict
 
-from ..adventure.models import AssetEntry, Encounter as EncounterContent, Handout, ReadAloud, Secret
+from ..adventure.models import (
+    AssetEntry,
+    Encounter as EncounterContent,
+    Handout,
+    Npc,
+    ReadAloud,
+    Secret,
+)
 from ..adventure.paths import Nested, nested, with_article
-from ..adventure.repository import UnknownContent
+from ..adventure.repository import AdventureRepository, UnknownContent
 from ..adventure.showing import Showable, image_of, portrait_of, revealed_item, shown_images
 from ..rules import attacks, damage, healing, saving_throws
 from ..rules.dice import RollRecord, roll_d20, roll_expression
@@ -127,16 +134,34 @@ def introduce_person(context: ToolContext, args: schemas.IntroducePerson) -> Too
         person = context.adventure.npc(args.person_id)
     except UnknownContent as error:
         return ToolResult.refused(str(error))
-    people = context.state.people
-    met = next((p for p in people if p.id == person.id), None)
+    met = _met(context.state, person)
     if met is None:
-        people.append(Acquaintance(id=person.id, known_as=args.known_as))
+        context.state.people.append(Acquaintance(id=person.id, known_as=args.known_as))
     elif met.known_as is None:
         return ToolResult.refused(f"{person.name} is already introduced by name.")
     else:
         met.known_as = args.known_as
+    shown_as = args.known_as or person.name
+    _rename_opponent(context, person, shown_as)
     has_portrait = portrait_of(context.adventure, person) is not None
-    return ToolResult.done(shown_as=args.known_as or person.name, picture_shown=has_portrait)
+    return ToolResult.done(shown_as=shown_as, picture_shown=has_portrait)
+
+
+def _met(state: SessionState, person: Npc) -> Acquaintance | None:
+    return next((p for p in state.people if p.id == person.id), None)
+
+
+def _rename_opponent(context: ToolContext, person: Npc, name: str) -> None:
+    """In a fight, the person has the name the party knows them by."""
+    state = context.state
+    opponent = next((o for o in state.opponents if o.person == person.id), None)
+    if opponent is None or state.encounter is None:
+        return
+    opponent.name = name
+    state.encounter.opponents = _public(context)
+    for place in state.encounter.turn_order:
+        if place.kind == "opponent" and place.id == opponent.id:
+            place.name = name
 
 
 def update_plan(context: ToolContext, args: schemas.UpdatePlan) -> ToolResult:
@@ -232,10 +257,15 @@ def _public(context: ToolContext) -> list[EncounterOpponent]:
             id=o.id,
             name=o.name,
             down=o.down,
-            portrait=portrait_of(context.adventure, o.monster),
+            portrait=_portrait_of_opponent(context.adventure, o),
         )
         for o in context.state.opponents
     ]
+
+
+def _portrait_of_opponent(adventure: AdventureRepository, opponent: OpponentState) -> str | None:
+    own = portrait_of(adventure, adventure.npc(opponent.person)) if opponent.person else None
+    return own or portrait_of(adventure, opponent.monster)
 
 
 # Characters: hit points and conditions.
@@ -321,6 +351,7 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
         names = ", ".join(o.name for o in state.encounter.opponents)
         return ToolResult.refused(f"An encounter against {names} is already running.")
     rolls: list[RollRecord] = []
+    here: list[Npc] = []
     if args.encounter is not None:
         try:
             found = context.adventure.resolve(args.encounter)
@@ -332,6 +363,7 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
                 f"{args.encounter!r} names {with_article(kind)}, not an encounter."
             )
         counts = _counted(context, found.item, len(state.party), rolls)
+        here = [context.adventure.npc(id) for id in found.area.npcs] if found.area else []
     else:
         assert args.opponents is not None  # the schema asks for one of the two
         listed = [group.monster for group in args.opponents]
@@ -350,9 +382,13 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
 
     opponents: list[OpponentState] = []
     for monster, count in groups:
+        people = [person for person in here if person.stat_block == monster.id]
         for n in range(1, count + 1):
             numbered = count > 1
             name = f"{monster.name} {n}" if numbered else monster.name
+            person = people[n - 1] if n <= len(people) else None
+            if person is not None:
+                name = _met_in_fight(state, person, monster.name)
             initiative = roll_d20(context.dice, f"{name}: initiative", monster.dexterity_modifier)
             rolls.append(initiative)
             opponents.append(
@@ -362,6 +398,7 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
                     monster=monster,
                     current_hit_points=monster.hit_points,
                     initiative=initiative,
+                    person=person.id if person else None,
                 )
             )
     state.opponents = opponents
@@ -372,6 +409,7 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
             {
                 "id": o.id,
                 "name": o.name,
+                **({"person": o.person} if o.person else {}),
                 "attacks": [a.name for a in o.monster.attacks],
                 "attacks_per_turn": o.monster.attacks_per_turn,
             }
@@ -380,6 +418,15 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
         waiting_for_initiative=[c.name for c in state.party],
         rolls=_rolls(*rolls),
     )
+
+
+def _met_in_fight(state: SessionState, person: Npc, seen_as: str) -> str:
+    """What the party knows the person by. A fight is a meeting too, if it is the first."""
+    met = _met(state, person)
+    if met is None:
+        met = Acquaintance(id=person.id, known_as=seen_as)
+        state.people.append(met)
+    return met.known_as or person.name
 
 
 def _counted(

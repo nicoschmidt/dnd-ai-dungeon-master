@@ -94,6 +94,10 @@ class ToolBox:
         encounter = self._state.encounter
         return encounter.model_copy(deep=True) if encounter else None
 
+    def people(self) -> list[Acquaintance]:
+        """The people the party has met, to read. A copy: changes go through `call`."""
+        return [p.model_copy() for p in self._state.people]
+
     def state(self) -> SessionState:
         """All of the state, hidden parts included, to read. A copy: changes go through `call`."""
         return deepcopy(self._state)

@@ -90,6 +90,8 @@ class OpponentState:
     initiative: RollRecord
     conditions: list[Condition] = field(default_factory=list)
     attacks_this_turn: int = 0
+    person: str | None = None
+    """The id of the person it is, if it is one of the adventure's. Its name is then theirs."""
 
     @property
     def down(self) -> bool:
