@@ -63,8 +63,8 @@ back, and what you expect the players to do. Write it at the start and whenever 
 changes. Only the game master view shows it, never the players.
 - The group can stop at any time and play on another day. You then remember what \
 the players read, and your plan, and nothing else. So write into the plan what you \
-must still know next time and have not told them: what a person they met really \
-wants, a promise, a clock that is running.
+must still know next time and have not told them: what you decided in secret, what a \
+person they met really wants, a promise, a clock that is running.
 
 The order of a fight:
 1. When a fight begins, call start_encounter: with the encounter's path when the \
@@ -148,9 +148,13 @@ The adventure begins with its introduction, before the arrival:
 """
 
 OPENING = """\
-The party has just been entered, and nobody has declared anything yet. Open the \
-scene. If the adventure's text has an introduction, reveal all its blocks first, in \
-their order. Then, if it has an arrival with a read-aloud block that fits, reveal \
+The party has just been entered, and nobody has declared anything yet.
+
+First write your plan with update_plan. Decide in it what the adventure leaves open \
+and the players must not know yet.
+
+Then open the scene. If the adventure's text has an introduction, reveal all its \
+blocks first, in their order. Then, if it has an arrival with a read-aloud block that fits, reveal \
 that one; otherwise set the scene in your own words, from what you know of \
 the place and of how the party comes to be there. Do not say or decide what the \
 characters do, and do not start a fight yet. End by asking the group what they do.\
@@ -303,10 +307,12 @@ The story so far, as the table read it:
 Now the game goes on.\
 """
 
+NO_PLAN = "You had written no plan. Write one now with update_plan."
+
 
 def recap(story: Sequence[StoryEvent], state: SessionState) -> str:
     """The game so far, for an agent session that has no memory of it (ADR-0009)."""
-    hidden = [f"Your plan: {state.plan}" if state.plan else "You had written no plan."]
+    hidden = [f"Your plan: {state.plan}" if state.plan else NO_PLAN]
     if state.revealed:
         hidden.append(f"Already revealed: {', '.join(state.revealed)}.")
     if state.encounter is not None and state.encounter.outcome is None:

@@ -218,6 +218,7 @@ def test_the_opening_is_told_as_one_and_invents_no_players_sentence() -> None:
     assert "declares:" not in prompt
     assert "Brann (id brann), Fighter 3: 28/28 HP" in prompt
     for rule in (
+        "First write your plan with update_plan.",
         "has an introduction, reveal all its blocks first",
         "Then, if it has an arrival with a read-aloud block that fits, reveal that one",
         "do not start a fight yet",

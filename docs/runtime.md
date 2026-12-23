@@ -153,7 +153,8 @@ else happens:
 1. The story goes into the event log, then the party and the encounter. The page
    builds itself from them as after a reload.
 2. The journal names the game and restates its state, the hidden part included,
-   so the game master view is right from the first moment.
+   so the game master view is right from the first moment. Its turns and tool
+   calls begin anew: those of the evening before are in that session's journal.
 
 The dungeon master does not open the scene again. Its agent session is a new one
 too: the old transcript is never looked for, so it does not matter whether
