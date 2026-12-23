@@ -148,6 +148,7 @@ export const en = {
     turnOrder: 'Turn order',
     opponents: 'Opponents',
     people: 'People you have met',
+    largePortraits: 'Large portraits',
     onTurn: 'on turn',
     opponent: 'opponent',
     down: 'down',

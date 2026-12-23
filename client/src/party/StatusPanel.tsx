@@ -3,7 +3,9 @@ import { useStrings } from '../language/strings.ts'
 import type { Viewable } from '../shown/presentation.ts'
 import { actingCharacterId, currentCombatant } from '../stream/tableState.ts'
 import { Avatar } from './Avatar.tsx'
+import { PortraitSwitch } from './PortraitSwitch.tsx'
 import { avatarColour, hitPointBar, hitPointSummary, roundLabel } from './presentation.ts'
+import { useLargePortraits } from './useLargePortraits.ts'
 
 interface Props {
   party: Character[]
@@ -19,18 +21,25 @@ interface Props {
 export function StatusPanel({ party, encounter, people, onOpen }: Props) {
   const t = useStrings()
   const acting = actingCharacterId(encounter)
+  const [large, setLarge] = useLargePortraits('party')
 
   return (
     <aside className="state-pane" aria-label={t.state.label}>
       {encounter && <Fight encounter={encounter} party={party} onOpen={onOpen} />}
       <section aria-labelledby="party-heading">
-        <h2 id="party-heading" className="eyebrow">
-          {t.state.party}
-        </h2>
+        <div className="head">
+          <h2 id="party-heading" className="eyebrow">
+            {t.state.party}
+          </h2>
+          <PortraitSwitch large={large} onChange={setLarge} />
+        </div>
         {party.length === 0 ? (
           <p>{t.state.noCharacters}</p>
         ) : (
-          <ul className="cards" aria-label={t.state.characters}>
+          <ul
+            className={large ? 'cards large-portraits' : 'cards'}
+            aria-label={t.state.characters}
+          >
             {party.map((character) => (
               <CharacterCard
                 key={character.id}
@@ -72,6 +81,7 @@ interface FightProps {
 // Until the turn order is fixed, they are listed alone.
 function Fight({ encounter, party, onOpen }: FightProps) {
   const t = useStrings()
+  const [large, setLarge] = useLargePortraits('fight')
   const current = currentCombatant(encounter)
   const opponents = new Map(encounter.opponents.map((o) => [o.id, o]))
   const ordered = encounter.turn_order.length > 0
@@ -86,9 +96,13 @@ function Fight({ encounter, party, onOpen }: FightProps) {
         <h2 id="fight-heading" className="eyebrow">
           {t.state.fight}
         </h2>
-        <span>{roundLabel(encounter, t)}</span>
+        <PortraitSwitch large={large} onChange={setLarge} />
+        <span className="round-label">{roundLabel(encounter, t)}</span>
       </div>
-      <List className="turn-order" aria-label={ordered ? t.state.turnOrder : t.state.opponents}>
+      <List
+        className={large ? 'turn-order large-portraits' : 'turn-order'}
+        aria-label={ordered ? t.state.turnOrder : t.state.opponents}
+      >
         {combatants.map((combatant, index) => {
           const { kind, id, name } = combatant
           const opponent = kind === 'opponent' ? opponents.get(id) : undefined

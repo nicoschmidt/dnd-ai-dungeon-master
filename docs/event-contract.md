@@ -81,7 +81,9 @@ people the party has met from that state, which is to say from `party_updated`,
 character; the opponents by name and portrait, in the turn order once it is
 fixed, those that are down marked, whoever acts now marked; and the people by
 name and portrait. A portrait opens large, and where there is none, or it does
-not load, the initials stand in its place. Below 1024 px a compact strip above the
+not load, the initials stand in its place. The fight and the party each have a switch
+between small round portraits and large rectangular ones; the browser keeps the
+choice, which is no part of the game. Below 1024 px a compact strip above the
 narration (`client/src/party/StateStrip.tsx`) takes its place, rendered from
 the same state. The input below the narration preselects and marks the
 character whose turn `encounter_updated` says it is.

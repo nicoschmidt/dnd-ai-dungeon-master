@@ -141,6 +141,7 @@ export const de: Strings = {
     turnOrder: 'Zugreihenfolge',
     opponents: 'Gegner',
     people: 'Bekannte Personen',
+    largePortraits: 'Große Porträts',
     onTurn: 'am Zug',
     opponent: 'Gegner',
     down: 'außer Gefecht',

@@ -100,6 +100,8 @@
   --pill-height: 36px;
   --avatar-small: 30px;
   --avatar-large: 36px;
+  --portrait-width: 72px;
+  --portrait-height: 108px;
   --bar-height: 8px;
   --dot: 8px;
   --state-pane-width: 360px;
@@ -207,6 +209,13 @@ button.avatar {
   width: var(--avatar-small);
   height: var(--avatar-small);
   font-size: var(--type-label);
+}
+
+.large-portraits .avatar {
+  width: var(--portrait-width);
+  height: var(--portrait-height);
+  border-radius: var(--radius-row);
+  font-size: var(--type-title);
 }
 
 .avatar-1 { background: var(--avatar-1); }
@@ -672,11 +681,52 @@ button.avatar {
 
 .state-pane .head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-10);
 }
 
-.state-pane .head > span {
+.portrait-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-row);
+  background: none;
+  cursor: pointer;
+}
+
+/* Each half is a picture of its view; the one shown is lit. */
+.portrait-switch span {
+  display: grid;
+  place-items: center;
+  width: var(--space-24);
+  height: var(--space-22);
+  border-radius: var(--space-6);
+  color: var(--text-faint);
+}
+
+.portrait-switch span::before {
+  content: '';
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.portrait-switch .tall::before {
+  height: var(--space-14);
+  border-radius: var(--space-2);
+}
+
+.portrait-switch[aria-checked='false'] .round,
+.portrait-switch[aria-checked='true'] .tall {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+.state-pane .round-label {
+  margin-left: auto;
   font-size: var(--type-small);
   color: var(--text-muted);
 }
@@ -702,6 +752,10 @@ button.avatar {
   padding: 0 var(--space-12);
   border-radius: var(--radius-row);
   color: var(--text-secondary);
+}
+
+.turn-order.large-portraits li {
+  padding-block: var(--space-6);
 }
 
 .turn-order li[aria-current] {
