@@ -245,13 +245,14 @@ describe('StatusPanel', () => {
     })
   })
 
-  it('switches the fight and the party to large portraits, each on its own', () => {
+  it('switches each list to large portraits on its own', () => {
     const state = stateFrom(
       { type: 'party_updated', party: [brann] },
       { type: 'encounter_updated', encounter: ogre },
+      { type: 'people_updated', people: [{ name: 'Tobin', portrait: 'tobin' }] },
     )
     const large = () =>
-      ['Turn order', 'Characters'].map((name) =>
+      ['Turn order', 'Characters', 'People you have met'].map((name) =>
         screen.getByRole('list', { name }).classList.contains('large-portraits'),
       )
     const flip = (region: string) =>
@@ -261,18 +262,19 @@ describe('StatusPanel', () => {
         }),
       )
     renderPanel(state)
-    expect(large()).toEqual([false, false])
+    expect(large()).toEqual([false, false, false])
 
     flip('Fight')
-    expect(large()).toEqual([true, false])
+    expect(large()).toEqual([true, false, false])
+    flip('People you have met')
     flip('Party')
     flip('Fight')
-    expect(large()).toEqual([false, true])
+    expect(large()).toEqual([false, true, true])
 
     // The browser keeps the choice over a reload.
     cleanup()
     renderPanel(state)
-    expect(large()).toEqual([false, true])
+    expect(large()).toEqual([false, true, true])
   })
 
   it('shows the people the party has met, with a portrait or their initials', () => {

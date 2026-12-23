@@ -149,7 +149,7 @@ class IntroducePerson(Arguments):
     known_as: str | None = Field(
         default=None,
         description="Only while the party does not know their name: what it would call them by "
-        "sight, in the table's language, such as: thin man.",
+        "sight, in the table's language and without an article, such as: Thin man.",
     )
 
 

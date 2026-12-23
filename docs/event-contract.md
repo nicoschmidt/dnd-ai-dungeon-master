@@ -81,8 +81,8 @@ people the party has met from that state, which is to say from `party_updated`,
 character; the opponents by name and portrait, in the turn order once it is
 fixed, those that are down marked, whoever acts now marked; and the people by
 name and portrait. A portrait opens large, and where there is none, or it does
-not load, the initials stand in its place. The fight and the party each have a switch
-between small round portraits and large square ones. The pane grows with the
+not load, the initials stand in its place. The fight, the party and the people each
+have a switch between small round portraits and large square ones. The pane grows with the
 window, and its border can be dragged, or moved with the arrow keys; a double
 click puts it back (`client/src/PaneDivider.tsx`). The browser keeps both
 choices, which are no part of the game. Below 1024 px a compact strip above the
@@ -111,7 +111,7 @@ has a type off it, or when the stream sends one during a fight.
 | `narration_delta` | `turn_id`, `text` | The next piece of narration, in the order the model wrote it. Concatenating the deltas of a turn gives its narration. |
 | `turn_finished` | `turn_id` | The dungeon master is done with this turn. The next action may be declared. Sent after every `turn_started`, also when the turn failed. |
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
-| `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, and its monster's `portrait`: the id to fetch it by, or `null` if there is none for the players. |
+| `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, and its `portrait`: the id to fetch it by, or `null` if there is none for the players. |
 | `people_updated` | `people` | Everyone the party has met, in that order, after the dungeon master introduced or named someone: each with a `portrait`, as for an opponent, and a `name`, which is a description such as "thin man" until the party learns the name. The person's id is not in it, since it tells the name. |
 | `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
 | `shown` | `id`, `name`, `text`, `image`, `caption` | A handout or a picture the dungeon master gave the party. A handout has its `name` and its `text`, word for word, and an `image` if it has one for the players; a picture alone has only the `image` and its `caption`. `image` is the id to fetch it by. The page shows it in the current turn, opens it large, and lists everything shown so far. |
@@ -321,7 +321,15 @@ not know the name, `known_as` says what it calls them by sight, and the table
 sees that with the portrait. A second call without it gives the name.
 `people_updated` carries everyone met, in that order. The tool refuses a person
 the adventure does not have, and one the party already knows by name.
-Portraits need no tool of their own: an opponent's comes with its fight.
+Every turn's prompt names those still without a name, so that the second call is
+not forgotten. Portraits need no tool of their own: an opponent's comes with its
+fight.
+
+**A person can be an opponent.** When an area's encounter starts, a person of that
+area whose `stat_block` is one of its monsters is one of the opponents. They have
+the name the party knows them by, there and in the turn order, and their own
+portrait if they have one, otherwise the monster's. If the party had not met them,
+it has now, under the monster's name. A name given during the fight changes both.
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or
 arguments that do not fit the schema before any handler runs, and it compares

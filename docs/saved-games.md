@@ -47,7 +47,8 @@ redaction as the journal before it is written.
 | `story` | The finished turns as the table read them: `turn_started`, `narration_delta`, `read_aloud`, `shown`, `error` and `turn_finished` events ([the event contract](event-contract.md#events)), with the pieces of narration between two other events joined into one. |
 
 Content of the adventure is named by id and not copied: an opponent has its
-`monster`'s id and its own hit points, not the stat block. A corrected package
+`monster`'s id, the id of the `person` it is, if any, and its own hit points, not
+the stat block. A corrected package
 therefore reaches a game that is already running.
 
 It holds no settings. Model, language and credential mode are those of the

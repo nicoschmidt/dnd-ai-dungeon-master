@@ -20,7 +20,8 @@ from table_client import client, frames
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
 from dungeon_master.api.app import create_app
 from dungeon_master.journal import Journal
-from dungeon_master.orchestration.prompt import recap, scene_prompt
+from dungeon_master.orchestration.prompt import recap, scene_prompt, turn_prompt
+from dungeon_master.saves.game import restore, snapshot
 from dungeon_master.session.party import Character
 from dungeon_master.session.state import SessionState
 from dungeon_master.settings import Settings
@@ -328,6 +329,71 @@ def test_someone_met_without_a_name_is_shown_by_sight_until_it_is_known(package:
     tools.call("introduce_person", TOBIN)
 
     assert [[p.name for p in event.people] for event in published] == [["Thin man"], ["Tobin"]]
+
+
+def fight_in_the_cellar(package: Path) -> dict:
+    """An encounter with two villagers where Tobin lives, who is one."""
+    file = package / "locations" / "old-mill.json"
+    location = json.loads(file.read_text())
+    (cellar,) = (area for area in location["areas"] if area["id"] == "a5")
+    cellar["encounters"] = [{"id": "brawl", "opponents": [{"monster": "villager", "count": 2}]}]
+    file.write_text(json.dumps(location))
+    return {"encounter": "old-mill/a5/brawl"}
+
+
+def test_a_person_in_a_fight_has_the_name_the_party_knows(package: Path) -> None:
+    brawl = fight_in_the_cellar(package)
+    give_a_portrait(package, "monsters/villager")
+    give_a_portrait(package, "npcs/miller-tobin")
+    tools, state, _ = toolbox(package)
+    state.party = [Character(id="brann", current_hit_points=28, **BRANN)]
+
+    def names() -> tuple[list[str], set[str]]:
+        encounter = tools.encounter()
+        order = {c.name for c in encounter.turn_order if c.kind == "opponent"}
+        return [o.name for o in encounter.opponents], order
+
+    tools.call("introduce_person", {**TOBIN, "known_as": "Thin man"})
+    tools.call("start_encounter", brawl)
+    tools.call(
+        "record_initiative", {"character_id": "brann", "total": 25, "dexterity_modifier": 2}
+    )
+    assert names() == (["Thin man", "Villager 2"], {"Thin man", "Villager 2"})
+    assert [o.portrait for o in tools.encounter().opponents] == [
+        "miller-tobin-portrait",
+        "villager-portrait",
+    ]
+
+    tools.call("introduce_person", TOBIN)
+    assert names() == (["Tobin", "Villager 2"], {"Tobin", "Villager 2"})
+    adventure = FileSystemAdventureRepository(package)
+    assert restore(snapshot(state), adventure).opponents == state.opponents
+
+
+def test_a_fight_is_a_meeting_without_a_name(package: Path) -> None:
+    brawl = fight_in_the_cellar(package)
+    tools, state, published = toolbox(package)
+    state.party = [Character(id="brann", current_hit_points=28, **BRANN)]
+
+    result = tools.call("start_encounter", brawl)
+
+    assert [o.get("person") for o in result.data["opponents"]] == ["miller-tobin", None]
+    encounter, people = published
+    assert [o.name for o in encounter.encounter.opponents] == ["Villager", "Villager 2"]
+    assert [person.name for person in people.people] == ["Villager"]
+
+
+def test_every_turn_reminds_of_who_has_no_name_yet(package: Path) -> None:
+    tools, _, _ = toolbox(package)
+
+    def reminded() -> bool:
+        return 'miller-tobin as "Thin man"' in turn_prompt(None, [], None, tools.people())
+
+    assert not reminded()
+    tools.call("introduce_person", {**TOBIN, "known_as": "Thin man"})
+    assert reminded()
+    tools.call("introduce_person", TOBIN)
+    assert not reminded()
 
 
 def test_nobody_is_introduced_twice_and_nobody_unknown(package: Path) -> None:

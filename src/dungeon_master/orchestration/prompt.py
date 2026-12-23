@@ -30,7 +30,7 @@ from ..events.contract import (
 )
 from ..events.story import StoryEvent
 from ..session.party import Character
-from ..session.state import Encounter, SessionState
+from ..session.state import Acquaintance, Encounter, SessionState
 from ..settings import Language
 
 # The prompt stays English; only the narration it asks for changes.
@@ -149,9 +149,10 @@ you. Use it to narrate and to voice the people the party meets, in your own word
 - When the party first sees a person listed below, call introduce_person with the \
 person's id: the players' screen then shows them, with their picture if there is one. \
 While the party does not know their name, give known_as: what it would call them by \
-sight, in the table's language, and nothing it does not know. As soon as it learns the \
-name, call introduce_person once more without known_as. Not for someone it has only \
-heard of, and not for someone in disguise.
+sight, in the table's language, and nothing it does not know. Until then, do not say \
+the name yourself, in a fight neither. As soon as it learns the name, call \
+introduce_person once more without known_as. Not for someone it has only heard of, and \
+not for someone in disguise.
 - A person's game statistics, like the opponent's, are never told to the players.
 
 The scene in this session plays at one location. The party stays there.
@@ -442,7 +443,10 @@ def _fight(state: SessionState, encounter: Encounter) -> list[str]:
 
 
 def turn_prompt(
-    action: DeclaredAction | None, party: list[Character], encounter: Encounter | None
+    action: DeclaredAction | None,
+    party: list[Character],
+    encounter: Encounter | None,
+    people: Sequence[Acquaintance] = (),
 ) -> str:
     """The declared action, or the opening, with the public state the table sees right now."""
     lines = [_declared(action, party) if action else OPENING, "", "The party now:"]
@@ -464,6 +468,11 @@ def turn_prompt(
     else:
         acting = encounter.turn_order[encounter.current_turn or 0].name
         lines.append(f"\nRound {encounter.round}, {acting}'s turn.")
+    if nameless := [f'{p.id} as "{p.known_as}"' for p in people if p.known_as]:
+        lines.append(
+            f"\nOn the players' screen without their name: {', '.join(nameless)}. If the party "
+            "knows the name, or learns it in this turn, call introduce_person without known_as."
+        )
     return "\n".join(lines)
 
 
