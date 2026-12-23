@@ -24,6 +24,12 @@
     },
     "session_resume": {
       "$ref": "#/$defs/SessionResume"
+    },
+    "session_save": {
+      "$ref": "#/$defs/SessionSave"
+    },
+    "game_played": {
+      "$ref": "#/$defs/GamePlayed"
     }
   },
   "required": [
@@ -33,7 +39,9 @@
     "party_entry",
     "start_screen",
     "session_start",
-    "session_resume"
+    "session_resume",
+    "session_save",
+    "game_played"
   ],
   "additionalProperties": false,
   "$defs": {
@@ -385,6 +393,17 @@
         "id": {
           "type": "string"
         },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name the group saved it under. None is a game's own save."
+        },
         "adventure": {
           "anyOf": [
             {
@@ -440,6 +459,7 @@
       },
       "required": [
         "id",
+        "name",
         "adventure",
         "scene",
         "party",
@@ -447,6 +467,40 @@
         "problem"
       ],
       "title": "GameChoice",
+      "type": "object"
+    },
+    "GamePlayed": {
+      "additionalProperties": false,
+      "description": "What the running session plays, to suggest a name for it.",
+      "properties": {
+        "adventure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its title. None is the built-in fight."
+        },
+        "scene": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the location it plays at."
+        }
+      },
+      "required": [
+        "adventure",
+        "scene"
+      ],
+      "title": "GamePlayed",
       "type": "object"
     },
     "NarrationDelta": {
@@ -594,10 +648,10 @@
     },
     "SessionResume": {
       "additionalProperties": false,
-      "description": "The saved game the group chose to continue.",
+      "description": "The saved game the group chose to open.",
       "properties": {
         "game": {
-          "description": "Its id on the start screen.",
+          "description": "Its id in the list.",
           "type": "string"
         }
       },
@@ -605,6 +659,26 @@
         "game"
       ],
       "title": "SessionResume",
+      "type": "object"
+    },
+    "SessionSave": {
+      "additionalProperties": false,
+      "description": "The name to save the running game under. It is the file's name.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "replace": {
+          "default": false,
+          "description": "Whether a game already saved under it is replaced.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "replace"
+      ],
+      "title": "SessionSave",
       "type": "object"
     },
     "SessionStart": {

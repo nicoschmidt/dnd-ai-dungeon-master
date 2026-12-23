@@ -1,9 +1,9 @@
 """The one table: the session it plays, or none, and what outlasts a session.
 
 A session starts when the group has chosen what to play and entered who plays
-it, or a saved game to continue, and ends when the group leaves it. Between two
-sessions only the saved games are kept, and the party entered last: state, log,
-journal, prompt and agent session are each session's own.
+it, or a saved game to open, and ends when the group leaves it or opens another
+game. Between two sessions only the saved games are kept, and the party entered
+last: state, log, journal, prompt and agent session are each session's own.
 """
 
 import asyncio
@@ -19,15 +19,24 @@ from ..adventure.library import AdventureLibrary, playable, title
 from ..adventure.models import Location
 from ..adventure.package import PackageRefused
 from ..adventure.repository import AdventureRepository, UnknownContent
-from ..events.contract import GameChoice, SessionStart
+from ..events.contract import GameChoice, GamePlayed, SessionStart
 from ..journal import Configuration, utc_now
-from ..saves import CannotContinue, Game, SavedGame, SavedGames, restore
+from ..saves import (
+    CannotContinue,
+    Game,
+    SavedGame,
+    SavedGames,
+    name_of,
+    own_save,
+    restore,
+)
 from ..session.party import Character, PartyEntry
 from ..settings import CredentialMode, Settings
 from .agent import DungeonMaster
 from .credentials import CredentialSwitch
 from .prompt import fight_prompt, scene_prompt
-from .session import TableSession
+from .session import PartyMissing, TableSession
+from .turn import TurnInProgress
 
 logger = logging.getLogger(__name__)
 
@@ -90,9 +99,10 @@ class Table:
         saves_dir: Path,
     ) -> None:
         self.library = AdventureLibrary(settings.adventures_dir)
-        self.saves = SavedGames(saves_dir / "autosave", credentials.redact)
+        self.saves = SavedGames(saves_dir, credentials.redact)
         self.credentials = credentials
         self.session: TableSession | None = None
+        self.playing: GamePlayed | None = None
         self.last_party: PartyEntry | None = None
         self._settings = settings
         self._dungeon_master = dungeon_master
@@ -116,6 +126,7 @@ class Table:
             logger.warning("%s", error)
             return GameChoice(
                 id=id,
+                name=name_of(id),
                 adventure=None,
                 scene=None,
                 party=[],
@@ -132,6 +143,7 @@ class Table:
         found = opened.get(adventure) if adventure else None
         return GameChoice(
             id=id,
+            name=name_of(id),
             adventure=title(adventure, found) if adventure and found else adventure,
             scene=location.name if location else None,
             party=[character.name for character in saved.state.party],
@@ -150,6 +162,8 @@ class Table:
         Raises `UnknownContent` for an adventure or a scene that is not there to
         play, and `PackageRefused` for a package that does not validate.
         """
+        if self.session is not None:
+            raise SessionRunning()
         adventure, location = iteration_001_repository(), None
         if adventure_id is not None:
             adventure = self.library.open(adventure_id)
@@ -161,14 +175,37 @@ class Table:
             location=location.id if location else None,
             from_beginning=scene is None,
         )
-        return self._open(game.id, game, adventure, location)
+        return self._open(own_save(game.id), game, adventure, location)
 
-    def resume(self, id: str) -> None:
-        """Continue a saved game in a new session, or raise `CannotContinue`."""
+    async def resume(self, id: str) -> None:
+        """Open a saved game in a new session, in the place of the running one, if any.
+
+        A game's own save continues that game. One saved under a name starts a
+        game of its own from there, so the named save stays as it is. Raises
+        `CannotContinue`, and `TurnInProgress` while a turn is running: its end
+        is what the running game is saved with.
+        """
         ready = continuable(self.saves.read(id), self.library.open_all())
-        session = self._open(id, ready.saved.game, ready.adventure, ready.location, ready.saved)
+        saved = ready.saved
+        if name_of(id) is not None:
+            game = saved.game.model_copy(update={"id": uuid4().hex[:12], "started": utc_now()})
+            saved = saved.model_copy(update={"game": game})
+            id = own_save(game.id)
+        left = self.session
+        if left is not None and left.turns.busy:
+            raise TurnInProgress()
+        session = self._open(id, saved.game, ready.adventure, ready.location, saved)
         # A game saved before its opening was over still has it to come.
         session.open_unless_begun()
+        if left is not None:
+            await left.close()
+
+    def save_as(self, name: str, *, replace: bool) -> None:
+        """Save the running game under a name, as it was after the last finished turn."""
+        game = self.running().kept
+        if game is None:
+            raise PartyMissing()
+        self.saves.write_as(name, game, replace=replace)
 
     def _open(
         self,
@@ -178,9 +215,7 @@ class Table:
         location: Location | None,
         resumed: SavedGame | None = None,
     ) -> TableSession:
-        """The session of `game`, which saves itself as `file`."""
-        if self.session is not None:
-            raise SessionRunning()
+        """The session of `game`, which saves itself as `file`. Takes the running one's place."""
         language = self._settings.language
         if location is None:
             system_prompt = fight_prompt(language, adventure)
@@ -203,6 +238,10 @@ class Table:
             game=game,
             save=partial(self.saves.write, file),
             resumed=resumed,
+        )
+        self.playing = GamePlayed(
+            adventure=adventure.manifest().title if game.adventure else None,
+            scene=location.name if location else None,
         )
         self._wake()
         return self.session

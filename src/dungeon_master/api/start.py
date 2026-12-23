@@ -1,4 +1,4 @@
-"""The start screen's routes: what there is to play, starting or continuing it, and leaving it."""
+"""What there is to play, starting it or opening a saved game, and leaving it."""
 
 import logging
 from collections.abc import Iterator
@@ -17,6 +17,7 @@ from ..events.contract import (
     StartScreen,
 )
 from ..orchestration.table import SessionRunning, Table
+from ..orchestration.turn import TurnInProgress
 from ..saves import CannotContinue
 
 logger = logging.getLogger(__name__)
@@ -44,6 +45,10 @@ def _refusals() -> Iterator[None]:
         yield
     except SessionRunning:
         raise HTTPException(status.HTTP_409_CONFLICT, "A session is running.") from None
+    except TurnInProgress:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "The dungeon master is still answering the last action."
+        ) from None
     except (UnknownContent, PackageRefused, CannotContinue) as error:
         # Why is for the terminal: it can name what the group should not read.
         logger.warning("%s", error)
@@ -74,9 +79,9 @@ async def start_session(request: Request, choice: SessionStart) -> None:
 
 @router.post("/session/resume", status_code=status.HTTP_204_NO_CONTENT)
 async def resume_session(request: Request, choice: SessionResume) -> None:
-    """Continue a saved game. Its story and its state arrive on the stream."""
+    """Open a saved game, also from a running one. Its story and state arrive on the stream."""
     with _refusals():
-        _table(request).resume(choice.game)
+        await _table(request).resume(choice.game)
 
 
 @router.delete("/session", status_code=status.HTTP_204_NO_CONTENT)

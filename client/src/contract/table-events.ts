@@ -31,6 +31,8 @@ export interface TableContract {
   start_screen: StartScreen
   session_start: SessionStart
   session_resume: SessionResume
+  session_save: SessionSave
+  game_played: GamePlayed
 }
 /**
  * The dungeon master is answering a declared action, or opening the scene.
@@ -313,6 +315,10 @@ export interface StartScreen {
 export interface GameChoice {
   id: string
   /**
+   * The name the group saved it under. None is a game's own save.
+   */
+  name: string | null
+  /**
    * Its title, or its id when it is not there. None is the built-in fight, or a file that cannot be read.
    */
   adventure: string | null
@@ -378,14 +384,43 @@ export interface SessionStart {
   party: PartyEntry
 }
 /**
- * The saved game the group chose to continue.
+ * The saved game the group chose to open.
  *
  * This interface was referenced by `TableContract`'s JSON-Schema
  * via the `definition` "SessionResume".
  */
 export interface SessionResume {
   /**
-   * Its id on the start screen.
+   * Its id in the list.
    */
   game: string
+}
+/**
+ * The name to save the running game under. It is the file's name.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "SessionSave".
+ */
+export interface SessionSave {
+  name: string
+  /**
+   * Whether a game already saved under it is replaced.
+   */
+  replace: boolean
+}
+/**
+ * What the running session plays, to suggest a name for it.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "GamePlayed".
+ */
+export interface GamePlayed {
+  /**
+   * Its title. None is the built-in fight.
+   */
+  adventure: string | null
+  /**
+   * The name of the location it plays at.
+   */
+  scene: string | null
 }

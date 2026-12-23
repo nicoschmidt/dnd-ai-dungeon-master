@@ -62,6 +62,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const game: GameChoice = {
   id: 'g1',
+  name: null,
   adventure: 'The Old Mill',
   scene: 'The mill',
   party: ['Brann', 'Mira'],
@@ -81,6 +82,19 @@ describe('the saved games', () => {
       expect.stringMatching(/^The Old MillThe millBrann, MiraLast played 2 Jan 2026/),
       expect.stringMatching(/^A fight at the bridgeToveLast played 2 Jan 2026/),
     ])
+  })
+
+  it('tell a moment saved under a name apart from a game’s own save', async () => {
+    const named = { ...game, id: 'Friday', name: 'Friday' }
+    const sent = await open({ ...offers, games: [named, game] })
+
+    const listed = within(screen.getByRole('list', { name: 'Continue a game' }))
+    expect(listed.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^FridayA saved momentThe Old MillThe mill.*Play from here$/),
+      expect.stringMatching(/^The Old MillThe mill.*Continue$/),
+    ])
+    click('Play from here')
+    await waitFor(() => expect(sent('/api/session/resume')).toEqual([{ game: 'Friday' }]))
   })
 
   it('are not mentioned while there is none', async () => {

@@ -69,6 +69,8 @@ class TableSession:
     finished turn and every change of the party, or never without one, as in
     tests. `resumed` is the saved game to go on from: its story and state come
     first on both streams, and the opening runs only if it never has.
+
+    `kept` is the game as it was last saved: after the last finished turn.
     """
 
     def __init__(
@@ -97,6 +99,7 @@ class TableSession:
         self.state = restore(resumed.state, adventure) if resumed else SessionState()
         self.events: EventLog[TableEvent] = EventLog()
         self._save = save
+        self.kept: SavedGame | None = resumed
         session_id = self.events.session_id
         self.journal = Journal(
             session_id,
@@ -161,17 +164,16 @@ class TableSession:
 
     def save(self) -> None:
         """Save the game as it stands between two turns. Failing to does not end it."""
+        self.kept = SavedGame(
+            game=self.game,
+            last_played=utc_now(),
+            state=snapshot(self.state),
+            story=story(self.events.events),
+        )
         if self._save is None:
             return
         try:
-            self._save(
-                SavedGame(
-                    game=self.game,
-                    last_played=utc_now(),
-                    state=snapshot(self.state),
-                    story=story(self.events.events),
-                )
-            )
+            self._save(self.kept)
         except OSError as error:
             logger.error("The game could not be saved: %s", error)
             self.events.publish(NotSaved())

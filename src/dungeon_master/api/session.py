@@ -4,6 +4,7 @@ Thin by intent (ADR-0005, commitment 4): each handler translates HTTP into one
 call on the session and back.
 """
 
+import logging
 from collections.abc import AsyncIterable
 from typing import Annotated
 
@@ -12,7 +13,14 @@ from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel
 
-from ..events.contract import Character, DeclaredAction, NoSession, PartyEntry
+from ..events.contract import (
+    Character,
+    DeclaredAction,
+    GamePlayed,
+    NoSession,
+    PartyEntry,
+    SessionSave,
+)
 from ..orchestration.credentials import NoApiKey
 from ..orchestration.session import (
     PartyLocked,
@@ -22,7 +30,10 @@ from ..orchestration.session import (
 )
 from ..orchestration.table import NoSessionRunning, Table
 from ..orchestration.turn import TurnInProgress
+from ..saves import NameTaken, NotAName
 from ..settings import CredentialMode
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/session")
 
@@ -115,6 +126,36 @@ async def enter_party(request: Request, entry: PartyEntry) -> list[Character]:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "The encounter has started. Only the dungeon master's tools change the party now.",
+        ) from None
+
+
+@router.get("/game")
+async def game_played(request: Request) -> GamePlayed:
+    """What is being played, for the name the page suggests to save it under."""
+    table = _table(request)
+    table.running()
+    return table.playing
+
+
+@router.post("/save", status_code=status.HTTP_204_NO_CONTENT)
+async def save_as(request: Request, choice: SessionSave) -> None:
+    """Save the game under a name, at any time: as it was after the last finished turn."""
+    try:
+        _table(request).save_as(choice.name, replace=choice.replace)
+    except PartyMissing:
+        raise _no_party() from None
+    except NotAName:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "That cannot be the name of a file."
+        ) from None
+    except NameTaken:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "A game is already saved under this name."
+        ) from None
+    except OSError as error:
+        logger.error("The game could not be saved as %r: %s", choice.name, error)
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR, "The game could not be saved."
         ) from None
 
 
