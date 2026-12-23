@@ -899,8 +899,42 @@ button:disabled {
 }
 
 .saves h2,
+.saves h3,
 .saves p {
   margin: 0;
+}
+
+.saves h3 {
+  font-size: var(--type-body);
+  font-weight: 600;
+}
+
+/* However many there are, the buttons below them stay within reach. */
+.names {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-height: 40dvh;
+  /* Room for the focus ring, which the scrolling box would cut off. */
+  margin: calc(-1 * var(--space-4));
+  padding: var(--space-4);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.names button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-16);
+  width: 100%;
+  padding-block: var(--space-10);
+  text-align: start;
+}
+
+.names .played {
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .saves h2 {

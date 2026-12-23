@@ -116,7 +116,8 @@ middle of a fight. A game that cannot be continued is listed with the reason.
 one needs no restart.
 
 **Save as…** in the header keeps a moment under a name, at any time: before the
-risky door, for example. Playing on does not change it, and **Play from here**
+risky door, for example. The dialog lists the names in use, to replace one after
+asking. Playing on does not change it, and **Play from here**
 starts a game of its own from there, as often as the group likes. **Open…** shows
 the same list as the start screen without leaving the game first. A saved game
 copied into `DM_SAVES_DIR` is in the list at once. What a saved game holds is in
