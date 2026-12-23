@@ -11,6 +11,7 @@ maintainer's Claude Code settings or CLAUDE.md: only the tool surface of
 `dungeon_master.tools`, run in this process.
 """
 
+import asyncio
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import aclosing
 from pathlib import Path
@@ -112,8 +113,12 @@ class AgentSdkDungeonMaster:
                             raise _limit_reached(mode)
                         case AssistantMessage(error=error) if error:
                             raise _assistant_error(mode, error)
-                        case ResultMessage():
+                        case ResultMessage(terminal_reason=reason):
                             self._record(mode, message)
+                            # Ctrl+C on the backend reaches the CLI too, which then
+                            # ends normally, in the middle of its answer.
+                            if (reason or "").startswith("aborted"):
+                                raise asyncio.CancelledError
         except ResultError as error:
             if error.api_error_status == 429:
                 raise _limit_reached(mode) from None
