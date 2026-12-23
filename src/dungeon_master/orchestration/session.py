@@ -187,7 +187,7 @@ class TableSession:
         """
         adventure = self._adventure
         met = [o.monster for o in self.state.opponents]
-        met += [adventure.npc(id) for id in self.state.people]
+        met += [adventure.npc(person.id) for person in self.state.people]
         seen = shown_images(adventure, self.state.revealed)
         if asset_id not in seen | {portrait_of(adventure, who) for who in met}:
             return None

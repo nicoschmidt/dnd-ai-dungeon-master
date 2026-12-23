@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { type CSSProperties, useState } from 'react'
 
 import { ActionForm } from './ActionForm.tsx'
 import type { DeclaredAction, PartyEntry } from './contract/index.ts'
 import { Header } from './Header.tsx'
 import { useStrings } from './language/strings.ts'
 import { Narration } from './Narration.tsx'
+import { PANE_SHARE, PaneDivider } from './PaneDivider.tsx'
 import { PartyDialog } from './party/PartyDialog.tsx'
 import { opponentsLabel } from './party/presentation.ts'
 import { SavePartyButton } from './party/SavePartyButton.tsx'
@@ -18,6 +19,7 @@ import { ShownDialog } from './shown/ShownDialog.tsx'
 import { Viewer } from './shown/Viewer.tsx'
 import { openingFailed, shownItems, type TableState } from './stream/tableState.ts'
 import type { Connection } from './stream/useTableStream.ts'
+import { useKept } from './useKept.ts'
 
 interface Props {
   state: TableState
@@ -32,6 +34,7 @@ export function Game({ state, connection }: Props) {
   const [saves, setSaves] = useState<'save' | 'open' | null>(null)
   const [listingShown, setListingShown] = useState(false)
   const [viewed, setViewed] = useState<Viewable | null>(null)
+  const [paneShare, setPaneShare] = useKept('state-pane-share', PANE_SHARE)
   const shown = shownItems(state)
   // Every session begins with the opening; before that, the page is loading.
   const running = state.turns.length > 0
@@ -72,7 +75,7 @@ export function Game({ state, connection }: Props) {
   }
 
   return (
-    <div className="table">
+    <div className="table" style={{ '--pane-share': paneShare } as CSSProperties}>
       <Header
         connection={connection}
         status={
@@ -152,6 +155,7 @@ export function Game({ state, connection }: Props) {
         )}
       </main>
 
+      <PaneDivider share={paneShare} onChange={setPaneShare} />
       <StatusPanel
         party={state.party}
         encounter={state.encounter}

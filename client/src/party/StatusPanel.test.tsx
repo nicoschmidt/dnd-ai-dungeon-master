@@ -280,8 +280,8 @@ describe('StatusPanel', () => {
       stateFrom({
         type: 'people_updated',
         people: [
-          { id: 'miller-tobin', name: 'Tobin', portrait: 'tobin' },
-          { id: 'mayor-hollin', name: 'Mayor Hollin', portrait: null },
+          { name: 'Tobin', portrait: 'tobin' },
+          { name: 'Mayor Hollin', portrait: null },
         ],
       }),
     )
@@ -295,7 +295,7 @@ describe('StatusPanel', () => {
   })
 
   it('shows the initials for a portrait that does not load', () => {
-    const people = [{ id: 'miller-tobin', name: 'Tobin', portrait: 'tobin' }]
+    const people = [{ name: 'Tobin', portrait: 'tobin' }]
     renderPanel(stateFrom({ type: 'people_updated', people }))
     const list = screen.getByRole('list', { name: 'People you have met' })
 

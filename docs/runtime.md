@@ -149,7 +149,7 @@ a picture in the same way, as `shown`
 ([the event contract](event-contract.md#the-dungeon-masters-tools)). The page then
 fetches the image from `GET /api/session/assets/{id}`, which serves nothing the
 table may not see yet. The same route serves the portraits: an opponent's from the
-start of its fight, and a person's once the dungeon master has introduced them, which
+start of its fight, and a person's from the first meeting, when the dungeon master introduces them, which
 the table learns from `people_updated`.
 
 ## Continuing a game

@@ -311,13 +311,23 @@ def test_someone_introduced_is_known_by_name_and_portrait(
     result = tools.call("introduce_person", TOBIN)
     tools.call("introduce_person", {"person_id": "mayor-hollin"})
 
-    tobin = {"id": "miller-tobin", "name": "Tobin", "portrait": portrait}
-    hollin = {"id": "mayor-hollin", "name": "Mayor Hollin", "portrait": None}
-    assert result.data == {"name": "Tobin", "picture_shown": portrait is not None}
+    tobin = {"name": "Tobin", "portrait": portrait}
+    hollin = {"name": "Mayor Hollin", "portrait": None}
+    assert result.data == {"shown_as": "Tobin", "picture_shown": portrait is not None}
     assert [event.model_dump() for event in published] == [
         {"type": "people_updated", "people": [tobin]},
         {"type": "people_updated", "people": [tobin, hollin]},
     ]
+
+
+def test_someone_met_without_a_name_is_shown_by_sight_until_it_is_known(package: Path) -> None:
+    tools, _, published = toolbox(package)
+
+    tools.call("introduce_person", {**TOBIN, "known_as": "Thin man"})
+    assert "tobin" not in published[0].model_dump_json().lower()
+    tools.call("introduce_person", TOBIN)
+
+    assert [[p.name for p in event.people] for event in published] == [["Thin man"], ["Tobin"]]
 
 
 def test_nobody_is_introduced_twice_and_nobody_unknown(package: Path) -> None:
@@ -330,9 +340,9 @@ def test_nobody_is_introduced_twice_and_nobody_unknown(package: Path) -> None:
         for id in ("miller-tobin", "no-such-person")
     ]
 
-    assert reasons[0] == "Tobin is already introduced."
+    assert reasons[0] == "Tobin is already introduced by name."
     assert "'no-such-person'" in reasons[1]
-    assert (published, state.people) == ([], ["miller-tobin"])
+    assert (published, [p.id for p in state.people]) == ([], ["miller-tobin"])
 
 
 async def test_a_portrait_is_served_from_the_fight_or_the_introduction_on(package: Path) -> None:
@@ -366,7 +376,8 @@ async def test_the_people_are_the_same_after_a_reload_and_in_a_continued_game(
     package: Path,
 ) -> None:
     portrait = give_a_portrait(package, "npcs/miller-tobin")
-    first = app_with(package, (Call("introduce_person", TOBIN), Say("I am Tobin.")))
+    meeting = {**TOBIN, "known_as": "Thin man"}
+    first = app_with(package, (Call("introduce_person", meeting), Say("A thin man.")))
     async with client(first) as http:
         await start(http, first)
         reloaded = first.state.table.session.events.events
@@ -382,9 +393,10 @@ async def test_the_people_are_the_same_after_a_reload_and_in_a_continued_game(
         return [event.people for event in events if event.type == "people_updated"]
 
     assert people(reloaded) == people(session.events.events)
-    assert [person.name for person in people(reloaded)[-1]] == ["Tobin"]
+    assert [person.name for person in people(reloaded)[-1]] == ["Thin man"]
     assert status == 200
-    assert "Already introduced: miller-tobin." in recap(session.kept.story, session.state)
+    told = recap(session.kept.story, session.state)
+    assert 'Already introduced: miller-tobin (known only as "Thin man").' in told
 
 
 # What the dungeon master is told.
@@ -395,7 +407,7 @@ def test_the_prompt_says_when_a_person_is_introduced(package: Path) -> None:
 
     prompt = scene_prompt("en", adventure, adventure.location("old-mill"))
 
-    assert "When the party learns who a person is, call introduce_person" in prompt
+    assert "When the party first sees a person listed below, call introduce_person" in prompt
     assert "Person here: Tobin" in prompt and "(id miller-tobin)" in prompt
 
 

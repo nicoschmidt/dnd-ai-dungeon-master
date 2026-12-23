@@ -67,6 +67,15 @@ class Encounter(BaseModel):
     outcome: Outcome | None = Field(default=None, description="Set when the encounter has ended.")
 
 
+class Acquaintance(BaseModel):
+    """Someone the party has met."""
+
+    id: str
+    known_as: str | None = Field(
+        description="What the party calls them until it learns their name, then None."
+    )
+
+
 @dataclass
 class OpponentState:
     """One opponent during the encounter. Hidden from the table, but for its name.
@@ -101,8 +110,8 @@ class SessionState:
     """What the dungeon master intends, as it last wrote it. Hidden (ADR-0006)."""
     revealed: list[str] = field(default_factory=list)
     """The paths of the secrets and read-aloud blocks the party has discovered, in that order."""
-    people: list[str] = field(default_factory=list)
-    """The ids of the people the party has met and knows, in the order they were introduced."""
+    people: list[Acquaintance] = field(default_factory=list)
+    """The people the party has met, in that order."""
 
     def character(self, character_id: str) -> Character | None:
         return next((c for c in self.party if c.id == character_id), None)

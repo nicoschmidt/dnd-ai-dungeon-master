@@ -146,6 +146,11 @@ class Reveal(Arguments):
 
 class IntroducePerson(Arguments):
     person_id: str = Field(description="The person's id, as the adventure names it: miller-tobin.")
+    known_as: str | None = Field(
+        default=None,
+        description="Only while the party does not know their name: what it would call them by "
+        "sight, in the table's language, such as: thin man.",
+    )
 
 
 class UpdatePlan(Arguments):

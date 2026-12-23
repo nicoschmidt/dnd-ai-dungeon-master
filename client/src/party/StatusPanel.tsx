@@ -2,10 +2,10 @@ import type { Character, Combatant, Encounter, Person } from '../contract/index.
 import { useStrings } from '../language/strings.ts'
 import type { Viewable } from '../shown/presentation.ts'
 import { actingCharacterId, currentCombatant } from '../stream/tableState.ts'
+import { useKept } from '../useKept.ts'
 import { Avatar } from './Avatar.tsx'
 import { PortraitSwitch } from './PortraitSwitch.tsx'
 import { avatarColour, hitPointBar, hitPointSummary, roundLabel } from './presentation.ts'
-import { useLargePortraits } from './useLargePortraits.ts'
 
 interface Props {
   party: Character[]
@@ -21,7 +21,7 @@ interface Props {
 export function StatusPanel({ party, encounter, people, onOpen }: Props) {
   const t = useStrings()
   const acting = actingCharacterId(encounter)
-  const [large, setLarge] = useLargePortraits('party')
+  const [large, setLarge] = useKept('large-portraits-party', false)
 
   return (
     <aside className="state-pane" aria-label={t.state.label}>
@@ -57,8 +57,8 @@ export function StatusPanel({ party, encounter, people, onOpen }: Props) {
             {t.state.people}
           </h2>
           <ul className="people" aria-labelledby="people-heading">
-            {people.map(({ id, name, portrait }) => (
-              <li key={id}>
+            {people.map(({ name, portrait }, index) => (
+              <li key={index}>
                 <Avatar name={name} portrait={portrait} onOpen={onOpen} />
                 <span className="name">{name}</span>
               </li>
@@ -81,7 +81,7 @@ interface FightProps {
 // Until the turn order is fixed, they are listed alone.
 function Fight({ encounter, party, onOpen }: FightProps) {
   const t = useStrings()
-  const [large, setLarge] = useLargePortraits('fight')
+  const [large, setLarge] = useKept('large-portraits-fight', false)
   const current = currentCombatant(encounter)
   const opponents = new Map(encounter.opponents.map((o) => [o.id, o]))
   const ordered = encounter.turn_order.length > 0

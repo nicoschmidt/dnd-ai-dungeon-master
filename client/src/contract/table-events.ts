@@ -212,7 +212,7 @@ export interface Combatant {
   name: string
 }
 /**
- * Everyone the party has met, after the dungeon master introduced someone.
+ * Everyone the party has met, in that order, after one was introduced or named.
  *
  * This interface was referenced by `TableContract`'s JSON-Schema
  * via the `definition` "PeopleUpdated".
@@ -224,11 +224,15 @@ export interface PeopleUpdated {
 /**
  * Someone the party has met, as the table may know them.
  *
+ * Without the person's id, which tells the name.
+ *
  * This interface was referenced by `TableContract`'s JSON-Schema
  * via the `definition` "Person".
  */
 export interface Person {
-  id: string
+  /**
+   * Their name, or a description for as long as the party does not know it.
+   */
   name: string
   /**
    * The id to ask /api/session/assets for, if they have one.

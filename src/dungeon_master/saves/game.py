@@ -13,6 +13,7 @@ lifts an older game.
 import logging
 from collections.abc import Callable
 from datetime import datetime
+from functools import partial
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -23,7 +24,7 @@ from ..events.story import StoryEvent
 from ..rules.dice import RollRecord
 from ..rules.initiative import InitiativeEntry
 from ..session.party import Character, Condition
-from ..session.state import Encounter, OpponentState, SessionState
+from ..session.state import Acquaintance, Encounter, OpponentState, SessionState
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +73,7 @@ class SavedState(BaseModel):
     initiative: dict[str, InitiativeEntry]
     plan: str | None
     revealed: list[str]
-    people: list[str] = Field(
+    people: list[Acquaintance] = Field(
         default_factory=list, description="None in a game saved before anyone could be introduced."
     )
 
@@ -142,18 +143,15 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
         opponents=opponents,
         initiative=saved.initiative,
         plan=saved.plan,
-        revealed=_still_there(lambda path: revealed_item(adventure, path), saved.revealed),
-        people=_still_there(adventure.npc, saved.people),
+        revealed=[p for p in saved.revealed if _is_there(partial(revealed_item, adventure), p)],
+        people=[p for p in saved.people if _is_there(adventure.npc, p.id)],
     )
 
 
-def _still_there(look_up: Callable[[str], object], named: list[str]) -> list[str]:
-    found = []
-    for name in named:
-        try:
-            look_up(name)
-        except UnknownContent as error:
-            logger.warning("Dropped what the adventure no longer has: %s", error)
-        else:
-            found.append(name)
-    return found
+def _is_there(look_up: Callable[[str], object], name: str) -> bool:
+    try:
+        look_up(name)
+    except UnknownContent as error:
+        logger.warning("Dropped what the adventure no longer has: %s", error)
+        return False
+    return True

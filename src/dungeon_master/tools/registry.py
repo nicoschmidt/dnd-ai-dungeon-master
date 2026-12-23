@@ -108,8 +108,9 @@ TOOLS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "introduce_person",
-        "Put a person of the adventure on the players' screen, with name and picture, once the "
-        "party has learned who they are. Refused for someone already introduced.",
+        "Put a person of the adventure on the players' screen, with their picture, as soon as the "
+        "party meets them: with known_as while it does not know their name, and once more without "
+        "it when it learns the name. Refused for someone the party knows by name.",
         schemas.IntroducePerson,
         handlers.introduce_person,
     ),

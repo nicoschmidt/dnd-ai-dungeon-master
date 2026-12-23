@@ -141,6 +141,7 @@ export const en = {
   },
   state: {
     label: 'State',
+    width: 'Width of the state',
     party: 'Party',
     noCharacters: 'No characters yet.',
     characters: 'Characters',

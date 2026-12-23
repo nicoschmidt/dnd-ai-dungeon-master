@@ -134,6 +134,7 @@ export const de: Strings = {
   },
   state: {
     label: 'Spielstand',
+    width: 'Breite des Spielstands',
     party: 'Gruppe',
     noCharacters: 'Noch keine Charaktere.',
     characters: 'Charaktere',

@@ -30,6 +30,7 @@ from ..rules.initiative import InitiativeEntry, turn_order
 from ..rules.results import Refused
 from ..session.party import Character
 from ..session.state import (
+    Acquaintance,
     Combatant,
     Encounter,
     EncounterOpponent,
@@ -121,16 +122,21 @@ def _what_an_area_holds(area: Nested) -> str:
 
 
 def introduce_person(context: ToolContext, args: schemas.IntroducePerson) -> ToolResult:
-    """Add someone to the people the party has met. The table learns their name and portrait."""
+    """Add someone to the people the party has met, or name someone it knew only by sight."""
     try:
         person = context.adventure.npc(args.person_id)
     except UnknownContent as error:
         return ToolResult.refused(str(error))
-    if person.id in context.state.people:
-        return ToolResult.refused(f"{person.name} is already introduced.")
-    context.state.people.append(person.id)
+    people = context.state.people
+    met = next((p for p in people if p.id == person.id), None)
+    if met is None:
+        people.append(Acquaintance(id=person.id, known_as=args.known_as))
+    elif met.known_as is None:
+        return ToolResult.refused(f"{person.name} is already introduced by name.")
+    else:
+        met.known_as = args.known_as
     has_portrait = portrait_of(context.adventure, person) is not None
-    return ToolResult.done(name=person.name, picture_shown=has_portrait)
+    return ToolResult.done(shown_as=args.known_as or person.name, picture_shown=has_portrait)
 
 
 def update_plan(context: ToolContext, args: schemas.UpdatePlan) -> ToolResult:
