@@ -45,6 +45,8 @@ START = {
     "party": {"characters": [BRANN]},
 }
 
+MOVED_AWAY = {"id": "moved-away", "known_as": None}
+
 OPENING = (Call("reveal", {"path": "old-mill/arrival"}), Say("What do "), Say("you do?"))
 # Everything a state can hold: a plan, a secret, conditions and a fight under way.
 FIGHT = (
@@ -641,7 +643,7 @@ async def test_what_is_over_may_be_gone_from_the_adventure(
         file_of(first, adventures),
         lambda raw: raw["state"]["revealed"].append("old-mill/no-longer-there"),
     )
-    change(file_of(first, adventures), lambda raw: raw["state"]["people"].append("moved-away"))
+    change(file_of(first, adventures), lambda raw: raw["state"]["people"].append(MOVED_AWAY))
 
     second = Evening(adventures)
 

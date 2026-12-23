@@ -146,9 +146,12 @@ monsters: the code counts its opponents for this party, so the number listed her
 may not be the number that comes.
 - Everything else below — notes, features, encounters, what people know — is for \
 you. Use it to narrate and to voice the people the party meets, in your own words.
-- When the party learns who a person is, call introduce_person with the person's id: \
-the players' screen then shows them by name, with their picture if there is one. Not \
-before: someone they have only seen, or who hides who they are, has no name yet.
+- When the party first sees a person listed below, call introduce_person with the \
+person's id: the players' screen then shows them, with their picture if there is one. \
+While the party does not know their name, give known_as: what it would call them by \
+sight, in the table's language, and nothing it does not know. As soon as it learns the \
+name, call introduce_person once more without known_as. Not for someone it has only \
+heard of, and not for someone in disguise.
 - A person's game statistics, like the opponent's, are never told to the players.
 
 The scene in this session plays at one location. The party stays there.
@@ -389,7 +392,10 @@ def recap(story: Sequence[StoryEvent], state: SessionState) -> str:
     if state.revealed:
         hidden.append(f"Already revealed: {', '.join(state.revealed)}.")
     if state.people:
-        hidden.append(f"Already introduced: {', '.join(state.people)}.")
+        people = [
+            f'{p.id} (known only as "{p.known_as}")' if p.known_as else p.id for p in state.people
+        ]
+        hidden.append(f"Already introduced: {', '.join(people)}.")
     if state.encounter is not None and state.encounter.outcome is None:
         hidden += ["The fight that is running:", *_fight(state, state.encounter)]
     return RECAP.format(

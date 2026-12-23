@@ -33,7 +33,7 @@ from ..journal import (
 )
 from ..rules.dice import RandomSource
 from ..session.party import Character
-from ..session.state import Encounter, SessionState
+from ..session.state import Acquaintance, Encounter, SessionState
 from .context import ToolContext
 from .registry import TOOLS, ToolSpec
 from .result import ToolResult
@@ -185,7 +185,7 @@ class ToolBox:
             ),
             plan=self._state.plan,
             revealed=tuple(self._state.revealed),
-            people=tuple(self._state.people),
+            people=tuple(p.model_copy() for p in self._state.people),
         )
 
     def _public_events(self, before: "_Snapshot", after: "_Snapshot") -> list[PublicEvent]:
@@ -198,13 +198,13 @@ class ToolBox:
                 EncounterUpdated(encounter=encounter.model_copy(deep=True) if encounter else None)
             )
         if after.people != before.people:
-            events.append(PeopleUpdated(people=[self._person(id) for id in after.people]))
+            events.append(PeopleUpdated(people=[self._person(p) for p in after.people]))
         return events
 
-    def _person(self, id: str) -> Person:
+    def _person(self, met: Acquaintance) -> Person:
         adventure = self._context.adventure
-        npc = adventure.npc(id)
-        return Person(id=id, name=npc.name, portrait=portrait_of(adventure, npc))
+        npc = adventure.npc(met.id)
+        return Person(name=met.known_as or npc.name, portrait=portrait_of(adventure, npc))
 
     def _reveals(self, before: "_Snapshot", after: "_Snapshot") -> list[RevealEvent]:
         adventure = self._context.adventure
@@ -237,7 +237,7 @@ class _Snapshot:
     opponents: tuple[Opponent, ...]
     plan: str | None
     revealed: tuple[str, ...]
-    people: tuple[str, ...]
+    people: tuple[Acquaintance, ...]
 
 
 _NOTHING = _Snapshot(party=[], encounter=None, opponents=(), plan=None, revealed=(), people=())

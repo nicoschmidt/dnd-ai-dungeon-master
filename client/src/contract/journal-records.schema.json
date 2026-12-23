@@ -705,7 +705,7 @@
     },
     "PeopleUpdated": {
       "additionalProperties": false,
-      "description": "Everyone the party has met, after the dungeon master introduced someone.",
+      "description": "Everyone the party has met, in that order, after one was introduced or named.",
       "properties": {
         "type": {
           "const": "people_updated",
@@ -728,12 +728,10 @@
     },
     "Person": {
       "additionalProperties": false,
-      "description": "Someone the party has met, as the table may know them.",
+      "description": "Someone the party has met, as the table may know them.\n\nWithout the person's id, which tells the name.",
       "properties": {
-        "id": {
-          "type": "string"
-        },
         "name": {
+          "description": "Their name, or a description for as long as the party does not know it.",
           "type": "string"
         },
         "portrait": {
@@ -749,7 +747,6 @@
         }
       },
       "required": [
-        "id",
         "name",
         "portrait"
       ],

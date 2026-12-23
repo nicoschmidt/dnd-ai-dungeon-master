@@ -82,8 +82,10 @@ character; the opponents by name and portrait, in the turn order once it is
 fixed, those that are down marked, whoever acts now marked; and the people by
 name and portrait. A portrait opens large, and where there is none, or it does
 not load, the initials stand in its place. The fight and the party each have a switch
-between small round portraits and large rectangular ones; the browser keeps the
-choice, which is no part of the game. Below 1024 px a compact strip above the
+between small round portraits and large square ones. The pane grows with the
+window, and its border can be dragged, or moved with the arrow keys; a double
+click puts it back (`client/src/PaneDivider.tsx`). The browser keeps both
+choices, which are no part of the game. Below 1024 px a compact strip above the
 narration (`client/src/party/StateStrip.tsx`) takes its place, rendered from
 the same state. The input below the narration preselects and marks the
 character whose turn `encounter_updated` says it is.
@@ -110,7 +112,7 @@ has a type off it, or when the stream sends one during a fight.
 | `turn_finished` | `turn_id` | The dungeon master is done with this turn. The next action may be declared. Sent after every `turn_started`, also when the turn failed. |
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
 | `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, and its monster's `portrait`: the id to fetch it by, or `null` if there is none for the players. |
-| `people_updated` | `people` | Everyone the party has met, in the order they were introduced, after the dungeon master introduced someone: each with `id`, `name` and `portrait`, as for an opponent. Nobody is in it, or in any other event but the narration, before their introduction. |
+| `people_updated` | `people` | Everyone the party has met, in that order, after the dungeon master introduced or named someone: each with a `portrait`, as for an opponent, and a `name`, which is a description such as "thin man" until the party learns the name. The person's id is not in it, since it tells the name. |
 | `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
 | `shown` | `id`, `name`, `text`, `image`, `caption` | A handout or a picture the dungeon master gave the party. A handout has its `name` and its `text`, word for word, and an `image` if it has one for the players; a picture alone has only the `image` and its `caption`. `image` is the id to fetch it by. The page shows it in the current turn, opens it large, and lists everything shown so far. |
 | `no_session` | — | No session is running: the page shows [the start screen](#the-start-screen). The only event that belongs to no session. |
@@ -275,7 +277,7 @@ does not name.
 | `end_turn` | — |
 | `end_encounter` | `outcome` |
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
-| `introduce_person` | `person_id`, as the adventure names the person, such as `miller-tobin` |
+| `introduce_person` | `person_id`, as the adventure names the person, such as `miller-tobin`, and `known_as` while the party does not know their name |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
 
 `start_encounter` with an `encounter` path works out its opponents for the
@@ -313,10 +315,12 @@ the players that are not a handout's own, not a portrait or the cover, and not
 of another location.
 
 **`introduce_person` is how the table gets to know a person.** The dungeon
-master calls it when the party learns who someone is; until then, neither their
-name nor their portrait reaches the table through an event. The session holds
-the ids in the order introduced, and `people_updated` carries them all. It
-refuses a person the adventure does not have, and one already introduced.
+master calls it when the party first sees someone; until then, neither their
+name nor their portrait reaches the table through an event. While the party does
+not know the name, `known_as` says what it calls them by sight, and the table
+sees that with the portrait. A second call without it gives the name.
+`people_updated` carries everyone met, in that order. The tool refuses a person
+the adventure does not have, and one the party already knows by name.
 Portraits need no tool of their own: an opponent's comes with its fight.
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or

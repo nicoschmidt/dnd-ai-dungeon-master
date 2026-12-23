@@ -100,8 +100,7 @@
   --pill-height: 36px;
   --avatar-small: 30px;
   --avatar-large: 36px;
-  --portrait-width: 72px;
-  --portrait-height: 108px;
+  --portrait: 108px;
   --bar-height: 8px;
   --dot: 8px;
   --state-pane-width: 360px;
@@ -212,8 +211,8 @@ button.avatar {
 }
 
 .large-portraits .avatar {
-  width: var(--portrait-width);
-  height: var(--portrait-height);
+  width: var(--portrait);
+  height: var(--portrait);
   border-radius: var(--radius-row);
   font-size: var(--type-title);
 }
@@ -261,10 +260,26 @@ button.avatar {
   grid-template-areas:
     'header header'
     'story state';
-  grid-template-columns: minmax(0, 1fr) var(--state-pane-width);
+  grid-template-columns: minmax(0, 1fr) max(var(--state-pane-width), var(--pane-share) * 1vw);
   grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
+}
+
+.pane-divider {
+  grid-area: state;
+  justify-self: start;
+  z-index: 1;
+  width: var(--space-10);
+  margin-left: calc(var(--space-10) / -2);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.pane-divider:hover,
+.pane-divider:active {
+  background: linear-gradient(var(--accent), var(--accent)) center / var(--space-2) 100% no-repeat;
 }
 
 .state-strip {
@@ -1628,6 +1643,7 @@ button.avatar {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
 
+  .pane-divider,
   .state-pane {
     display: none;
   }

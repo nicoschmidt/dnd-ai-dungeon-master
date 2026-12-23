@@ -115,17 +115,21 @@ class EncounterUpdated(_Model):
 
 
 class Person(_Model):
-    """Someone the party has met, as the table may know them."""
+    """Someone the party has met, as the table may know them.
 
-    id: str
-    name: str
+    Without the person's id, which tells the name.
+    """
+
+    name: str = Field(
+        description="Their name, or a description for as long as the party does not know it."
+    )
     portrait: str | None = Field(
         description="The id to ask /api/session/assets for, if they have one."
     )
 
 
 class PeopleUpdated(_Model):
-    """Everyone the party has met, after the dungeon master introduced someone."""
+    """Everyone the party has met, in that order, after one was introduced or named."""
 
     type: Literal["people_updated"] = "people_updated"
     people: list[Person]
