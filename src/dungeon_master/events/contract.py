@@ -13,8 +13,8 @@ and the client's types, and describe the change in docs/event-contract.md.
 
 `CharacterEntry` and `PartyEntry`, the body of `PUT /api/session/party`, live
 with the party in session state and are part of this contract too. So are
-`StartScreen`, what the group can choose from, and `SessionStart` or
-`SessionResume`, its choice.
+`StartScreen`, what the group can choose from, `SessionStart` or
+`SessionResume`, its choice, and `SessionSave`, a name for the running game.
 """
 
 __all__ = [
@@ -25,6 +25,7 @@ __all__ = [
     "DeclaredAction",
     "EncounterUpdated",
     "GameChoice",
+    "GamePlayed",
     "GameProblem",
     "NarrationDelta",
     "NoSession",
@@ -34,6 +35,7 @@ __all__ = [
     "ReadAloudRevealed",
     "SceneChoice",
     "SessionResume",
+    "SessionSave",
     "SessionStart",
     "StartScreen",
     "TableError",
@@ -206,6 +208,9 @@ class GameChoice(_Model):
     """A saved game the group can continue, as far as the table may know it."""
 
     id: str
+    name: str | None = Field(
+        description="The name the group saved it under. None is a game's own save."
+    )
     adventure: str | None = Field(
         description="Its title, or its id when it is not there. None is the built-in fight, "
         "or a file that cannot be read."
@@ -243,6 +248,22 @@ class SessionStart(_Model):
 
 
 class SessionResume(_Model):
-    """The saved game the group chose to continue."""
+    """The saved game the group chose to open."""
 
-    game: str = Field(description="Its id on the start screen.")
+    game: str = Field(description="Its id in the list.")
+
+
+class SessionSave(_Model):
+    """The name to save the running game under. It is the file's name."""
+
+    name: str
+    replace: bool = Field(
+        default=False, description="Whether a game already saved under it is replaced."
+    )
+
+
+class GamePlayed(_Model):
+    """What the running session plays, to suggest a name for it."""
+
+    adventure: str | None = Field(description="Its title. None is the built-in fight.")
+    scene: str | None = Field(description="The name of the location it plays at.")

@@ -1,4 +1,4 @@
-"""Saving a game and continuing it later (#67, ADR-0009).
+"""Saving a game, by itself and under a name, and opening it later (#67, #135, ADR-0009).
 
 "Later" is another application on the same directories: nothing of the first
 one's memory is left, as after stopping the backend. On the example package in
@@ -9,6 +9,7 @@ masters.
 import asyncio
 import json
 import shutil
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -22,7 +23,7 @@ from dungeon_master.events.contract import DeclaredAction
 from dungeon_master.events.story import story
 from dungeon_master.orchestration.prompt import recap
 from dungeon_master.orchestration.session import TableSession
-from dungeon_master.saves import SAVE_VERSION, SavedGame, SavedGames, restore
+from dungeon_master.saves import SAVE_VERSION, SavedGame, SavedGames, own_save, restore
 from dungeon_master.settings import Settings
 
 pytestmark = pytest.mark.anyio
@@ -108,6 +109,10 @@ class Evening:
     async def games(self) -> list[dict]:
         return (await self.http.get("/api/start")).json()["games"]
 
+    async def save_as(self, name: str, **choice) -> int:
+        response = await self.http.post("/api/session/save", json={"name": name} | choice)
+        return response.status_code
+
     async def resume(self, id: str | None = None) -> int:
         id = id or (await self.games())[0]["id"]
         response = await self.http.post("/api/session/resume", json={"game": id})
@@ -120,8 +125,12 @@ def told(session: TableSession) -> list:
     return story(session.events.events)
 
 
+def own(evening: Evening) -> str:
+    return own_save(evening.session.game.id)
+
+
 def file_of(evening: Evening, adventures: Path) -> Path:
-    return adventures.parent / "saves" / "autosave" / f"{evening.session.game.id}.game.json"
+    return adventures.parent / "saves" / f"{own(evening)}.game.json"
 
 
 def change(file: Path, edit) -> None:
@@ -271,19 +280,19 @@ async def test_leaving_a_game_keeps_it_and_it_goes_on_saving_itself(adventures: 
     evening = Evening(adventures, OPENING, (Say("One."),), OPENING, (Say("Two."),))
     await evening.start()
     await evening.declare("First")
-    left = evening.session.game
+    left, id = evening.session.game, own(evening)
     await evening.http.delete("/api/session")
     await evening.start(adventure=None, scene=None)
     await evening.http.delete("/api/session")
 
     assert len(await evening.games()) == 2
-    await evening.resume(left.id)
+    await evening.resume(id)
     await evening.declare("Second")
 
     games = await evening.games()
-    assert [game["id"] for game in games][0] == left.id
+    assert [game["id"] for game in games][0] == id
     assert len(games) == 2
-    saved = SavedGames(adventures.parent / "saves" / "autosave").read(left.id)
+    saved = SavedGames(adventures.parent / "saves").read(id)
     assert saved.story == told(evening.session)
     assert saved.game == left
 
@@ -316,11 +325,155 @@ async def test_a_file_copied_into_the_directory_is_a_game_of_its_own(adventures:
     shutil.copy(original, original.with_name("before the cellar.game.json"))
 
     second = Evening(adventures, (Say("It is dark."),))
-    assert await second.resume("before the cellar") == 204
+    assert await second.resume("autosave/before the cellar") == 204
     await second.declare("We go in")
 
     assert original.read_text() == text
     assert original.with_name("before the cellar.game.json").read_text() != text
+
+
+# Saving under a name, and opening any game at any time.
+
+
+async def test_a_named_save_is_a_moment_to_go_back_to(adventures: Path) -> None:
+    on = (Say("On."),)
+    evening = Evening(adventures, OPENING, FIGHT, on, on, on)
+    await evening.start()
+    await evening.declare("We move the sacks")
+    left, then, moment = own(evening), told(evening.session), deepcopy(evening.session.state)
+    assert await evening.save_as("Before the rats") == 204
+    file = adventures.parent / "saves" / "Before the rats.game.json"
+    text = file.read_text()
+    await evening.declare("We wait")
+    after = told(evening.session)
+
+    # Twice, and each time a game of its own, from the same moment.
+    opened = []
+    for _ in range(2):
+        assert await evening.resume("Before the rats") == 204
+        assert told(evening.session) == then
+        assert evening.session.state == moment
+        opened.append(own(evening))
+        await evening.declare("We fight")
+
+    assert file.read_text() == text
+    assert len({left, *opened}) == 3
+    assert {game["id"] for game in await evening.games()} == {"Before the rats", left, *opened}
+    assert await evening.resume(left) == 204
+    assert told(evening.session) == after
+
+
+async def test_opening_a_game_from_a_running_one_moves_every_page(adventures: Path) -> None:
+    evening = Evening(adventures, OPENING, OPENING)
+    await evening.start(adventure=None, scene=None)
+    first = own(evening)
+    await evening.http.delete("/api/session")
+    await evening.start()
+    table, left = evening.app.state.table, evening.session
+    sessions = table.sessions()
+    assert await anext(sessions) is left
+
+    assert await evening.resume(first) == 204
+
+    # A page's subscription to the game that was left ends, and the next one follows.
+    assert [event.type async for _, event in left.events.subscribe(None)]
+    assert await anext(sessions) is evening.session
+    assert own(evening) == first
+
+
+async def test_no_game_is_opened_in_the_middle_of_a_turn(adventures: Path) -> None:
+    go_on = asyncio.Event()
+    evening = Evening(adventures, OPENING, (Say("You go"), Hold(go_on), Say(" in.")))
+    await evening.start()
+    opened = told(evening.session)
+    await evening.http.post("/api/session/actions", json={"text": "We go in"})
+    await asyncio.sleep(0.01)
+    running = evening.session
+
+    request = {"game": own(evening)}
+    refused = await evening.http.post("/api/session/resume", json=request)
+    # What is saved in the meantime is the last finished turn.
+    assert await evening.save_as("Outside") == 204
+    go_on.set()
+    await running.turns.wait()
+
+    assert refused.status_code == 409
+    assert evening.session is running
+    assert SavedGames(adventures.parent / "saves").read("Outside").story == opened
+    assert len(told(running)) > len(opened)
+
+
+async def test_a_game_that_cannot_be_opened_leaves_the_running_one_alone(adventures: Path) -> None:
+    evening = Evening(adventures, OPENING)
+    await evening.start()
+    running = evening.session
+    (adventures.parent / "saves" / "Broken.game.json").write_text("{")
+
+    assert await evening.resume("Broken") == 422
+    assert evening.session is running
+
+
+async def test_a_name_in_use_is_replaced_only_when_asked(adventures: Path) -> None:
+    evening = Evening(adventures, OPENING, (Say("On."),))
+    await evening.start()
+    assert await evening.save_as("Friday") == 204
+    file = adventures.parent / "saves" / "Friday.game.json"
+    before = file.read_text()
+    await evening.declare("We go in")
+
+    assert await evening.save_as("Friday") == 409
+    assert file.read_text() == before
+    assert await evening.save_as("Friday", replace=True) == 204
+    assert SavedGames(file.parent).read("Friday").story == told(evening.session)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["", " ", "a ", ".hidden", "..", "../out", "autosave/x", "a\\b", "a:b", "why?", "a\nb"]
+    + ["ü" * 101],
+)
+async def test_a_name_that_no_file_can_have_is_refused(adventures: Path, name: str) -> None:
+    evening = Evening(adventures, OPENING)
+    await evening.start()
+    before = {path for path in adventures.parent.rglob("*")}
+
+    assert await evening.save_as(name) == 422
+    assert {path for path in adventures.parent.rglob("*")} == before
+
+
+async def test_a_name_may_be_a_sentence(adventures: Path) -> None:
+    evening = Evening(adventures, OPENING)
+    await evening.start()
+    name = "Übermut – vor der Tür, Abend 2.5"
+
+    assert await evening.save_as(name) == 204
+    assert name in [game["name"] for game in await evening.games()]
+
+
+async def test_a_named_save_that_cannot_be_written_says_so(
+    adventures: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    (adventures.parent / "in-the-way").write_text("a file, not a directory")
+    evening = Evening(adventures, OPENING, saves_dir=adventures.parent / "in-the-way")
+    await evening.start()
+
+    assert await evening.save_as("Friday") == 500
+    assert "could not be saved as 'Friday'" in caplog.text
+
+
+async def test_what_is_played_is_named_for_the_suggestion(adventures: Path) -> None:
+    evening = Evening(adventures, OPENING, OPENING)
+    assert (await evening.http.get("/api/session/game")).status_code == 409
+    assert await evening.save_as("Nothing") == 409
+
+    await evening.start()
+    scene = ADVENTURE.location("old-mill").name
+    played = {"adventure": "The Old Mill", "scene": scene}
+    assert (await evening.http.get("/api/session/game")).json() == played
+    await evening.http.delete("/api/session")
+    await evening.start(adventure=None, scene=None)
+    played = {"adventure": None, "scene": None}
+    assert (await evening.http.get("/api/session/game")).json() == played
 
 
 # When a game cannot be saved.
@@ -363,7 +516,8 @@ async def test_the_list_holds_what_the_table_may_know(adventures: Path) -> None:
 
     assert game.pop("last_played")
     assert game == {
-        "id": first.session.game.id,
+        "id": own(first),
+        "name": None,
         "adventure": "The Old Mill",
         "scene": ADVENTURE.location("old-mill").name,
         "party": ["Brann"],
@@ -371,12 +525,29 @@ async def test_the_list_holds_what_the_table_may_know(adventures: Path) -> None:
     }
 
 
+async def test_named_and_copied_games_are_in_the_list_at_once(adventures: Path) -> None:
+    evening = Evening(adventures, OPENING, FIGHT)
+    await evening.start()
+    await evening.declare("We move the sacks")
+    await evening.save_as("Friday")
+    saves = adventures.parent / "saves"
+    shutil.copy(saves / "Friday.game.json", saves / "From elsewhere.game.json")
+
+    games = {game["name"]: game for game in await evening.games()}
+
+    assert set(games) == {None, "Friday", "From elsewhere"}
+    about = [{k: v for k, v in g.items() if k not in ("id", "name")} for g in games.values()]
+    assert about[0] == about[1] == about[2]
+    # As for a game's own save: nothing of what is behind the screen.
+    assert set(about[0]) == {"adventure", "scene", "party", "last_played", "problem"}
+
+
 async def test_the_last_played_game_comes_first(adventures: Path) -> None:
     evening = Evening(adventures, OPENING, OPENING)
     ids = []
     for _ in range(2):
         await evening.start()
-        ids.append(evening.session.game.id)
+        ids.append(own(evening))
         await evening.http.delete("/api/session")
 
     assert [game["id"] for game in await evening.games()] == ids[::-1]
@@ -427,11 +598,11 @@ async def test_a_game_that_cannot_be_continued_says_why_and_spoils_nothing_else(
 ) -> None:
     first = Evening(adventures, OPENING, OPENING, FIGHT)
     await first.start(adventure=None, scene=None)
-    good = first.session.game.id
+    good = own(first)
     await first.http.delete("/api/session")
     await first.start()
     await first.declare("We move the sacks")
-    bad = first.session.game.id
+    bad = own(first)
     if damage_file:
         damage_file(file_of(first, adventures))
     if damage_package:
@@ -468,13 +639,6 @@ async def test_what_is_over_may_be_gone_from_the_adventure(
     assert second.session.state.revealed == first.session.state.revealed
     assert told(second.session) == told(first.session)
     assert "Dropped a revealed path" in caplog.text
-
-
-async def test_a_game_is_not_continued_into_a_running_one(adventures: Path) -> None:
-    evening = Evening(adventures, OPENING)
-    await evening.start()
-
-    assert await evening.resume() == 409
 
 
 @pytest.mark.parametrize("id", ["no-such", "../../adventures/the-old-mill/adventure"])

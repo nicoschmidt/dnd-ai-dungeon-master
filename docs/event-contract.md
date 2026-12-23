@@ -24,7 +24,9 @@ that every existing reader can ignore does not change it.
 | --- | --- |
 | `GET /api/start` | What the start screen shows, a `StartScreen`: the saved games, every adventure in `DM_ADVENTURES_DIR` and the party entered last since the backend started. See [the start screen](#the-start-screen). |
 | `POST /api/session` | Start a session. Body: a `SessionStart`. Answers `204`; the party and [the opening](#the-opening) arrive on the stream. `409` while a session is running. `422` for a body that does not fit, a party of nobody, or an adventure or scene that cannot be played. |
-| `POST /api/session/resume` | Continue a saved game in a new session. Body: a `SessionResume`. Answers `204`; the story, the party and the encounter arrive on the stream. `409` while a session is running. `422` for a body that does not fit, or a game that is not there or cannot be continued. |
+| `POST /api/session/resume` | Open a saved game in a new session, in the place of the running one, if there is one. Body: a `SessionResume`. Answers `204`; the story, the party and the encounter arrive on the stream. `409` while a turn is running. `422` for a body that does not fit, or a game that is not there or cannot be continued; a running session then goes on. |
+| `POST /api/session/save` | Save the running game under a name, at any time. Body: a `SessionSave`. Answers `204`. `409` when the name is in use and `replace` is false. `422` for a name no file can have. `500` when the file cannot be written; the backend's terminal says why. |
+| `GET /api/session/game` | What is being played, a `GamePlayed`: the adventure's title and the scene's name. The page suggests a name to save under from it. |
 | `DELETE /api/session` | End the running session, a running turn included. The game stays saved as of its last finished turn. Answers `204`, also when none is running. |
 | `GET /api/session/stream` | The table's event stream, `text/event-stream`. Opened once by the page and kept open, from one session into the next. |
 | `POST /api/session/actions` | Declare an action. Body: a `DeclaredAction`. Answers `202` with the `turn_id`; everything the turn produces arrives on the stream. `409` while a turn is still running — interrupting the dungeon master is deliberately not possible (ADR-0005) — and while the party is empty. `422` for a body that does not fit, or a `character_id` that is not in the party. |
@@ -143,13 +145,18 @@ configured — never the key. A switch takes effect at the next turn.
 ## The start screen
 
 `StartScreen` is what the group can choose from. `games` are the saved games,
-the last played first, each a `GameChoice`: its `id`, the title of its
+the last played first, each a `GameChoice`: its `id`, the `name` the group saved it
+under (`null` for a game's own save), the title of its
 `adventure` (`null` for the built-in fight), the name of its `scene`, the names
 of its `party`, when it was `last_played`, and as `problem` why it cannot be
 continued, or `null` ([the reasons](saved-games.md#continuing-a-game)). A saved
 game also holds hidden state, and none of it is here. Of a file that cannot be
-read, only the id and the date are known. `SessionResume` is the choice: the
-`game`'s id.
+read, only the id, the name and the date are known. `SessionResume` is the choice:
+the `game`'s id. A running game shows the same list, to open another one.
+
+`SessionSave` saves the running game: the `name`, which becomes
+[the file's name](saved-games.md#where-it-is), and whether to `replace` a game
+already saved under it.
 
 `adventures` are what a new game can play: each adventure with its `id`
 (the name of its directory), its `title`, whether it can be played

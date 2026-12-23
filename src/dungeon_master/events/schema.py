@@ -17,8 +17,10 @@ from pydantic import TypeAdapter
 from .contract import (
     CONTRACT_VERSION,
     DeclaredAction,
+    GamePlayed,
     PartyEntry,
     SessionResume,
+    SessionSave,
     SessionStart,
     StartScreen,
     TableEvent,
@@ -55,6 +57,8 @@ def contract_schema() -> dict:
             ("start_screen", "serialization", TypeAdapter(StartScreen)),
             ("session_start", "serialization", TypeAdapter(SessionStart)),
             ("session_resume", "serialization", TypeAdapter(SessionResume)),
+            ("session_save", "serialization", TypeAdapter(SessionSave)),
+            ("game_played", "serialization", TypeAdapter(GamePlayed)),
         ],
         ref_template="#/$defs/{model}",
     )
@@ -77,6 +81,8 @@ def contract_schema() -> dict:
             "start_screen": refs[("start_screen", "serialization")],
             "session_start": refs[("session_start", "serialization")],
             "session_resume": refs[("session_resume", "serialization")],
+            "session_save": refs[("session_save", "serialization")],
+            "game_played": refs[("game_played", "serialization")],
         },
         "required": [
             "contract_version",
@@ -86,6 +92,8 @@ def contract_schema() -> dict:
             "start_screen",
             "session_start",
             "session_resume",
+            "session_save",
+            "game_played",
         ],
         "additionalProperties": False,
         "$defs": dict(sorted(defs.items())),

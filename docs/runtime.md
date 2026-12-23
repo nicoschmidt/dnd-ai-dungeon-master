@@ -124,7 +124,9 @@ second page and `/gm` follow without a reload.
 The session saves its game whenever a turn has finished, and when the party is
 entered or changed ([saved games](saved-games.md)). A turn that was stopped
 leaves the file as it was. When saving fails, the terminal says why, the table
-gets `not_saved`, and the game goes on.
+gets `not_saved`, and the game goes on. The session also keeps what it saved last,
+and that is what `POST /api/session/save` writes under a name: during a turn, the
+game as of the turn before.
 
 **What is played.** `DM_ADVENTURES_DIR` names the directory the adventure
 packages are in, outside the repository
@@ -147,7 +149,13 @@ only when the dungeon master reveals it, as a `read_aloud` event
 
 `POST /api/session/resume` starts a session with a saved game in it. The `Table`
 reads the file, opens the adventure as it is now, and builds everything as for a
-new game, with a new session id, journal and dice seed. Then, before anything
+new game, with a new session id, journal and dice seed. This works from a running
+game too, once its turn has finished: the new session takes the running one's
+place, which is then closed, and the streams go from one to the other. A game that
+cannot be continued leaves the running one as it was.
+
+A game saved under a name gets a new game id first, so it saves itself into a file
+of its own ([saved games](saved-games.md#continuing-a-game)). Then, before anything
 else happens:
 
 1. The story goes into the event log, then the party and the encounter. The page

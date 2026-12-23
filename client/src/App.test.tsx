@@ -113,6 +113,19 @@ describe('a running session', () => {
     expect(button('Start screen')).toHaveProperty('disabled', true)
   })
 
+  it('is saved under a name, and changed for another game, at any time', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    show(entered, opened)
+
+    fireEvent.click(button('Save as…'))
+    expect(screen.getByRole('dialog', { name: 'Save as' })).toBeTruthy()
+    fireEvent.click(button('Cancel'))
+    fireEvent.click(button('Open…'))
+    expect(screen.getByRole('dialog', { name: 'Open a game' })).toBeTruthy()
+    fireEvent.click(button('Cancel'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('says that it is not saved, until the next turn starts', () => {
     show(entered, opened, finished('t0'), { type: 'not_saved' })
     expect(screen.getByRole('alert').textContent).toContain('could not be saved')

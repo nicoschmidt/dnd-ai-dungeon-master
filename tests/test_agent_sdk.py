@@ -30,6 +30,7 @@ from dungeon_master.events.story import story
 from dungeon_master.orchestration.agent_sdk import AgentSdkDungeonMaster, _sdk_tool
 from dungeon_master.orchestration.credentials import CredentialSwitch
 from dungeon_master.orchestration.prompt import fight_prompt
+from dungeon_master.saves import own_save
 from dungeon_master.settings import Settings
 from dungeon_master.tools.registry import TOOLS
 
@@ -254,7 +255,7 @@ async def test_a_new_agent_session_is_told_the_story_once(tmp_path: Path) -> Non
         settings=config,
         credentials=credentials,
     )
-    after.state.table.resume(id)
+    await after.state.table.resume(own_save(id))
 
     await play(after, "We attack", "Again")
 
@@ -286,7 +287,7 @@ async def test_a_turn_stopped_with_ctrl_c_is_not_in_the_game(tmp_path: Path) -> 
             await table.turns.wait()
 
     after = create_app(tmp_path / "no-build", settings=settings(agent_dir=tmp_path / "agent"))
-    after.state.table.resume(table.game.id)
+    await after.state.table.resume(own_save(table.game.id))
 
     continued = story(after.state.table.session.events.events)
     assert [e.text for e in continued if e.type == "narration_delta"] == ["The ogre waits."]

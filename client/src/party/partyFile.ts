@@ -1,4 +1,5 @@
 import type { Character, CharacterEntry, PartyEntry } from '../contract/index.ts'
+import { isoDay } from '../isoDay.ts'
 import type { Strings } from '../language/strings.ts'
 import { type CharacterRow, validateParty } from './validateParty.ts'
 
@@ -30,8 +31,7 @@ export function partyFile(party: Character[]): string {
 
 // The day goes into the name, so the files of several evenings sit side by side.
 export function partyFileName(stem: string, day: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${stem}-${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}.json`
+  return `${stem}-${isoDay(day)}.json`
 }
 
 export type PartyFileResult = { rows: CharacterRow[] } | { problems: string[] }

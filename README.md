@@ -11,7 +11,7 @@ Early. Iteration 001 — one combat encounter — is under way; see
 [`docs/iterations/`](docs/iterations/README.md). What exists so far: one
 process that serves the API and the built client; the table's event stream,
 with narration arriving word by word; a start screen to choose what to play
-and enter who plays it, or to continue a saved game, after which the dungeon master opens the scene, and a status panel that shows it; an input
+and enter who plays it, or to continue a saved game, saved by itself or under a name, after which the dungeon master opens the scene, and a status panel that shows it; an input
 for the declared action, with the acting character preselected; the rules of
 combat in deterministic code; an opponent, the SRD's Ogre, through the
 adventure port; and the dungeon master's tools, which run a whole encounter
@@ -113,7 +113,13 @@ repository like the adventures. The start screen lists the saved games, the last
 played first, and **Continue** plays on where the group stopped, also in the
 middle of a fight. A game that cannot be continued is listed with the reason.
 **Start screen** in the header leaves a running game between two turns; the next
-one needs no restart. What a saved game holds is in
+one needs no restart.
+
+**Save as…** in the header keeps a moment under a name, at any time: before the
+risky door, for example. Playing on does not change it, and **Play from here**
+starts a game of its own from there, as often as the group likes. **Open…** shows
+the same list as the start screen without leaving the game first. A saved game
+copied into `DM_SAVES_DIR` is in the list at once. What a saved game holds is in
 [docs/saved-games.md](docs/saved-games.md).
 
 ### At the table: one process

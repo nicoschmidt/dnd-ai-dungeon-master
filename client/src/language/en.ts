@@ -39,26 +39,13 @@ export const en = {
     partyFixed: 'The party is fixed for this encounter',
     editParty: 'Edit the party',
     startScreen: 'Start screen',
+    saveAs: 'Save as…',
+    open: 'Open…',
   },
   // The start screen, while no session is running.
   start: {
     heading: 'What do you want to play?',
-    saved: 'Continue a game',
     fresh: 'Start a new game',
-    resume: 'Continue',
-    lastPlayed: (at: Date) =>
-      `Last played ${at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`,
-    unknownGame: 'A saved game',
-    resumeFailed: 'The game could not be continued. The backend’s terminal says why.',
-    // Why a saved game cannot be continued.
-    problems: {
-      unreadable: 'The file of this game cannot be read.',
-      newer_version: 'This game was saved by a newer version of the app.',
-      adventure_missing: 'Its adventure is not there any more.',
-      adventure_refused: 'Its adventure has errors. The backend’s terminal lists them.',
-      scene_missing: 'Its adventure no longer has the scene you were playing.',
-      monster_missing: 'Its adventure no longer has an opponent of the running fight.',
-    } satisfies Record<NonNullable<GameChoice['problem']>, string>,
     fromBeginning: 'From the beginning',
     showScenes: 'Show the scenes',
     hideScenes: 'Hide the scenes',
@@ -72,6 +59,42 @@ export const en = {
     nobody: 'The party needs at least one character.',
     failed: 'The game could not be started. The backend’s terminal says why.',
     unreachable: 'The adventures could not be loaded. Reload the page.',
+  },
+  // The saved games: the list, saving under a name, and opening one while playing.
+  saves: {
+    list: 'Continue a game',
+    resume: 'Continue',
+    playFromHere: 'Play from here',
+    named: 'A saved moment',
+    lastPlayed: (at: Date) =>
+      `Last played ${at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`,
+    unknownGame: 'A saved game',
+    openFailed: 'The game could not be continued. The backend’s terminal says why.',
+    // Why a saved game cannot be continued.
+    problems: {
+      unreadable: 'The file of this game cannot be read.',
+      newer_version: 'This game was saved by a newer version of the app.',
+      adventure_missing: 'Its adventure is not there any more.',
+      adventure_refused: 'Its adventure has errors. The backend’s terminal lists them.',
+      scene_missing: 'Its adventure no longer has the scene you were playing.',
+      monster_missing: 'Its adventure no longer has an opponent of the running fight.',
+    } satisfies Record<NonNullable<GameChoice['problem']>, string>,
+    open: 'Open a game',
+    openAbout: 'The game you are playing is kept with its last turn.',
+    openBusy: 'The dungeon master is still speaking. Then you can open another game.',
+    unreachable: 'The saved games could not be loaded.',
+    saveAs: 'Save as',
+    saveAbout: 'You can come back to this moment as often as you like. The game itself goes on.',
+    saveBusy: 'The dungeon master is still speaking. What is saved is the last finished turn.',
+    name: 'Name',
+    save: 'Save',
+    replace: 'Replace',
+    cancel: 'Cancel',
+    taken: (name: string) => `“${name}” already exists. Replace it?`,
+    notAName:
+      'This cannot be the name of a file: it is too long, begins with a dot, or has one of ' +
+      '/ \\ : * ? " < > | in it.',
+    saveFailed: 'The game could not be saved. The backend’s terminal says why.',
   },
   notSaved:
     'The game could not be saved. You can play on; the backend’s terminal says why.',

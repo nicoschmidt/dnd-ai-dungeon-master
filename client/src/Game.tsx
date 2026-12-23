@@ -10,6 +10,8 @@ import { opponentsLabel } from './party/presentation.ts'
 import { SavePartyButton } from './party/SavePartyButton.tsx'
 import { StateStrip } from './party/StateStrip.tsx'
 import { StatusPanel } from './party/StatusPanel.tsx'
+import { OpenDialog } from './saves/OpenDialog.tsx'
+import { SaveDialog } from './saves/SaveDialog.tsx'
 import { sendJson } from './sendJson.ts'
 import { openingFailed, type TableState } from './stream/tableState.ts'
 import type { Connection } from './stream/useTableStream.ts'
@@ -24,6 +26,7 @@ export function Game({ state, connection }: Props) {
   const t = useStrings()
   const [sendError, setSendError] = useState<string | null>(null)
   const [editingParty, setEditingParty] = useState(false)
+  const [saves, setSaves] = useState<'save' | 'open' | null>(null)
   // Every session begins with the opening; before that, the page is loading.
   const running = state.turns.length > 0
   const partyFixed = state.encounter !== null
@@ -92,6 +95,12 @@ export function Game({ state, connection }: Props) {
               {partyFixed && <LockIcon />}
               {partyFixed ? t.header.partyFixed : t.header.editParty}
             </button>
+            <button type="button" className="party-button" onClick={() => setSaves('save')}>
+              {t.header.saveAs}
+            </button>
+            <button type="button" className="party-button" onClick={() => setSaves('open')}>
+              {t.header.open}
+            </button>
             <button
               type="button"
               className="party-button"
@@ -142,6 +151,8 @@ export function Game({ state, connection }: Props) {
           onClose={() => setEditingParty(false)}
         />
       )}
+      {saves === 'save' && <SaveDialog busy={state.busy} onClose={() => setSaves(null)} />}
+      {saves === 'open' && <OpenDialog busy={state.busy} onClose={() => setSaves(null)} />}
     </div>
   )
 }

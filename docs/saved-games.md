@@ -10,15 +10,23 @@ The authoritative declaration is the code: the Pydantic models in
 
 ## Where it is
 
-One file per game, `<game id>.game.json`, in `autosave/` below `DM_SAVES_DIR`
-(default `~/.dungeon-master/saves`). It is written when a turn has finished, a
-failed one included, and when the party is entered or changed. The new file is
-written beside the old one and then takes its place in one step, so a crash
-leaves the old one intact.
+Every saved game is one file in `DM_SAVES_DIR` (default
+`~/.dungeon-master/saves`). There are two kinds, in the same format:
 
-The file's name is what the game is opened by, so a copy under another name is
-a game of its own: a way to keep a moment, until the group can save under a name
-(#135). Deleting a game is deleting its file.
+| File | Written |
+| --- | --- |
+| `autosave/<game id>.game.json` | By the game itself: when a turn has finished, a failed one included, and when the party is entered or changed. |
+| `<name>.game.json` | When the group saves under a name, at any time. It holds the game as of its last finished turn, and playing on never changes it. |
+
+A new file is written beside the old one and then takes its place in one step, so
+a crash leaves the old one intact.
+
+A game is opened by where its file is, so a file copied into the directory is in
+the list at once, under the name the file has. A name must be one a file can
+have: not empty, no space at either end, no dot at the beginning, none
+of `/ \ : * ? " < > |`, no control character, and at most 200 bytes. A name in
+use is replaced only after asking. Deleting or renaming a saved game is deleting
+or renaming its file.
 
 A saved game holds adventure text and hidden state: the opponents' hit points,
 the plan, what is still undiscovered by omission. The journal's rules apply
@@ -48,8 +56,11 @@ evening the game is continued.
 ## Continuing a game
 
 A new session starts with the saved game in it
-([what happens when it runs](runtime.md#continuing-a-game)). A game that cannot
-be continued stays on the start screen with one of these reasons; the backend's
+([what happens when it runs](runtime.md#continuing-a-game)). A game's own save
+continues that game. A save under a name starts a game of its own from that
+moment, with a new `id` and its own file in `autosave/` from its first turn on,
+so the named one can be opened again. A game that cannot
+be continued stays in the list with one of these reasons; the backend's
 terminal has the details:
 
 | `problem` | Meaning |
