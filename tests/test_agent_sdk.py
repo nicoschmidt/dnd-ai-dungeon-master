@@ -4,8 +4,10 @@ No model, no CLI: `query` is replaced by a function that records the options
 it was given and yields real SDK message types.
 """
 
+import asyncio
 import json
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -24,6 +26,7 @@ from table_client import app_at_table, client, frames
 from dungeon_master.adventure.builtin import iteration_001_repository
 from dungeon_master.api.app import create_app
 from dungeon_master.events.contract import PartyUpdated
+from dungeon_master.events.story import story
 from dungeon_master.orchestration.agent_sdk import AgentSdkDungeonMaster, _sdk_tool
 from dungeon_master.orchestration.credentials import CredentialSwitch
 from dungeon_master.orchestration.prompt import fight_prompt
@@ -259,6 +262,33 @@ async def test_a_new_agent_session_is_told_the_story_once(tmp_path: Path) -> Non
     assert first["prompt"].index("The ogre waits.") < first["prompt"].index("We attack")
     assert second["options"].resume == "session-2"
     assert "The ogre waits." not in second["prompt"]
+
+
+async def test_a_turn_stopped_with_ctrl_c_is_not_in_the_game(tmp_path: Path) -> None:
+    """Ctrl+C reaches the CLI too, which reports an aborted result and then ends normally."""
+    aborted = replace(
+        result(),
+        subtype="error_during_execution",
+        is_error=True,
+        terminal_reason="aborted_streaming",
+    )
+    query = ScriptedQuery(
+        [init(), delta("The ogre waits."), result()], [init(), delta("A clean hit – the"), aborted]
+    )
+    app, _ = app_with(tmp_path, query)
+    table = app.state.table.session
+    async with client(app) as http:
+        await http.post("/api/session/actions", json={"text": "We wait"})
+        await table.turns.wait()
+        await http.post("/api/session/actions", json={"text": "20 to hit"})
+        with pytest.raises(asyncio.CancelledError):
+            await table.turns.wait()
+
+    after = create_app(tmp_path / "no-build", settings=settings(agent_dir=tmp_path / "agent"))
+    after.state.table.resume(table.game.id)
+
+    continued = story(after.state.table.session.events.events)
+    assert [e.text for e in continued if e.type == "narration_delta"] == ["The ogre waits."]
 
 
 async def test_each_turn_is_journaled_with_what_it_ran_on_and_cost(tmp_path: Path) -> None:
