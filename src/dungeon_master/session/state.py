@@ -40,6 +40,9 @@ class EncounterOpponent(BaseModel):
     id: str = Field(description="Unique in the encounter: ogre, or mill-rat-2 among several.")
     name: str = Field(description="As the table reads it: Ogre, or Mill Rat 2 among several.")
     down: bool = Field(description="At 0 hit points: it takes no more turns.")
+    portrait: str | None = Field(
+        default=None, description="The id to ask /api/session/assets for, if it has one."
+    )
 
 
 class Encounter(BaseModel):
@@ -98,6 +101,8 @@ class SessionState:
     """What the dungeon master intends, as it last wrote it. Hidden (ADR-0006)."""
     revealed: list[str] = field(default_factory=list)
     """The paths of the secrets and read-aloud blocks the party has discovered, in that order."""
+    people: list[str] = field(default_factory=list)
+    """The ids of the people the party has met and knows, in the order they were introduced."""
 
     def character(self, character_id: str) -> Character | None:
         return next((c for c in self.party if c.id == character_id), None)

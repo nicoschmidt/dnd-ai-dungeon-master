@@ -11,10 +11,12 @@ from pydantic import ValidationError
 from ..adventure.models import Handout
 from ..adventure.repository import AdventureRepository
 from ..adventure.paths import Nested
-from ..adventure.showing import image_of, revealed_item
+from ..adventure.showing import image_of, portrait_of, revealed_item
 from ..events.contract import (
     EncounterUpdated,
     PartyUpdated,
+    PeopleUpdated,
+    Person,
     ReadAloudRevealed,
     Shown,
     TableEvent,
@@ -37,7 +39,7 @@ from .registry import TOOLS, ToolSpec
 from .result import ToolResult
 
 
-PublicEvent = PartyUpdated | EncounterUpdated
+PublicEvent = PartyUpdated | EncounterUpdated | PeopleUpdated
 RevealEvent = ReadAloudRevealed | Shown
 HiddenEvent = OpponentUpdated | Revealed
 
@@ -183,6 +185,7 @@ class ToolBox:
             ),
             plan=self._state.plan,
             revealed=tuple(self._state.revealed),
+            people=tuple(self._state.people),
         )
 
     def _public_events(self, before: "_Snapshot", after: "_Snapshot") -> list[PublicEvent]:
@@ -194,7 +197,14 @@ class ToolBox:
             events.append(
                 EncounterUpdated(encounter=encounter.model_copy(deep=True) if encounter else None)
             )
+        if after.people != before.people:
+            events.append(PeopleUpdated(people=[self._person(id) for id in after.people]))
         return events
+
+    def _person(self, id: str) -> Person:
+        adventure = self._context.adventure
+        npc = adventure.npc(id)
+        return Person(id=id, name=npc.name, portrait=portrait_of(adventure, npc))
 
     def _reveals(self, before: "_Snapshot", after: "_Snapshot") -> list[RevealEvent]:
         adventure = self._context.adventure
@@ -227,9 +237,10 @@ class _Snapshot:
     opponents: tuple[Opponent, ...]
     plan: str | None
     revealed: tuple[str, ...]
+    people: tuple[str, ...]
 
 
-_NOTHING = _Snapshot(party=[], encounter=None, opponents=(), plan=None, revealed=())
+_NOTHING = _Snapshot(party=[], encounter=None, opponents=(), plan=None, revealed=(), people=())
 
 
 def _hidden_events(before: _Snapshot, after: _Snapshot) -> list[HiddenEvent]:

@@ -83,8 +83,8 @@ session, and so a journal, for each: `game` ties them together.
 | `configuration` | `dungeon_master`, `model`, `language`, `credential_mode` at the start, and `api_key_configured`, a yes or no. |
 
 A session that continues a game restates its state before the first turn, so
-that the journal can be read on its own: the party, the encounter, the opponents
-and what has been revealed as `state_event` records, and the plan as a
+that the journal can be read on its own: the party, the encounter, the people
+met, the opponents and what has been revealed as `state_event` records, and the plan as a
 `plan_update`. None of them has a `tool_call`. The story so far is not repeated;
 it is in the journals before.
 

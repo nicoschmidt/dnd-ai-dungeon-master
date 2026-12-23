@@ -1,5 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { Character, Encounter, TableEvent } from '../contract/index.ts'
 import { applyEvent, initialTableState, type TableState } from '../stream/tableState.ts'
@@ -33,7 +33,7 @@ function stateFrom(...events: TableEvent[]): TableState {
 }
 
 const ogre: Encounter = {
-  opponents: [{ id: 'ogre', name: 'Ogre', down: false }],
+  opponents: [{ id: 'ogre', name: 'Ogre', down: false, portrait: null }],
   round: 2,
   turn_order: [
     { kind: 'character', id: 'brann', name: 'Brann' },
@@ -44,8 +44,9 @@ const ogre: Encounter = {
   outcome: null,
 }
 
-function renderPanel(state: TableState) {
-  return render(<StatusPanel party={state.party} encounter={state.encounter} />)
+function renderPanel({ party, encounter, people }: TableState, onOpen = vi.fn()) {
+  render(<StatusPanel party={party} encounter={encounter} people={people} onOpen={onOpen} />)
+  return onOpen
 }
 
 function cards(): HTMLElement[] {
@@ -138,10 +139,10 @@ describe('StatusPanel', () => {
     expect(turnOrder().map(nameOf)).toEqual(['Brann', 'Ogre', 'Mira'])
   })
 
-  it('shows the opponent by name only, marked as the opponent', () => {
+  it('shows the opponent by name and initials, marked as the opponent', () => {
     renderPanel(stateFrom({ type: 'encounter_updated', encounter: ogre }))
 
-    expect(turnOrder()[1].textContent).toBe('2Ogreopponent')
+    expect(turnOrder()[1].textContent).toBe('2OGOgreopponent')
   })
 
   it('marks the current combatant in the turn order, and their card', () => {
@@ -194,8 +195,8 @@ describe('StatusPanel', () => {
     const rats: Encounter = {
       ...ogre,
       opponents: [
-        { id: 'mill-rat-1', name: 'Mill Rat 1', down: true },
-        { id: 'mill-rat-2', name: 'Mill Rat 2', down: false },
+        { id: 'mill-rat-1', name: 'Mill Rat 1', down: true, portrait: null },
+        { id: 'mill-rat-2', name: 'Mill Rat 2', down: false, portrait: null },
       ],
       turn_order: [
         { kind: 'character', id: 'brann', name: 'Brann' },
@@ -215,5 +216,66 @@ describe('StatusPanel', () => {
       'Mill Rat 2',
       'opponent',
     ])
+    expect([first.className, second.className]).toEqual(['down', ''])
+  })
+
+  it('lists the opponents with their portraits before the turn order is fixed', () => {
+    const rolling: Encounter = {
+      ...ogre,
+      opponents: [
+        { id: 'mill-rat-1', name: 'Mill Rat 1', down: false, portrait: 'rat' },
+        { id: 'mill-rat-2', name: 'Mill Rat 2', down: false, portrait: 'rat' },
+      ],
+      round: 0,
+      turn_order: [],
+      current_turn: null,
+    }
+    const onOpen = renderPanel(stateFrom({ type: 'encounter_updated', encounter: rolling }))
+
+    const list = within(screen.getByRole('list', { name: 'Opponents' }))
+    expect(list.getAllByRole('listitem').map(nameOf)).toEqual(['Mill Rat 1', 'Mill Rat 2'])
+    fireEvent.click(list.getByRole('button', { name: 'Open large: Mill Rat 2' }))
+    expect(onOpen).toHaveBeenCalledWith({
+      name: 'Mill Rat 2',
+      image: 'rat',
+      caption: null,
+      text: [],
+    })
+  })
+
+  it('shows the people the party has met, with a portrait or their initials', () => {
+    const onOpen = renderPanel(
+      stateFrom({
+        type: 'people_updated',
+        people: [
+          { id: 'miller-tobin', name: 'Tobin', portrait: 'tobin' },
+          { id: 'mayor-hollin', name: 'Mayor Hollin', portrait: null },
+        ],
+      }),
+    )
+
+    const people = within(screen.getByRole('list', { name: 'People you have met' }))
+    const [tobin, hollin] = people.getAllByRole('listitem')
+    expect(tobin.querySelector('img')?.getAttribute('src')).toBe('/api/session/assets/tobin')
+    expect(hollin.textContent).toBe('MHMayor Hollin')
+    fireEvent.click(within(tobin).getByRole('button'))
+    expect(onOpen).toHaveBeenCalledOnce()
+  })
+
+  it('shows the initials for a portrait that does not load', () => {
+    const people = [{ id: 'miller-tobin', name: 'Tobin', portrait: 'tobin' }]
+    renderPanel(stateFrom({ type: 'people_updated', people }))
+    const list = screen.getByRole('list', { name: 'People you have met' })
+
+    fireEvent.error(list.querySelector('img')!)
+
+    expect(list.textContent).toBe('TOTobin')
+    expect(within(list).queryByRole('button')).toBeNull()
+  })
+
+  it('has no heading for people before the party has met anyone', () => {
+    renderPanel(initialTableState)
+
+    expect(screen.queryByText('People you have met')).toBeNull()
   })
 })

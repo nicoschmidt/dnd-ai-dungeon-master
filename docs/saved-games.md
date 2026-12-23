@@ -43,7 +43,7 @@ redaction as the journal before it is written.
 | `version` | The format's version, `SAVE_VERSION`, currently 1. |
 | `game` | Which game it is, the same in every session that continues it: its `id`, when it was `started`, the `adventure` and the `location` by id (both `null` in the built-in fight), whether it is played `from_beginning`, and the path of the `encounter` it began with, if the group chose one. |
 | `last_played` | When it was saved last, in UTC. |
-| `state` | The session's state: the `party`, the `encounter`, the `opponents`, the reported `initiative`, the `plan` and the `revealed` paths. |
+| `state` | The session's state: the `party`, the `encounter`, the `opponents`, the reported `initiative`, the `plan`, the `revealed` paths, and the ids of the `people` the party has met, none in a game saved before anyone could be introduced. |
 | `story` | The finished turns as the table read them: `turn_started`, `narration_delta`, `read_aloud`, `shown`, `error` and `turn_finished` events ([the event contract](event-contract.md#events)), with the pieces of narration between two other events joined into one. |
 
 Content of the adventure is named by id and not copied: an opponent has its
@@ -72,9 +72,9 @@ terminal has the details:
 | `scene_missing` | The package no longer has the location, or nothing to play there. |
 | `monster_missing` | The package no longer has a monster of the running fight. |
 
-Two things may be missing without stopping the game, and are dropped with a
-warning in the terminal: a revealed path, whose text the story still has, and an
-opponent of a fight that is over.
+Three things may be missing without stopping the game, and are dropped with a
+warning in the terminal: a revealed path, whose text the story still has, a
+person the party has met, and an opponent of a fight that is over.
 
 ## Changing the format
 

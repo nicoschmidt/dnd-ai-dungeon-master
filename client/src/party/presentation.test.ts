@@ -55,7 +55,7 @@ describe('hitPointBar', () => {
 
 describe('opponentsLabel', () => {
   const encounter = (...names: string[]): Encounter => ({
-    opponents: names.map((name) => ({ id: name, name, down: false })) as Encounter['opponents'],
+    opponents: names.map((name) => ({ id: name, name, down: false, portrait: null })) as Encounter['opponents'],
     round: 0,
     turn_order: [],
     current_turn: null,

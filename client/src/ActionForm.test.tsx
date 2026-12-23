@@ -18,7 +18,7 @@ const party: Character[] = ['Brann', 'Mira'].map((name) => ({
 
 function turnOf(current: number): Encounter {
   return {
-    opponents: [{ id: 'ogre', name: 'Ogre', down: false }],
+    opponents: [{ id: 'ogre', name: 'Ogre', down: false, portrait: null }],
     round: 1,
     turn_order: [
       { kind: 'character', id: 'brann', name: 'Brann' },

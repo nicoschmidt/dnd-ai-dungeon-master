@@ -10,7 +10,7 @@ from uuid import uuid4
 from ..adventure.builtin import iteration_001_repository
 from ..adventure.models import Location
 from ..adventure.repository import AdventureRepository
-from ..adventure.showing import shown_image
+from ..adventure.showing import portrait_of, shown_images
 from ..events.contract import DeclaredAction, NotSaved, PartyUpdated, TableEvent
 from ..events.log import EventLog
 from ..events.story import begun, opening_failed, story
@@ -180,12 +180,19 @@ class TableSession:
             self.events.publish(NotSaved())
 
     def image(self, asset_id: str) -> tuple[str, bytes] | None:
-        """The name of the image's file and the image, once the party has been shown it."""
-        entry = shown_image(self._adventure, self.state.revealed, asset_id)
-        if entry is None:
+        """The name of the image's file and the image, once the table may see it.
+
+        What was shown, the portraits of the current or last fight's opponents,
+        and those of the people the party has met.
+        """
+        adventure = self._adventure
+        met = [o.monster for o in self.state.opponents]
+        met += [adventure.npc(id) for id in self.state.people]
+        seen = shown_images(adventure, self.state.revealed)
+        if asset_id not in seen | {portrait_of(adventure, who) for who in met}:
             return None
-        with self._adventure.open_asset(entry.id) as image:
-            return entry.file, image.read()
+        with adventure.open_asset(asset_id) as image:
+            return adventure.asset(asset_id).file, image.read()
 
     def credentials_switched(self, mode: CredentialMode) -> None:
         """Journal what pays for the model from the next turn on."""

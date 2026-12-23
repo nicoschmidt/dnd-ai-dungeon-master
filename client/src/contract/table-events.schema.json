@@ -349,12 +349,25 @@
         "down": {
           "description": "At 0 hit points: it takes no more turns.",
           "type": "boolean"
+        },
+        "portrait": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The id to ask /api/session/assets for, if it has one."
         }
       },
       "required": [
         "id",
         "name",
-        "down"
+        "down",
+        "portrait"
       ],
       "title": "EncounterOpponent",
       "type": "object"
@@ -642,6 +655,59 @@
         "party"
       ],
       "title": "PartyUpdated",
+      "type": "object"
+    },
+    "PeopleUpdated": {
+      "additionalProperties": false,
+      "description": "Everyone the party has met, after the dungeon master introduced someone.",
+      "properties": {
+        "type": {
+          "const": "people_updated",
+          "default": "people_updated",
+          "type": "string"
+        },
+        "people": {
+          "items": {
+            "$ref": "#/$defs/Person"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "people"
+      ],
+      "title": "PeopleUpdated",
+      "type": "object"
+    },
+    "Person": {
+      "additionalProperties": false,
+      "description": "Someone the party has met, as the table may know them.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "portrait": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The id to ask /api/session/assets for, if they have one."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "portrait"
+      ],
+      "title": "Person",
       "type": "object"
     },
     "ReadAloudRevealed": {
@@ -948,6 +1014,9 @@
           "$ref": "#/$defs/EncounterUpdated"
         },
         {
+          "$ref": "#/$defs/PeopleUpdated"
+        },
+        {
           "$ref": "#/$defs/ReadAloudRevealed"
         },
         {
@@ -971,6 +1040,7 @@
           "turn_finished": "#/$defs/TurnFinished",
           "party_updated": "#/$defs/PartyUpdated",
           "encounter_updated": "#/$defs/EncounterUpdated",
+          "people_updated": "#/$defs/PeopleUpdated",
           "read_aloud": "#/$defs/ReadAloudRevealed",
           "shown": "#/$defs/Shown",
           "error": "#/$defs/TableError",

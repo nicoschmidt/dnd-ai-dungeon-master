@@ -1,23 +1,39 @@
-import type { Character } from '../contract/index.ts'
+import { useState } from 'react'
+
+import { useStrings } from '../language/strings.ts'
+import { imageUrl, type Viewable } from '../shown/presentation.ts'
 import { initials } from './presentation.ts'
 
-// The number of avatar colours in index.css (--avatar-1 to --avatar-5).
-const AVATAR_COLOURS = 5
-
 interface Props {
-  character: Character
-  party: Character[]
+  name: string
+  // One of the colours in index.css; without one, it is neutral.
+  colour?: number
+  portrait?: string | null
   small?: boolean
+  onOpen?: (item: Viewable) => void
 }
 
-// A character's initials on a colour chosen by their position in the party.
-// Presentation only: the colour is not part of the character's state.
-export function Avatar({ character, party, small = false }: Props) {
-  const position = Math.max(0, party.findIndex((c) => c.id === character.id))
-  const colour = (position % AVATAR_COLOURS) + 1
+// Someone's portrait, which opens large, or their initials: without a
+// portrait, and when it does not load.
+export function Avatar({ name, colour, portrait = null, small = false, onOpen }: Props) {
+  const t = useStrings()
+  const [failed, setFailed] = useState<string | null>(null)
+  const className = `avatar${colour ? ` avatar-${colour}` : ''}${small ? ' small' : ''}`
+  if (portrait === null || portrait === failed) {
+    return (
+      <span className={className} aria-hidden="true">
+        {initials(name)}
+      </span>
+    )
+  }
   return (
-    <span className={`avatar avatar-${colour}${small ? ' small' : ''}`} aria-hidden="true">
-      {initials(character.name)}
-    </span>
+    <button
+      type="button"
+      className={className}
+      aria-label={t.shown.enlarge(name)}
+      onClick={() => onOpen?.({ name, image: portrait, caption: null, text: [] })}
+    >
+      <img src={imageUrl(portrait)} alt="" onError={() => setFailed(portrait)} />
+    </button>
   )
 }

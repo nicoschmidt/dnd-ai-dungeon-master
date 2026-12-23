@@ -271,7 +271,7 @@ export interface StateEvent {
   /**
    * The event as it was sent, or would be.
    */
-  event: PartyUpdated | EncounterUpdated | ReadAloudRevealed | Shown | OpponentUpdated | Revealed
+  event: PartyUpdated | EncounterUpdated | PeopleUpdated | ReadAloudRevealed | Shown | OpponentUpdated | Revealed
   /**
    * The `seq` of the tool call that caused it; None for the players' own, and for the state a resumed game starts with.
    */
@@ -388,6 +388,10 @@ export interface EncounterOpponent {
    * At 0 hit points: it takes no more turns.
    */
   down: boolean
+  /**
+   * The id to ask /api/session/assets for, if it has one.
+   */
+  portrait: string | null
 }
 /**
  * One place in the turn order.
@@ -399,6 +403,30 @@ export interface Combatant {
   kind: 'character' | 'opponent'
   id: string
   name: string
+}
+/**
+ * Everyone the party has met, after the dungeon master introduced someone.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "PeopleUpdated".
+ */
+export interface PeopleUpdated {
+  type: 'people_updated'
+  people: Person[]
+}
+/**
+ * Someone the party has met, as the table may know them.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "Person".
+ */
+export interface Person {
+  id: string
+  name: string
+  /**
+   * The id to ask /api/session/assets for, if they have one.
+   */
+  portrait: string | null
 }
 /**
  * A read-aloud block the dungeon master revealed, word for word.

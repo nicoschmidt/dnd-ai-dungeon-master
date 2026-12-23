@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { ActionForm } from './ActionForm.tsx'
-import type { DeclaredAction, PartyEntry, Shown } from './contract/index.ts'
+import type { DeclaredAction, PartyEntry } from './contract/index.ts'
 import { Header } from './Header.tsx'
 import { useStrings } from './language/strings.ts'
 import { Narration } from './Narration.tsx'
@@ -13,6 +13,7 @@ import { StatusPanel } from './party/StatusPanel.tsx'
 import { OpenDialog } from './saves/OpenDialog.tsx'
 import { SaveDialog } from './saves/SaveDialog.tsx'
 import { sendJson } from './sendJson.ts'
+import type { Viewable } from './shown/presentation.ts'
 import { ShownDialog } from './shown/ShownDialog.tsx'
 import { Viewer } from './shown/Viewer.tsx'
 import { openingFailed, shownItems, type TableState } from './stream/tableState.ts'
@@ -30,7 +31,7 @@ export function Game({ state, connection }: Props) {
   const [editingParty, setEditingParty] = useState(false)
   const [saves, setSaves] = useState<'save' | 'open' | null>(null)
   const [listingShown, setListingShown] = useState(false)
-  const [viewed, setViewed] = useState<Shown | null>(null)
+  const [viewed, setViewed] = useState<Viewable | null>(null)
   const shown = shownItems(state)
   // Every session begins with the opening; before that, the page is loading.
   const running = state.turns.length > 0
@@ -151,7 +152,12 @@ export function Game({ state, connection }: Props) {
         )}
       </main>
 
-      <StatusPanel party={state.party} encounter={state.encounter} />
+      <StatusPanel
+        party={state.party}
+        encounter={state.encounter}
+        people={state.people}
+        onOpen={setViewed}
+      />
 
       {editingParty && !partyFixed && (
         <PartyDialog

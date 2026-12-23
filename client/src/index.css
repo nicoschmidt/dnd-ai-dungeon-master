@@ -186,6 +186,21 @@ button:disabled {
   font-size: var(--type-small);
   font-weight: 700;
   color: var(--bg);
+  background: var(--text-muted);
+}
+
+button.avatar {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  cursor: zoom-in;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }
 
 .avatar.small {
@@ -712,6 +727,26 @@ button:disabled {
 .turn-order .opponent {
   font-size: var(--type-label);
   color: var(--text-faint);
+}
+
+.turn-order .down .avatar {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.turn-order .down .name {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+
+.people {
+  gap: var(--space-8);
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
 }
 
 .cards {

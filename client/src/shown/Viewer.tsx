@@ -1,11 +1,10 @@
-import type { Shown } from '../contract/index.ts'
 import { Dialog } from '../Dialog.tsx'
 import { useStrings } from '../language/strings.ts'
-import { imageUrl, titleOf } from './presentation.ts'
+import { imageUrl, titleOf, type Viewable } from './presentation.ts'
 import { ZoomableImage } from './ZoomableImage.tsx'
 
-// A handout or a picture, large. Escape closes it, as it does every dialog.
-export function Viewer({ item, onClose }: { item: Shown; onClose: () => void }) {
+// A handout, a picture or a portrait, large. Escape closes it, as it does every dialog.
+export function Viewer({ item, onClose }: { item: Viewable; onClose: () => void }) {
   const t = useStrings()
   const title = titleOf(item, t)
   return (

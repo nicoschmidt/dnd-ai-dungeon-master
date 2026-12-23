@@ -20,7 +20,7 @@ const party: Character[] = [
 }))
 
 const ogre: Encounter = {
-  opponents: [{ id: 'ogre', name: 'Ogre', down: false }],
+  opponents: [{ id: 'ogre', name: 'Ogre', down: false, portrait: null }],
   round: 3,
   turn_order: [
     { kind: 'character', id: 'brann', name: 'Brann' },
