@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { ActionForm } from './ActionForm.tsx'
-import type { DeclaredAction, PartyEntry } from './contract/index.ts'
+import type { DeclaredAction, PartyEntry, Shown } from './contract/index.ts'
 import { Header } from './Header.tsx'
 import { useStrings } from './language/strings.ts'
 import { Narration } from './Narration.tsx'
@@ -13,7 +13,9 @@ import { StatusPanel } from './party/StatusPanel.tsx'
 import { OpenDialog } from './saves/OpenDialog.tsx'
 import { SaveDialog } from './saves/SaveDialog.tsx'
 import { sendJson } from './sendJson.ts'
-import { openingFailed, type TableState } from './stream/tableState.ts'
+import { ShownDialog } from './shown/ShownDialog.tsx'
+import { Viewer } from './shown/Viewer.tsx'
+import { openingFailed, shownItems, type TableState } from './stream/tableState.ts'
 import type { Connection } from './stream/useTableStream.ts'
 
 interface Props {
@@ -27,6 +29,9 @@ export function Game({ state, connection }: Props) {
   const [sendError, setSendError] = useState<string | null>(null)
   const [editingParty, setEditingParty] = useState(false)
   const [saves, setSaves] = useState<'save' | 'open' | null>(null)
+  const [listingShown, setListingShown] = useState(false)
+  const [viewed, setViewed] = useState<Shown | null>(null)
+  const shown = shownItems(state)
   // Every session begins with the opening; before that, the page is loading.
   const running = state.turns.length > 0
   const partyFixed = state.encounter !== null
@@ -83,6 +88,11 @@ export function Game({ state, connection }: Props) {
           )
         }
       >
+        {shown.length > 0 && (
+          <button type="button" className="party-button" onClick={() => setListingShown(true)}>
+            {t.shown.list}
+          </button>
+        )}
         {state.party.length > 0 && <SavePartyButton party={state.party} />}
         {running && (
           <>
@@ -116,7 +126,7 @@ export function Game({ state, connection }: Props) {
       <StateStrip party={state.party} encounter={state.encounter} />
 
       <main className="story">
-        <Narration turns={state.turns} party={state.party} />
+        <Narration turns={state.turns} party={state.party} onOpen={setViewed} />
         {state.error && (
           <div role="alert">
             <p>
@@ -151,6 +161,17 @@ export function Game({ state, connection }: Props) {
           onClose={() => setEditingParty(false)}
         />
       )}
+      {listingShown && (
+        <ShownDialog
+          items={shown}
+          onOpen={(item) => {
+            setListingShown(false)
+            setViewed(item)
+          }}
+          onClose={() => setListingShown(false)}
+        />
+      )}
+      {viewed && <Viewer item={viewed} onClose={() => setViewed(null)} />}
       {saves === 'save' && <SaveDialog busy={state.busy} onClose={() => setSaves(null)} />}
       {saves === 'open' && <OpenDialog busy={state.busy} onClose={() => setSaves(null)} />}
     </div>

@@ -30,6 +30,7 @@ TABLE_EVENT_TYPES = {
     "party_updated",
     "encounter_updated",
     "read_aloud",  # only a block the dungeon master revealed (#116)
+    "shown",  # only a handout or a players' image the dungeon master showed (#131)
     "error",
     "no_session",  # nothing about any session: that none is running (#129)
     "not_saved",  # that the game could not be saved, and nothing of it (#67)

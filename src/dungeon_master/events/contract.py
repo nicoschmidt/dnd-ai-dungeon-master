@@ -38,6 +38,7 @@ __all__ = [
     "SessionResume",
     "SessionSave",
     "SessionStart",
+    "Shown",
     "StartScreen",
     "TableError",
     "TableEvent",
@@ -124,6 +125,22 @@ class ReadAloudRevealed(_Model):
     text: list[str] = Field(description="Its paragraphs, unchanged.")
 
 
+class Shown(_Model):
+    """A handout or an image the dungeon master showed the party.
+
+    The table shows it in the narration, and can open it again. A handout has a
+    name and a text, and an image if it has one for the players; an image alone
+    has neither name nor text.
+    """
+
+    type: Literal["shown"] = "shown"
+    id: str = Field(description="The handout's id, or the image's.")
+    name: str | None
+    text: list[str] = Field(description="The handout's paragraphs, unchanged.")
+    image: str | None = Field(description="The id to ask /api/session/assets for.")
+    caption: str | None = Field(description="The image's.")
+
+
 ErrorCode = Literal[
     "agent_failed",
     "authentication_failed",
@@ -168,6 +185,7 @@ TableEvent = Annotated[
     | PartyUpdated
     | EncounterUpdated
     | ReadAloudRevealed
+    | Shown
     | TableError
     | NoSession
     | NotSaved,

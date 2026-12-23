@@ -8,13 +8,22 @@ built-in fight, or a scene at one location of an adventure package.
 from collections.abc import Sequence
 
 from ..adventure.builtin import ITERATION_001
-from ..adventure.models import Check, Encounter as EncounterContent, Location, Opponent, ReadAloud
+from ..adventure.models import (
+    Check,
+    Encounter as EncounterContent,
+    Handout,
+    Location,
+    Opponent,
+    ReadAloud,
+)
 from ..adventure.paths import Nested, fight_place, fights, secret_path
 from ..adventure.repository import AdventureRepository
+from ..adventure.showing import showable
 from ..events.contract import (
     DeclaredAction,
     NarrationDelta,
     ReadAloudRevealed,
+    Shown,
     TableError,
     TurnFinished,
     TurnStarted,
@@ -141,7 +150,15 @@ you. Use it to narrate and to voice the people the party meets, in your own word
 
 The scene in this session plays at one location. The party stays there.
 
-{beginning}{location}
+{beginning}{location}{to_show}
+"""
+
+TO_SHOW = """
+
+# Handouts and pictures you can show
+The table sees one when you call reveal with its id. Do that when the party receives \
+or finds it, not before, and once: the players can open it again themselves.
+{listed}\
 """
 
 INTRODUCTION = """\
@@ -218,6 +235,7 @@ def scene_prompt(
     return GAME.format(language=LANGUAGE_NAMES[language]) + SCENE.format(
         beginning=beginning,
         location=describe_location(adventure, location),
+        to_show=_to_show(adventure, location),
     )
 
 
@@ -272,6 +290,16 @@ def describe_location(adventure: AdventureRepository, location: Location) -> str
         for treasure in area.treasure:
             lines += _prose("Treasure", treasure.text)
     return "\n".join(lines)
+
+
+def _to_show(adventure: AdventureRepository, location: Location) -> str:
+    listed = [
+        f"- {item.id}: handout, {item.name}"
+        if isinstance(item, Handout)
+        else f"- {item.id}: {item.kind}, {item.caption or 'without a caption'}"
+        for item in showable(adventure, location)
+    ]
+    return TO_SHOW.format(listed="\n".join(listed)) if listed else ""
 
 
 def _text(prose: tuple[str, ...]) -> str:
@@ -375,6 +403,8 @@ def _told(event: StoryEvent, party: list[Character]) -> str:
             return f"You: {text}"
         case ReadAloudRevealed(path=path, text=text):
             return f"Read aloud, {path}: «{_text(tuple(text))}»"
+        case Shown(id=id, name=name, text=text, caption=caption):
+            return f"Shown, {id}: {name or caption or 'a picture'}. {_text(tuple(text))}".rstrip()
         case TableError():
             return "[This turn broke off here.]"
         case TurnFinished():

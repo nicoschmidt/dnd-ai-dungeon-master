@@ -415,6 +415,58 @@ button:disabled {
   margin-top: var(--space-12);
 }
 
+/* A handout or a picture, where the party was given it. */
+.narration .shown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-12);
+  margin: 0;
+  padding: var(--space-20);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+.narration .shown h3,
+.narration .shown p {
+  margin: 0;
+}
+
+.narration .shown h3 {
+  font-size: var(--type-number);
+  font-weight: 600;
+}
+
+.narration .shown p,
+.viewer .about p:not(.caption) {
+  font-family: var(--font-narration);
+  font-size: var(--narration-size);
+  line-height: var(--narration-leading);
+  color: var(--text-narration);
+}
+
+.narration .shown figcaption,
+.viewer .caption {
+  font-size: var(--type-small);
+  color: var(--text-muted);
+}
+
+.narration .shown button {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: none;
+  cursor: zoom-in;
+}
+
+.narration .shown img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: var(--radius-row);
+}
+
 .narration .empty {
   margin: 0;
   color: var(--text-muted);
@@ -957,6 +1009,89 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--field);
+}
+
+/* A handout or a picture, large */
+
+.viewer {
+  max-width: var(--column);
+}
+
+.viewer.pictured {
+  max-width: none;
+}
+
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-20);
+}
+
+.viewer .zoomable {
+  position: relative;
+}
+
+.viewer .frame {
+  height: 66dvh;
+  overflow: auto;
+  border-radius: var(--radius-row);
+}
+
+/* A handout's text needs room below its picture. */
+.viewer:has(.about p:not(.caption)) .frame {
+  height: 48dvh;
+}
+
+.viewer .frame.zoomed {
+  cursor: grab;
+}
+
+.viewer .frame.zoomed:active {
+  cursor: grabbing;
+}
+
+.viewer .frame img {
+  display: block;
+  object-fit: contain;
+  user-select: none;
+}
+
+.viewer .zoom {
+  position: absolute;
+  right: var(--space-20);
+  bottom: var(--space-20);
+  display: flex;
+  gap: var(--space-8);
+}
+
+.viewer .zoom button {
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--dialog);
+  font-size: var(--type-title);
+}
+
+.viewer .zoom button:disabled {
+  color: var(--text-muted);
+}
+
+.viewer .about {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.viewer .about h2 {
+  margin: 0;
+  font-size: var(--type-title);
+  font-weight: 600;
+}
+
+.viewer .about p {
+  margin: var(--space-8) 0 0;
 }
 
 /* The start screen, while no session is running */

@@ -61,6 +61,14 @@ class AdventureRepository(Protocol):
 
     def handout(self, handout_id: str) -> Handout: ...
 
+    def handouts(self) -> Sequence[Handout]:
+        """Every handout, in the order of their ids."""
+        ...
+
+    def assets(self) -> Sequence[AssetEntry]:
+        """Every asset entry, in the order of their ids."""
+        ...
+
     def asset(self, asset_id: str) -> AssetEntry:
         """The asset entry: what the image shows and who may see it."""
         ...
@@ -144,6 +152,12 @@ class _Catalogue:
 
     def handout(self, handout_id: str) -> Handout:
         return _lookup(self._handouts, "handout", handout_id)
+
+    def handouts(self) -> Sequence[Handout]:
+        return sorted(self._handouts.values(), key=lambda handout: handout.id)
+
+    def assets(self) -> Sequence[AssetEntry]:
+        return sorted(self._assets.values(), key=lambda asset: asset.id)
 
     def asset(self, asset_id: str) -> AssetEntry:
         return _lookup(self._assets, "asset", asset_id)

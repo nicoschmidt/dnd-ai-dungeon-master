@@ -10,6 +10,7 @@ from uuid import uuid4
 from ..adventure.builtin import iteration_001_repository
 from ..adventure.models import Location
 from ..adventure.repository import AdventureRepository
+from ..adventure.showing import shown_image
 from ..events.contract import DeclaredAction, NotSaved, PartyUpdated, TableEvent
 from ..events.log import EventLog
 from ..events.story import begun, opening_failed, story
@@ -87,7 +88,7 @@ class TableSession:
         save: Callable[[SavedGame], None] | None = None,
         resumed: SavedGame | None = None,
     ) -> None:
-        adventure = adventure or iteration_001_repository()
+        adventure = self._adventure = adventure or iteration_001_repository()
         self.seed = secrets.randbits(64) if seed is None else seed
         self.game = game or Game(
             id=uuid4().hex[:12],
@@ -177,6 +178,14 @@ class TableSession:
         except OSError as error:
             logger.error("The game could not be saved: %s", error)
             self.events.publish(NotSaved())
+
+    def image(self, asset_id: str) -> tuple[str, bytes] | None:
+        """The name of the image's file and the image, once the party has been shown it."""
+        entry = shown_image(self._adventure, self.state.revealed, asset_id)
+        if entry is None:
+            return None
+        with self._adventure.open_asset(entry.id) as image:
+            return entry.file, image.read()
 
     def credentials_switched(self, mode: CredentialMode) -> None:
         """Journal what pays for the model from the next turn on."""

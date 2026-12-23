@@ -12,6 +12,7 @@ from pydantic import Field
 from .contract import (
     NarrationDelta,
     ReadAloudRevealed,
+    Shown,
     TableError,
     TableEvent,
     TurnFinished,
@@ -19,7 +20,7 @@ from .contract import (
 )
 
 StoryEvent = Annotated[
-    TurnStarted | NarrationDelta | ReadAloudRevealed | TableError | TurnFinished,
+    TurnStarted | NarrationDelta | ReadAloudRevealed | Shown | TableError | TurnFinished,
     Field(discriminator="type"),
 ]
 
@@ -33,8 +34,8 @@ def story(events: Iterable[TableEvent]) -> list[StoryEvent]:
             case NarrationDelta() if told and isinstance(told[-1], NarrationDelta):
                 told[-1] = event.model_copy(update={"text": told[-1].text + event.text})
             case (
-                NarrationDelta() | TurnStarted() | ReadAloudRevealed() | TableError()
-                | TurnFinished()
+                NarrationDelta() | TurnStarted() | ReadAloudRevealed() | Shown()
+                | TableError() | TurnFinished()
             ):
                 told.append(event)
         if isinstance(event, TurnFinished):

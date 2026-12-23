@@ -128,7 +128,7 @@ def test_a_refused_reveal_sends_nothing(toolbox: ToolBox, published: list) -> No
         ("old-barn/a3/trapdoor", "No path 'old-barn/a3/trapdoor': no location 'old-barn'"),
         ("old-mill/a3", "'old-mill/a3' names an area, not a secret or a read-aloud block."),
         ("old-mill/a3/rats", "'old-mill/a3/rats' names an encounter, not a secret or a read-aloud"),
-        ("miller-tobin", "'miller-tobin' names an entity, not a secret or a read-aloud block."),
+        ("miller-tobin", "'miller-tobin' is no handout and no image of this adventure."),
     ],
 )
 def test_a_path_that_names_no_secret_or_block_is_refused(

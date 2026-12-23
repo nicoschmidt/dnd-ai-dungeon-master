@@ -16,6 +16,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..adventure.repository import AdventureRepository, UnknownContent
+from ..adventure.showing import revealed_item
 from ..events.contract import GameProblem
 from ..events.story import StoryEvent
 from ..rules.dice import RollRecord
@@ -142,7 +143,7 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
 
 def _exists(adventure: AdventureRepository, path: str) -> bool:
     try:
-        adventure.resolve(path)
+        revealed_item(adventure, path)
     except UnknownContent as error:
         logger.warning("Dropped a revealed path: %s", error)
         return False

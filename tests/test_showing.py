@@ -1,0 +1,283 @@
+"""Showing handouts and pictures (#131, ADR-0003): what the table gets, and what it never does.
+
+On the example package in `tests/fixtures/the-old-mill/` (original content),
+with a picture this file generates for the handout.
+"""
+
+import json
+import shutil
+import struct
+import zlib
+from pathlib import Path
+
+import pytest
+from fakes import Call, FixedDice, Say, ScriptedScene
+from fastapi import FastAPI
+from table_client import client, frames
+
+from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
+from dungeon_master.api.app import create_app
+from dungeon_master.journal import Journal
+from dungeon_master.orchestration.prompt import recap, scene_prompt
+from dungeon_master.session.state import SessionState
+from dungeon_master.settings import Settings
+from dungeon_master.tools.toolbox import ToolBox
+
+pytestmark = pytest.mark.anyio
+
+EXAMPLE = Path(__file__).resolve().parent / "fixtures" / "the-old-mill"
+NOTICE = json.loads((EXAMPLE / "handouts" / "notice-old-mill.json").read_text())
+BRANN = {
+    "name": "Brann",
+    "character_class": "Fighter",
+    "level": 3,
+    "armour_class": 16,
+    "max_hit_points": 28,
+}
+
+
+def png() -> bytes:
+    """One grey pixel."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        checked = kind + data
+        return struct.pack(">I", len(data)) + checked + struct.pack(">I", zlib.crc32(checked))
+
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
+    pixel = zlib.compress(b"\x00\x80")
+    chunks = chunk(b"IHDR", header) + chunk(b"IDAT", pixel) + chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + chunks
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.fixture
+def package(tmp_path: Path) -> Path:
+    package = tmp_path / "adventures" / "mill"
+    shutil.copytree(EXAMPLE, package)
+    return package
+
+
+def give_the_notice_a_picture(package: Path, visibility: str) -> None:
+    """A picture of the handout's own id: ids are unique only within a kind."""
+    directory = package / "assets" / "art"
+    (directory / "notice-old-mill.png").write_bytes(png())
+    entry = {
+        "id": "notice-old-mill",
+        "file": "notice-old-mill.png",
+        "kind": "handout",
+        "visibility": visibility,
+        "caption": "A torn sheet",
+    }
+    (directory / "notice-old-mill.json").write_text(json.dumps(entry))
+    handout = package / "handouts" / "notice-old-mill.json"
+    handout.write_text(json.dumps({**NOTICE, "asset": "notice-old-mill"}))
+
+
+def toolbox(package: Path) -> tuple[ToolBox, SessionState, list]:
+    state, published = SessionState(), []
+    tools = ToolBox(
+        state,
+        published.append,
+        adventure=FileSystemAdventureRepository(package),
+        dice=FixedDice(),
+        journal=Journal("test"),
+    )
+    return tools, state, published
+
+
+# The tool.
+
+
+def test_a_handout_without_a_picture_is_shown_word_for_word(package: Path) -> None:
+    tools, state, published = toolbox(package)
+
+    result = tools.call("reveal", {"path": "notice-old-mill"})
+
+    assert result.data["text"] == NOTICE["text"]
+    assert state.revealed == ["notice-old-mill"]
+    assert [event.model_dump() for event in published] == [
+        {
+            "type": "shown",
+            "id": "notice-old-mill",
+            "name": "Notice on the board",
+            "text": NOTICE["text"],
+            "image": None,
+            "caption": None,
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    ("visibility", "image", "caption"),
+    [("players", "notice-old-mill", "A torn sheet"), ("gm", None, None)],
+)
+def test_a_handouts_picture_comes_with_it_unless_it_is_the_dungeon_masters(
+    package: Path, visibility: str, image: str | None, caption: str | None
+) -> None:
+    give_the_notice_a_picture(package, visibility)
+    tools, _, published = toolbox(package)
+
+    tools.call("reveal", {"path": "notice-old-mill"})
+
+    (shown,) = published
+    assert (shown.name, shown.image, shown.caption) == ("Notice on the board", image, caption)
+
+
+def test_a_picture_alone_has_its_caption(package: Path) -> None:
+    tools, _, published = toolbox(package)
+
+    tools.call("reveal", {"path": "valley-overview"})
+
+    (shown,) = published
+    assert (shown.name, shown.text) == (None, [])
+    assert (shown.image, shown.caption) == ("valley-overview", "The valley of Crow Creek")
+
+
+def test_the_dungeon_masters_map_is_refused_and_so_is_showing_twice(package: Path) -> None:
+    tools, state, published = toolbox(package)
+    for id in ("notice-old-mill", "valley-overview"):
+        tools.call("reveal", {"path": id})
+    published.clear()
+
+    reasons = [
+        tools.call("reveal", {"path": id}).reason
+        for id in ("old-mill-map", "notice-old-mill", "valley-overview")
+    ]
+
+    assert reasons[0].startswith("'old-mill-map' is for you alone.")
+    assert reasons[1:] == [
+        "'notice-old-mill' is already revealed.",
+        "'valley-overview' is already revealed.",
+    ]
+    assert (published, state.revealed) == ([], ["notice-old-mill", "valley-overview"])
+
+
+# The endpoint.
+
+
+def app_with(package: Path, *turns: tuple) -> FastAPI:
+    written = package.parent.parent
+    scene = ScriptedScene(*turns)
+    return create_app(
+        Path("no-build"),
+        lambda system_prompt: scene,
+        settings=Settings(
+            adventures_dir=package.parent,
+            journal_dir=written / "journal",
+            saves_dir=written / "saves",
+        ),
+    )
+
+
+async def start(http, app: FastAPI) -> None:
+    start = {"adventure": "mill", "scene": "old-mill", "party": {"characters": [BRANN]}}
+    assert (await http.post("/api/session", json=start)).status_code == 204
+    await app.state.table.session.turns.wait()
+
+
+async def asked(http, *ids: str) -> list[tuple[int, bytes]]:
+    answers = [await http.get(f"/api/session/assets/{id}") for id in ids]
+    return [(answer.status_code, answer.content) for answer in answers]
+
+
+async def test_an_image_is_served_once_shown_and_every_other_has_the_same_answer(
+    package: Path,
+) -> None:
+    give_the_notice_a_picture(package, "players")
+    app = app_with(
+        package,
+        (Say("What do you do?"),),
+        (Call("reveal", {"path": "notice-old-mill"}), Call("reveal", {"path": "old-mill-map"})),
+    )
+
+    async with client(app) as http:
+        await start(http, app)
+        before = await asked(http, "notice-old-mill", "no-such-image")
+        await http.post("/api/session/actions", json={"text": "We read the board"})
+        await app.state.table.session.turns.wait()
+        shown = await http.get("/api/session/assets/notice-old-mill")
+        after = await asked(http, "valley-overview", "old-mill-map", "no-such-image")
+
+    assert (shown.status_code, shown.headers["content-type"]) == (200, "image/png")
+    assert shown.content == png()
+    assert {status for status, _ in before + after} == {404}
+    assert len({content for _, content in before + after}) == 1
+
+
+async def test_a_handouts_hidden_picture_is_not_served_with_it(package: Path) -> None:
+    give_the_notice_a_picture(package, "gm")
+    app = app_with(package, (Call("reveal", {"path": "notice-old-mill"}),))
+
+    async with client(app) as http:
+        await start(http, app)
+        ((status, _),) = await asked(http, "notice-old-mill")
+
+    assert status == 404
+
+
+async def test_what_was_shown_is_there_after_a_reload_and_in_a_continued_game(
+    package: Path,
+) -> None:
+    give_the_notice_a_picture(package, "players")
+    first = app_with(package, (Call("reveal", {"path": "notice-old-mill"}), Say("A notice.")))
+    async with client(first) as http:
+        await start(http, first)
+        reloaded = first.state.table.session.events.events
+
+    second = app_with(package)
+    async with client(second) as http:
+        (game,) = (await http.get("/api/start")).json()["games"]
+        assert (
+            await http.post("/api/session/resume", json={"game": game["id"]})
+        ).status_code == 204
+        session = second.state.table.session
+        ((status, content),) = await asked(http, "notice-old-mill")
+        await second.state.table.close()
+        stream = await http.get("/api/session/stream")
+
+    assert "shown" in [event.type for event in reloaded]
+    assert "shown" in [frame["event"] for frame in frames(stream.text)]
+    assert (status, content) == (200, png())
+    told = recap(session.kept.story, session.state)
+    assert f"Shown, notice-old-mill: Notice on the board. {' '.join(NOTICE['text'])}" in told
+
+
+# What the dungeon master is told.
+
+
+def test_the_prompt_names_what_can_be_shown_and_when(package: Path) -> None:
+    adventure = FileSystemAdventureRepository(package)
+
+    prompt = scene_prompt("en", adventure, adventure.location("old-mill"))
+
+    _, section = prompt.split("# Handouts and pictures you can show")
+    assert "when the party receives or finds it, not before" in section
+    assert [line for line in section.splitlines() if line.startswith("- ")] == [
+        "- notice-old-mill: handout, Notice on the board",
+        "- valley-overview: map, The valley of Crow Creek",
+    ]
+    assert "old-mill-map" not in prompt
+
+
+def test_a_picture_of_another_location_is_not_named(package: Path) -> None:
+    entry = package / "assets" / "maps" / "valley-overview.json"
+    entry.write_text(json.dumps({**json.loads(entry.read_text()), "shows": "crow-creek"}))
+    adventure = FileSystemAdventureRepository(package)
+
+    assert "valley-overview" not in scene_prompt("en", adventure, adventure.location("old-mill"))
+    assert "valley-overview" in scene_prompt("en", adventure, adventure.location("crow-creek"))
+
+
+def test_with_nothing_to_show_the_prompt_says_nothing_of_it(package: Path) -> None:
+    quest = package / "quests" / "silence-the-mill.json"
+    quest.write_text(json.dumps({**json.loads(quest.read_text()), "handout": None}))
+    (package / "handouts" / "notice-old-mill.json").unlink()
+    entry = package / "assets" / "maps" / "valley-overview.json"
+    entry.write_text(json.dumps({**json.loads(entry.read_text()), "visibility": "gm"}))
+    adventure = FileSystemAdventureRepository(package)
+
+    assert "you can show" not in scene_prompt("en", adventure, adventure.location("old-mill"))

@@ -15,6 +15,7 @@ const LISTENED_FOR: Record<TableEvent['type'], true> = {
   party_updated: true,
   encounter_updated: true,
   read_aloud: true,
+  shown: true,
   error: true,
   no_session: true,
   not_saved: true,
