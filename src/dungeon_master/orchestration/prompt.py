@@ -9,7 +9,7 @@ from collections.abc import Sequence
 
 from ..adventure.builtin import ITERATION_001
 from ..adventure.models import Check, Encounter as EncounterContent, Location, Opponent, ReadAloud
-from ..adventure.paths import secret_path
+from ..adventure.paths import Nested, fight_place, fights, secret_path
 from ..adventure.repository import AdventureRepository
 from ..events.contract import (
     DeclaredAction,
@@ -141,7 +141,7 @@ you. Use it to narrate and to voice the people the party meets, in your own word
 
 The scene in this session plays at one location. The party stays there.
 
-{introduction}{location}
+{beginning}{location}
 """
 
 INTRODUCTION = """\
@@ -150,13 +150,33 @@ The adventure begins with its introduction, before the arrival:
 
 """
 
+FIRST_FIGHT = """\
+The game begins with a fight the group chose: {path}, {place}. What its "starts when" \
+says has come true by then.
+{encounter}
+Until then the party has read and found nothing here, whatever lies between the \
+entrance and this fight. After the fight, the scene goes on at the location.
+
+"""
+
+FIGHT_PLACES = {
+    "area": "in the area it is listed under below",
+    "on_the_way": "on the way to the location, before the party arrives",
+    "leaving": "as the party leaves the location",
+}
+
 OPENING = """\
 The party has just been entered, and nobody has declared anything yet.
 
 First write your plan with update_plan. Decide in it what the adventure leaves open \
 and the players must not know yet.
 
-Then open the scene. If the adventure's text has an introduction, reveal all its \
+If your instructions name, by its path, a fight the game begins with, open with that: \
+set it in one short passage, with where the party is and what comes at it. Reveal \
+nothing, except the read-aloud block of the area the fight is in, if it fits. Then call \
+start_encounter with the fight's path, and end by asking every player for initiative.
+
+Otherwise open the scene. If the adventure's text has an introduction, reveal all its \
 blocks first, in their order. Then, if it has an arrival with a read-aloud block that fits, reveal \
 that one; otherwise set the scene in your own words, from what you know of \
 the place and of how the party comes to be there. Do not say or decide what the \
@@ -181,14 +201,22 @@ def scene_prompt(
     adventure: AdventureRepository,
     location: Location,
     introduction: tuple[ReadAloud, ...] = (),
+    encounter: str | None = None,
 ) -> str:
     """The system prompt for a scene at `location` of an adventure package.
 
     `introduction` is the manifest's, when the session begins the adventure.
+    `encounter` is the path of the fight the group chose to begin with.
     """
-    blocks = "\n".join(_blocks("introduction", introduction))
+    beginning = ""
+    if introduction:
+        blocks = "\n".join(_blocks("introduction", introduction))
+        beginning = INTRODUCTION.format(blocks=blocks)
+    for fight in fights(location):
+        if fight.path == encounter:
+            beginning = _first_fight(adventure, fight)
     return GAME.format(language=LANGUAGE_NAMES[language]) + SCENE.format(
-        introduction=INTRODUCTION.format(blocks=blocks) if blocks else "",
+        beginning=beginning,
         location=describe_location(adventure, location),
     )
 
@@ -233,7 +261,7 @@ def describe_location(adventure: AdventureRepository, location: Location) -> str
             lines.append(f"Secret {prefix}/{secret.id}: {_text(secret.gm_notes)}{check}")
             lines += _blocks(f"{prefix}/{secret.id}", secret.on_discovery, "  On discovery, ")
         for encounter in area.encounters:
-            lines.append(_encounter(adventure, prefix, encounter))
+            lines.append(_encounter(adventure, f"{prefix}/{encounter.id}", encounter))
         for npc_id in area.npcs:
             npc = adventure.npc(npc_id)
             role = f", {npc.role}" if npc.role else ""
@@ -279,11 +307,22 @@ def _check(check: Check) -> str:
     return f"{ability} check DC {check.dc}"
 
 
-def _encounter(adventure: AdventureRepository, prefix: str, encounter: EncounterContent) -> str:
+def _first_fight(adventure: AdventureRepository, fight: Nested) -> str:
+    place = fight_place(fight)
+    travel = fight.location.travel
+    way = _prose("The way there", travel.gm_notes) if place == "on_the_way" else []
+    return FIRST_FIGHT.format(
+        path=fight.path,
+        place=FIGHT_PLACES[place],
+        encounter="\n".join([*way, _encounter(adventure, fight.path, fight.item)]),
+    )
+
+
+def _encounter(adventure: AdventureRepository, path: str, encounter: EncounterContent) -> str:
     opponents = ", ".join(_opponent(adventure, o) for o in encounter.opponents)
     trigger = f" Starts when: {_text(encounter.trigger)}" if encounter.trigger else ""
     notes = f" {_text(encounter.gm_notes)}" if encounter.gm_notes else ""
-    return f"Encounter {prefix}/{encounter.id}: {opponents}.{trigger}{notes}"
+    return f"Encounter {path}: {opponents}.{trigger}{notes}"
 
 
 def _opponent(adventure: AdventureRepository, opponent: Opponent) -> str:

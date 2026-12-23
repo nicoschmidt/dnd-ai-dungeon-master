@@ -41,7 +41,7 @@ redaction as the journal before it is written.
 | Field | Meaning |
 | --- | --- |
 | `version` | The format's version, `SAVE_VERSION`, currently 1. |
-| `game` | Which game it is, the same in every session that continues it: its `id`, when it was `started`, the `adventure` and the `location` by id (both `null` in the built-in fight), and whether it is played `from_beginning`. |
+| `game` | Which game it is, the same in every session that continues it: its `id`, when it was `started`, the `adventure` and the `location` by id (both `null` in the built-in fight), whether it is played `from_beginning`, and the path of the `encounter` it began with, if the group chose one. |
 | `last_played` | When it was saved last, in UTC. |
 | `state` | The session's state: the `party`, the `encounter`, the `opponents`, the reported `initiative`, the `plan` and the `revealed` paths. |
 | `story` | The finished turns as the table read them: `turn_started`, `narration_delta`, `read_aloud`, `error` and `turn_finished` events ([the event contract](event-contract.md#events)), with the pieces of narration between two other events joined into one. |

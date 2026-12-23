@@ -6,11 +6,13 @@ from contextlib import contextmanager
 
 from fastapi import APIRouter, HTTPException, Request, status
 
-from ..adventure.library import Offer, offer
+from ..adventure.library import offer
 from ..adventure.package import PackageRefused
-from ..adventure.repository import UnknownContent
+from ..adventure.paths import Nested, fight_place, fights
+from ..adventure.repository import AdventureRepository, UnknownContent
 from ..events.contract import (
     AdventureChoice,
+    FightChoice,
     SceneChoice,
     SessionResume,
     SessionStart,
@@ -25,12 +27,28 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 
-def _choice(offer: Offer) -> AdventureChoice:
+def _choice(id: str, opened: AdventureRepository | PackageRefused) -> AdventureChoice:
+    offered = offer(id, opened)
     return AdventureChoice(
-        id=offer.id,
-        title=offer.title,
-        from_beginning=offer.from_beginning,
-        scenes=[SceneChoice(id=scene.id, name=scene.name) for scene in offer.scenes],
+        id=id,
+        title=offered.title,
+        from_beginning=offered.from_beginning,
+        scenes=[
+            SceneChoice(
+                id=scene.id, name=scene.name, fights=[_fight(opened, f) for f in fights(scene)]
+            )
+            for scene in offered.scenes
+        ],
+    )
+
+
+def _fight(adventure: AdventureRepository, fight: Nested) -> FightChoice:
+    names = [adventure.monster(o.monster).name for o in fight.item.opponents]
+    return FightChoice(
+        encounter=fight.path,
+        place=fight_place(fight),
+        area=fight.area.name if fight.area else None,
+        opponents=list(dict.fromkeys(names)),
     )
 
 
@@ -65,7 +83,7 @@ def start_screen(request: Request) -> StartScreen:
     opened = table.library.open_all()
     return StartScreen(
         games=table.games(opened),
-        adventures=[_choice(offer(id, adventure)) for id, adventure in opened.items()],
+        adventures=[_choice(id, adventure) for id, adventure in opened.items()],
         party=table.last_party,
     )
 

@@ -18,6 +18,7 @@ from ..adventure.builtin import iteration_001_repository
 from ..adventure.library import AdventureLibrary, playable, title
 from ..adventure.models import Location
 from ..adventure.package import PackageRefused
+from ..adventure.paths import fights
 from ..adventure.repository import AdventureRepository, UnknownContent
 from ..events.contract import GameChoice, GamePlayed, SessionStart
 from ..journal import Configuration, utc_now
@@ -49,11 +50,18 @@ class SessionRunning(Exception):
     """A session is running: it is left before another one starts."""
 
 
-def scene_to_play(adventure: AdventureRepository, location_id: str) -> Location:
-    """The location, or `UnknownContent` when it is not there or holds nothing to play."""
+def scene_to_play(
+    adventure: AdventureRepository, location_id: str, encounter: str | None = None
+) -> Location:
+    """The location, or `UnknownContent` when it is not there or holds nothing to play.
+
+    So it is when the game begins with an `encounter` that is not one of the location's.
+    """
     location = adventure.location(location_id)
     if not playable(location):
         raise UnknownContent(f"Location {location_id!r} has neither an arrival nor areas.")
+    if encounter is not None and encounter not in [fight.path for fight in fights(location)]:
+        raise UnknownContent(f"Location {location_id!r} has no encounter {encounter!r}.")
     return location
 
 
@@ -153,27 +161,33 @@ class Table:
 
     def start(self, choice: SessionStart) -> None:
         """Start a new game with what the group chose; its party starts the opening."""
-        self.open(choice.adventure, choice.scene)
+        self.open(choice.adventure, choice.scene, choice.encounter)
         self.enter_party(choice.party)
 
-    def open(self, adventure_id: str | None = None, scene: str | None = None) -> TableSession:
+    def open(
+        self,
+        adventure_id: str | None = None,
+        scene: str | None = None,
+        encounter: str | None = None,
+    ) -> TableSession:
         """A new game with nobody in it yet.
 
-        Raises `UnknownContent` for an adventure or a scene that is not there to
-        play, and `PackageRefused` for a package that does not validate.
+        Raises `UnknownContent` for an adventure, a scene or an encounter that is
+        not there to play, and `PackageRefused` for a package that does not validate.
         """
         if self.session is not None:
             raise SessionRunning()
         adventure, location = iteration_001_repository(), None
         if adventure_id is not None:
             adventure = self.library.open(adventure_id)
-            location = scene_to_play(adventure, scene or adventure.manifest().start)
+            location = scene_to_play(adventure, scene or adventure.manifest().start, encounter)
         game = Game(
             id=uuid4().hex[:12],
             started=utc_now(),
             adventure=adventure_id,
             location=location.id if location else None,
             from_beginning=scene is None,
+            encounter=encounter,
         )
         return self._open(own_save(game.id), game, adventure, location)
 
@@ -221,7 +235,9 @@ class Table:
             system_prompt = fight_prompt(language, adventure)
         else:
             introduction = adventure.manifest().introduction if game.from_beginning else ()
-            system_prompt = scene_prompt(language, adventure, location, introduction)
+            system_prompt = scene_prompt(
+                language, adventure, location, introduction, game.encounter
+            )
         self.session = TableSession(
             self._dungeon_master(system_prompt),
             adventure=adventure,

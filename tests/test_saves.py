@@ -542,6 +542,16 @@ async def test_named_and_copied_games_are_in_the_list_at_once(adventures: Path) 
     assert set(about[0]) == {"adventure", "scene", "party", "last_played", "problem"}
 
 
+async def test_a_game_that_began_with_a_fight_is_continued_as_one(adventures: Path) -> None:
+    first = Evening(adventures, (Fail(),))
+    await first.start(encounter="old-mill/a3/rats")
+
+    second = Evening(adventures, (Say("Something moves."),))
+
+    assert await second.resume() == 204
+    assert second.session.game.encounter == "old-mill/a3/rats"
+
+
 async def test_the_last_played_game_comes_first(adventures: Path) -> None:
     evening = Evening(adventures, OPENING, OPENING)
     ids = []

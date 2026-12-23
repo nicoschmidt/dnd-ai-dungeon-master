@@ -44,8 +44,31 @@ LISTED = {
     "title": "The Old Mill",
     "from_beginning": True,
     "scenes": [
-        {"id": "crow-creek", "name": "Crow Creek"},
-        {"id": "old-mill", "name": ADVENTURE.location("old-mill").name},
+        {"id": "crow-creek", "name": "Crow Creek", "fights": []},
+        {
+            "id": "old-mill",
+            "name": ADVENTURE.location("old-mill").name,
+            "fights": [
+                {
+                    "encounter": "old-mill/rats-on-the-path",
+                    "place": "on_the_way",
+                    "area": None,
+                    "opponents": ["Mill Rat"],
+                },
+                {
+                    "encounter": "old-mill/angry-villagers",
+                    "place": "leaving",
+                    "area": None,
+                    "opponents": ["Villager"],
+                },
+                {
+                    "encounter": "old-mill/a3/rats",
+                    "place": "area",
+                    "area": "Grain store",
+                    "opponents": ["Mill Rat"],
+                },
+            ],
+        },
     ],
 }
 
@@ -189,8 +212,14 @@ async def test_a_broken_package_is_listed_and_spoils_nothing_else(
             {"adventure": "mill", "scene": "crow-creek"},
             scene_prompt("en", ADVENTURE, ADVENTURE.location("crow-creek")),
         ),
+        (
+            {"adventure": "mill", "scene": "old-mill", "encounter": "old-mill/a3/rats"},
+            scene_prompt(
+                "en", ADVENTURE, ADVENTURE.location("old-mill"), encounter="old-mill/a3/rats"
+            ),
+        ),
     ],
-    ids=["the built-in fight", "from the beginning", "a scene"],
+    ids=["the built-in fight", "from the beginning", "a scene", "a fight"],
 )
 async def test_the_group_plays_what_it_chose(adventures: Path, choice: dict, prompt: str) -> None:
     cast = Cast(Say("What do you do?"))
@@ -204,6 +233,42 @@ async def test_the_group_plays_what_it_chose(adventures: Path, choice: dict, pro
     assert cast.prompts == [prompt]
     assert cast.dungeon_masters[0].actions == [None]
     assert [c.name for c in app.state.table.session.state.party] == ["Brann"]
+
+
+@pytest.mark.parametrize(
+    ("encounter", "opponents"),
+    [
+        ("old-mill/rats-on-the-path", ["Mill Rat 1", "Mill Rat 2", "Mill Rat 3"]),
+        ("old-mill/a3/rats", ["Mill Rat 1", "Mill Rat 2"]),
+        ("old-mill/angry-villagers", ["Villager 1", "Villager 2", "Villager 3"]),
+    ],
+)
+async def test_a_chosen_fight_begins_with_its_opponents_counted_for_the_party(
+    adventures: Path, encounter: str, opponents: list[str]
+) -> None:
+    cast = Cast(
+        Say("Something moves."),
+        Call("start_encounter", {"encounter": encounter}),
+        Say("Roll for initiative!"),
+    )
+    app = app_with(adventures, cast)
+    two = {"characters": [BRANN, {**BRANN, "name": "Mira"}]}
+
+    async with client(app) as http:
+        await http.post(
+            "/api/session",
+            json={**MILL, "scene": "old-mill", "encounter": encounter, "party": two},
+        )
+        session = app.state.table.session
+        await session.turns.wait()
+        await app.state.table.close()
+        stream = await http.get("/api/session/stream")
+
+    assert f"The game begins with a fight the group chose: {encounter}," in cast.prompts[0]
+    assert [opponent.name for opponent in session.state.opponents] == opponents
+    # Nothing of the location reaches the table by starting this way.
+    assert "read_aloud" not in {frame["event"] for frame in frames(stream.text)}
+    assert session.state.revealed == []
 
 
 async def test_the_introduction_can_be_read_before_the_arrival(adventures: Path) -> None:
@@ -227,6 +292,14 @@ async def test_the_introduction_can_be_read_before_the_arrival(adventures: Path)
         {"adventure": "no-such", "party": PARTY},
         {"adventure": "../mill", "party": PARTY},
         {"adventure": "mill", "scene": "no-such", "party": PARTY},
+        {"adventure": "mill", "scene": "old-mill", "encounter": "old-mill/a3", "party": PARTY},
+        {
+            "adventure": "mill",
+            "scene": "crow-creek",
+            "encounter": "old-mill/a3/rats",
+            "party": PARTY,
+        },
+        {"adventure": "mill", "encounter": "old-mill/a3/rats", "party": PARTY},
         {"adventure": "mill", "party": {"characters": []}},
     ],
 )

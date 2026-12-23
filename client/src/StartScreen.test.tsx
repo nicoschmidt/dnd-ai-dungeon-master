@@ -26,11 +26,29 @@ const offers: Offers = {
       title: 'The Old Mill',
       from_beginning: true,
       scenes: [
-        { id: 'crow-creek', name: 'Crow Creek' },
-        { id: 'old-mill', name: 'The mill' },
+        { id: 'crow-creek', name: 'Crow Creek', fights: [] },
+        {
+          id: 'old-mill',
+          name: 'The mill',
+          fights: [
+            { encounter: 'old-mill/path', place: 'on_the_way', area: null, opponents: ['Rat'] },
+            { encounter: 'old-mill/gate', place: 'leaving', area: null, opponents: ['Villager'] },
+            {
+              encounter: 'old-mill/a3/rats',
+              place: 'area',
+              area: 'Grain store',
+              opponents: ['Rat', 'Owl'],
+            },
+          ],
+        },
       ],
     },
-    { id: 'half', title: 'Half an Adventure', from_beginning: false, scenes: [{ id: 'a', name: 'A' }] },
+    {
+      id: 'half',
+      title: 'Half an Adventure',
+      from_beginning: false,
+      scenes: [{ id: 'a', name: 'A', fights: [] }],
+    },
     { id: 'broken', title: 'A Broken One', from_beginning: false, scenes: [] },
   ],
   party,
@@ -156,12 +174,44 @@ describe('the start screen', () => {
     await open()
     const mill = offer('The Old Mill')
 
-    expect(mill.getByText('The names of the scenes can give the story away.')).toBeTruthy()
+    expect(mill.getByText('The names of the scenes and fights can give the story away.')).toBeTruthy()
     expect(screen.queryByText('Crow Creek')).toBeNull()
     click('Show the scenes', mill)
     expect(mill.getByRole('button', { name: 'Crow Creek' })).toBeTruthy()
     click('Hide the scenes', mill)
     expect(screen.queryByText('Crow Creek')).toBeNull()
+  })
+
+  it('shows the fights only when asked, each with its place and opponents', async () => {
+    await open()
+    const mill = offer('The Old Mill')
+
+    expect(offer('Half an Adventure').queryByRole('button', { name: 'Show the fights' })).toBeNull()
+    expect(screen.queryByText(/Grain store/)).toBeNull()
+    click('Show the fights', mill)
+    const listed = within(mill.getByRole('list', { name: 'Fights: The mill' }))
+    expect(listed.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'On the way there – Rat',
+      'When leaving – Villager',
+      'Grain store – Rat, Owl',
+    ])
+    expect(mill.queryByRole('list', { name: 'Fights: Crow Creek' })).toBeNull()
+    click('Hide the fights', mill)
+    expect(screen.queryByText(/Grain store/)).toBeNull()
+  })
+
+  it('starts a fight by its path, at its scene', async () => {
+    const started = await open()
+
+    click('Show the fights', offer('The Old Mill'))
+    click('Grain store – Rat, Owl')
+    click('Begin the game')
+
+    await waitFor(() =>
+      expect(started()).toEqual([
+        { adventure: 'mill', scene: 'old-mill', encounter: 'old-mill/a3/rats', party },
+      ]),
+    )
   })
 
   it('asks who plays, with the party entered last, and starts the session', async () => {
@@ -173,7 +223,7 @@ describe('the start screen', () => {
     expect(started()).toEqual([])
     click('Begin the game')
 
-    await waitFor(() => expect(started()).toEqual([{ adventure: 'mill', scene: null, party }]))
+    await waitFor(() => expect(started()).toEqual([{ adventure: 'mill', scene: null, encounter: null, party }]))
   })
 
   it('starts a scene, and the built-in fight', async () => {
@@ -188,8 +238,8 @@ describe('the start screen', () => {
 
     await waitFor(() =>
       expect(started()).toEqual([
-        { adventure: 'mill', scene: 'old-mill', party },
-        { adventure: null, scene: null, party },
+        { adventure: 'mill', scene: 'old-mill', encounter: null, party },
+        { adventure: null, scene: null, encounter: null, party },
       ]),
     )
   })
