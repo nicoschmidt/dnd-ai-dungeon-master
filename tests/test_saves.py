@@ -641,14 +641,16 @@ async def test_what_is_over_may_be_gone_from_the_adventure(
         file_of(first, adventures),
         lambda raw: raw["state"]["revealed"].append("old-mill/no-longer-there"),
     )
+    change(file_of(first, adventures), lambda raw: raw["state"]["people"].append("moved-away"))
 
     second = Evening(adventures)
 
     assert await second.resume() == 204
     assert second.session.state.opponents == []
     assert second.session.state.revealed == first.session.state.revealed
+    assert second.session.state.people == []
     assert told(second.session) == told(first.session)
-    assert "Dropped a revealed path" in caplog.text
+    assert "Dropped what the adventure no longer has: No path" in caplog.text
 
 
 @pytest.mark.parametrize("id", ["no-such", "../../adventures/the-old-mill/adventure"])

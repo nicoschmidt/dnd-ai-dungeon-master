@@ -147,8 +147,10 @@ that can be shown, by id and name or caption. A read-aloud block reaches the tab
 only when the dungeon master reveals it, as a `read_aloud` event, and a handout or
 a picture in the same way, as `shown`
 ([the event contract](event-contract.md#the-dungeon-masters-tools)). The page then
-fetches the image from `GET /api/session/assets/{id}`, which serves nothing that
-has not been shown.
+fetches the image from `GET /api/session/assets/{id}`, which serves nothing the
+table may not see yet. The same route serves the portraits: an opponent's from the
+start of its fight, and a person's once the dungeon master has introduced them, which
+the table learns from `people_updated`.
 
 ## Continuing a game
 
@@ -163,7 +165,7 @@ A game saved under a name gets a new game id first, so it saves itself into a fi
 of its own ([saved games](saved-games.md#continuing-a-game)). Then, before anything
 else happens:
 
-1. The story goes into the event log, then the party and the encounter. The page
+1. The story goes into the event log, then the party, the encounter and the people met. The page
    builds itself from them as after a reload.
 2. The journal names the game and restates its state, the hidden part included,
    so the game master view is right from the first moment. Its turns and tool
@@ -172,7 +174,7 @@ else happens:
 The dungeon master does not open the scene again. Its agent session is a new one
 too: the old transcript is never looked for, so it does not matter whether
 Claude Code still has it. The first turn's prompt instead begins with a recap:
-the story word for word, the plan, what has been revealed, and a running fight
+the story word for word, the plan, what has been revealed, who has been introduced, and a running fight
 with the opponents' numbers. From the second turn on, the agent session has it,
 as in any game. What the dungeon master thought, but neither said nor wrote into
 its plan, is gone; the system prompt tells it to keep such things in the plan
@@ -292,8 +294,8 @@ What the steps mean:
   turn is journaled with its narration, its error and what the SDK reported
   it cost.
 
-The status panel renders from `party_updated` and `encounter_updated` and from
-nothing else, so a number on it always came through step 22.
+The status panel renders from `party_updated`, `encounter_updated` and
+`people_updated` and from nothing else, so a number on it always came through step 22.
 
 ## Where to look
 

@@ -107,6 +107,13 @@ TOOLS: tuple[ToolSpec, ...] = (
         handlers.reveal,
     ),
     ToolSpec(
+        "introduce_person",
+        "Put a person of the adventure on the players' screen, with name and picture, once the "
+        "party has learned who they are. Refused for someone already introduced.",
+        schemas.IntroducePerson,
+        handlers.introduce_person,
+    ),
+    ToolSpec(
         "update_plan",
         "Write down your current plan. It is shown only in the game master view, never to the table.",
         schemas.UpdatePlan,

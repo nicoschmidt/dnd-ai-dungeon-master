@@ -25,7 +25,7 @@ that every existing reader can ignore does not change it.
 | `GET /api/start` | What the start screen shows, a `StartScreen`: the saved games, every adventure in `DM_ADVENTURES_DIR` and the party entered last since the backend started. See [the start screen](#the-start-screen). |
 | `POST /api/session` | Start a session. Body: a `SessionStart`. Answers `204`; the party and [the opening](#the-opening) arrive on the stream. `409` while a session is running. `422` for a body that does not fit, a party of nobody, or an adventure, scene or encounter that cannot be played. |
 | `POST /api/session/resume` | Open a saved game in a new session, in the place of the running one, if there is one. Body: a `SessionResume`. Answers `204`; the story, the party and the encounter arrive on the stream. `409` while a turn is running. `422` for a body that does not fit, or a game that is not there or cannot be continued; a running session then goes on. |
-| `GET /api/session/assets/{id}` | An image the party has been shown, by the id in the `shown` event. Every other gets the same `404`: unknown, not shown yet, or for the dungeon master alone. |
+| `GET /api/session/assets/{id}` | An image the table may see, by the id in `shown`, `encounter_updated` or `people_updated`: one the party has been shown, the portrait of an opponent from the start of its fight, or of a person from their introduction. Every other gets the same `404`: unknown, not to be seen yet, or for the dungeon master alone. |
 | `POST /api/session/save` | Save the running game under a name, at any time. Body: a `SessionSave`. Answers `204`. `409` when the name is in use and `replace` is false. `422` for a name no file can have. `500` when the file cannot be written; the backend's terminal says why. |
 | `GET /api/session/game` | What is being played, a `GamePlayed`: the adventure's title and the scene's name. The page suggests a name to save under from it. |
 | `DELETE /api/session` | End the running session, a running turn included. The game stays saved as of its last finished turn. Answers `204`, also when none is running. |
@@ -51,7 +51,7 @@ nothing arrives twice.
 
 A session that continues a saved game begins with the story so far, as the
 events that told it with each run of narration in one piece, then
-`party_updated` and `encounter_updated`. The page needs no case of its own for
+`party_updated`, `encounter_updated` and `people_updated`. The page needs no case of its own for
 it: it is a reload.
 
 Without `Last-Event-ID` — a fresh page, a reload, `curl -N` — the stream begins
@@ -75,10 +75,13 @@ by name. It notices another session, or none, by the changed session id in the
 event ids, and rebuilds its state instead of appending to it.
 
 The status panel (`client/src/party/StatusPanel.tsx`) is the table screen's
-state pane, beside the narration. It renders the party and the encounter from
-that state, which is to say from `party_updated` and `encounter_updated` and
-nothing else: one card per character, and the opponents by name with the turn
-order, those that are down marked, whoever acts now marked. Below 1024 px a compact strip above the
+state pane, beside the narration. It renders the party, the encounter and the
+people the party has met from that state, which is to say from `party_updated`,
+`encounter_updated` and `people_updated` and nothing else: one card per
+character; the opponents by name and portrait, in the turn order once it is
+fixed, those that are down marked, whoever acts now marked; and the people by
+name and portrait. A portrait opens large, and where there is none, or it does
+not load, the initials stand in its place. Below 1024 px a compact strip above the
 narration (`client/src/party/StateStrip.tsx`) takes its place, rendered from
 the same state. The input below the narration preselects and marks the
 character whose turn `encounter_updated` says it is.
@@ -104,7 +107,8 @@ has a type off it, or when the stream sends one during a fight.
 | `narration_delta` | `turn_id`, `text` | The next piece of narration, in the order the model wrote it. Concatenating the deltas of a turn gives its narration. |
 | `turn_finished` | `turn_id` | The dungeon master is done with this turn. The next action may be declared. Sent after every `turn_started`, also when the turn failed. |
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
-| `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. |
+| `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, and its monster's `portrait`: the id to fetch it by, or `null` if there is none for the players. |
+| `people_updated` | `people` | Everyone the party has met, in the order they were introduced, after the dungeon master introduced someone: each with `id`, `name` and `portrait`, as for an opponent. Nobody is in it, or in any other event but the narration, before their introduction. |
 | `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
 | `shown` | `id`, `name`, `text`, `image`, `caption` | A handout or a picture the dungeon master gave the party. A handout has its `name` and its `text`, word for word, and an `image` if it has one for the players; a picture alone has only the `image` and its `caption`. `image` is the id to fetch it by. The page shows it in the current turn, opens it large, and lists everything shown so far. |
 | `no_session` | — | No session is running: the page shows [the start screen](#the-start-screen). The only event that belongs to no session. |
@@ -269,6 +273,7 @@ does not name.
 | `end_turn` | — |
 | `end_encounter` | `outcome` |
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
+| `introduce_person` | `person_id`, as the adventure names the person, such as `miller-tobin` |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
 
 `start_encounter` with an `encounter` path works out its opponents for the
@@ -305,17 +310,25 @@ prompt names what can be shown in the scene: the handouts, and the images for
 the players that are not a handout's own, not a portrait or the cover, and not
 of another location.
 
+**`introduce_person` is how the table gets to know a person.** The dungeon
+master calls it when the party learns who someone is; until then, neither their
+name nor their portrait reaches the table through an event. The session holds
+the ids in the order introduced, and `people_updated` carries them all. It
+refuses a person the adventure does not have, and one already introduced.
+Portraits need no tool of their own: an opponent's comes with its fight.
+
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or
 arguments that do not fit the schema before any handler runs, and it compares
-the party and the encounter before and after the handler. When either differs,
-it publishes `party_updated` or `encounter_updated` with the new state. No
+the party, the encounter and the people met before and after the handler. When
+one differs, it publishes `party_updated`, `encounter_updated` or
+`people_updated` with the new state. No
 tool declares what it changes, so none can forget to say so.
 
 **The opponents' state is hidden.** Their hit points, conditions, initiative
 and the attacks each has made this turn are session state the `ToolBox` does
 not compare, so no change to them produces an event on the table's stream. The
 table learns of the opponents from `encounter_updated` — their names, their
-places in the turn order and whether they are down — and from the narration. Results go to the model, which is
+portraits, their places in the turn order and whether they are down — and from the narration. Results go to the model, which is
 the dungeon master and may know everything.
 
 **Every roll the code makes is in the result**, under `rolls`: purpose,

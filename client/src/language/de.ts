@@ -139,6 +139,8 @@ export const de: Strings = {
     characters: 'Charaktere',
     fight: 'Kampf',
     turnOrder: 'Zugreihenfolge',
+    opponents: 'Gegner',
+    people: 'Bekannte Personen',
     onTurn: 'am Zug',
     opponent: 'Gegner',
     down: 'außer Gefecht',

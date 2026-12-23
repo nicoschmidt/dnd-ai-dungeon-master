@@ -11,6 +11,7 @@ lifts an older game.
 """
 
 import logging
+from collections.abc import Callable
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -71,6 +72,9 @@ class SavedState(BaseModel):
     initiative: dict[str, InitiativeEntry]
     plan: str | None
     revealed: list[str]
+    people: list[str] = Field(
+        default_factory=list, description="None in a game saved before anyone could be introduced."
+    )
 
 
 class SavedGame(BaseModel):
@@ -100,6 +104,7 @@ def snapshot(state: SessionState) -> SavedState:
         initiative=state.initiative,
         plan=state.plan,
         revealed=state.revealed,
+        people=state.people,
     ).model_copy(deep=True)
 
 
@@ -137,14 +142,18 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
         opponents=opponents,
         initiative=saved.initiative,
         plan=saved.plan,
-        revealed=[path for path in saved.revealed if _exists(adventure, path)],
+        revealed=_still_there(lambda path: revealed_item(adventure, path), saved.revealed),
+        people=_still_there(adventure.npc, saved.people),
     )
 
 
-def _exists(adventure: AdventureRepository, path: str) -> bool:
-    try:
-        revealed_item(adventure, path)
-    except UnknownContent as error:
-        logger.warning("Dropped a revealed path: %s", error)
-        return False
-    return True
+def _still_there(look_up: Callable[[str], object], named: list[str]) -> list[str]:
+    found = []
+    for name in named:
+        try:
+            look_up(name)
+        except UnknownContent as error:
+            logger.warning("Dropped what the adventure no longer has: %s", error)
+        else:
+            found.append(name)
+    return found

@@ -3,6 +3,7 @@ import type {
   Combatant,
   DeclaredAction,
   Encounter,
+  Person,
   Shown,
   TableError,
   TableEvent,
@@ -31,6 +32,8 @@ export interface TableState {
   turns: Turn[]
   party: Character[]
   encounter: Encounter | null
+  // Everyone the party has met, in the order they were introduced.
+  people: Person[]
   error: TableError | null
   busy: boolean
   // True while the game as it is now is not on the disk.
@@ -42,6 +45,7 @@ export const initialTableState: TableState = {
   turns: [],
   party: [],
   encounter: null,
+  people: [],
   error: null,
   busy: false,
   notSaved: false,
@@ -85,6 +89,8 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
       return { ...state, party: event.party }
     case 'encounter_updated':
       return { ...state, encounter: event.encounter }
+    case 'people_updated':
+      return { ...state, people: event.people }
     case 'error':
       return { ...state, error: event }
     case 'not_saved':

@@ -16,7 +16,7 @@ from dataclasses import asdict
 from ..adventure.models import AssetEntry, Encounter as EncounterContent, Handout, ReadAloud, Secret
 from ..adventure.paths import Nested, nested, with_article
 from ..adventure.repository import UnknownContent
-from ..adventure.showing import Showable, image_of, revealed_item, shown_image
+from ..adventure.showing import Showable, image_of, portrait_of, revealed_item, shown_images
 from ..rules import attacks, damage, healing, saving_throws
 from ..rules.dice import RollRecord, roll_d20, roll_expression
 from ..rules.encounter import (
@@ -87,7 +87,7 @@ def _show(context: ToolContext, id: str, item: Showable) -> ToolResult:
             return ToolResult.refused(
                 f"{id!r} is for you alone. Tell the party what they see, in your own words."
             )
-        shown = shown_image(context.adventure, revealed, id) is not None
+        shown = id in shown_images(context.adventure, revealed)
     else:
         shown = id in revealed
     if shown:
@@ -118,6 +118,19 @@ def _what_an_area_holds(area: Nested) -> str:
     if not paths:
         return "It holds no block or secret: describe it in your own words, from its notes."
     return f"To reveal in it: {', '.join(paths)}."
+
+
+def introduce_person(context: ToolContext, args: schemas.IntroducePerson) -> ToolResult:
+    """Add someone to the people the party has met. The table learns their name and portrait."""
+    try:
+        person = context.adventure.npc(args.person_id)
+    except UnknownContent as error:
+        return ToolResult.refused(str(error))
+    if person.id in context.state.people:
+        return ToolResult.refused(f"{person.name} is already introduced.")
+    context.state.people.append(person.id)
+    has_portrait = portrait_of(context.adventure, person) is not None
+    return ToolResult.done(name=person.name, picture_shown=has_portrait)
 
 
 def update_plan(context: ToolContext, args: schemas.UpdatePlan) -> ToolResult:
@@ -207,8 +220,16 @@ def _can_act(state: SessionState, encounter: Encounter) -> list[bool]:
     return [not (c.kind == "opponent" and c.id in down) for c in encounter.turn_order]
 
 
-def _public(opponents: list[OpponentState]) -> list[EncounterOpponent]:
-    return [EncounterOpponent(id=o.id, name=o.name, down=o.down) for o in opponents]
+def _public(context: ToolContext) -> list[EncounterOpponent]:
+    return [
+        EncounterOpponent(
+            id=o.id,
+            name=o.name,
+            down=o.down,
+            portrait=portrait_of(context.adventure, o.monster),
+        )
+        for o in context.state.opponents
+    ]
 
 
 # Characters: hit points and conditions.
@@ -339,7 +360,7 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
             )
     state.opponents = opponents
     state.initiative = {}
-    state.encounter = Encounter(opponents=_public(opponents))
+    state.encounter = Encounter(opponents=_public(context))
     return ToolResult.done(
         opponents=[
             {
@@ -553,7 +574,7 @@ def apply_damage(context: ToolContext, args: schemas.ApplyDamage) -> ToolResult:
             return ToolResult.refused(result.reason)
         opponent.current_hit_points = result.hit_points.current
         assert state.encounter is not None
-        state.encounter.opponents = _public(state.opponents)
+        state.encounter.opponents = _public(context)
         return ToolResult.done(damage_taken=result.taken, **_state_of_opponent(opponent))
 
     result = _damage_character(

@@ -144,6 +144,10 @@ class Reveal(Arguments):
     )
 
 
+class IntroducePerson(Arguments):
+    person_id: str = Field(description="The person's id, as the adventure names it: miller-tobin.")
+
+
 class UpdatePlan(Arguments):
     plan: str = Field(
         min_length=1,

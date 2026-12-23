@@ -33,6 +33,8 @@ __all__ = [
     "NotSaved",
     "PartyEntry",
     "PartyUpdated",
+    "PeopleUpdated",
+    "Person",
     "ReadAloudRevealed",
     "SceneChoice",
     "SessionResume",
@@ -112,6 +114,23 @@ class EncounterUpdated(_Model):
     encounter: Encounter | None
 
 
+class Person(_Model):
+    """Someone the party has met, as the table may know them."""
+
+    id: str
+    name: str
+    portrait: str | None = Field(
+        description="The id to ask /api/session/assets for, if they have one."
+    )
+
+
+class PeopleUpdated(_Model):
+    """Everyone the party has met, after the dungeon master introduced someone."""
+
+    type: Literal["people_updated"] = "people_updated"
+    people: list[Person]
+
+
 class ReadAloudRevealed(_Model):
     """A read-aloud block the dungeon master revealed, word for word.
 
@@ -184,6 +203,7 @@ TableEvent = Annotated[
     | TurnFinished
     | PartyUpdated
     | EncounterUpdated
+    | PeopleUpdated
     | ReadAloudRevealed
     | Shown
     | TableError

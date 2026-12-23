@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react'
 import type { Character, Shown } from './contract/index.ts'
 import { useStrings } from './language/strings.ts'
 import { Avatar } from './party/Avatar.tsx'
+import { avatarColour } from './party/presentation.ts'
 import { ShownCard } from './shown/ShownCard.tsx'
 import type { Passage, Turn } from './stream/tableState.ts'
 
@@ -74,7 +75,9 @@ export function Narration({ turns, party, onOpen }: Props) {
             <article key={turn.id} className="turn">
               {action && (
                 <div className="declared">
-                  {speaker && <Avatar character={speaker} party={party} small />}
+                  {speaker && (
+                    <Avatar name={speaker.name} colour={avatarColour(speaker.id, party)} small />
+                  )}
                   <p>
                     {speaker && <strong>{speaker.name}</strong>}
                     {speaker && ' — '}

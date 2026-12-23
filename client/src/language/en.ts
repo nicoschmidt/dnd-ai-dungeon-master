@@ -146,6 +146,8 @@ export const en = {
     characters: 'Characters',
     fight: 'Fight',
     turnOrder: 'Turn order',
+    opponents: 'Opponents',
+    people: 'People you have met',
     onTurn: 'on turn',
     opponent: 'opponent',
     down: 'down',

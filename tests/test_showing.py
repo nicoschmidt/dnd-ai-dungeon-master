@@ -1,7 +1,9 @@
-"""Showing handouts and pictures (#131, ADR-0003): what the table gets, and what it never does.
+"""Showing handouts, pictures and portraits (#131, #132, ADR-0003).
+
+What the table gets, and what it never does.
 
 On the example package in `tests/fixtures/the-old-mill/` (original content),
-with a picture this file generates for the handout.
+with pictures this file generates.
 """
 
 import json
@@ -19,6 +21,7 @@ from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
 from dungeon_master.api.app import create_app
 from dungeon_master.journal import Journal
 from dungeon_master.orchestration.prompt import recap, scene_prompt
+from dungeon_master.session.party import Character
 from dungeon_master.session.state import SessionState
 from dungeon_master.settings import Settings
 from dungeon_master.tools.toolbox import ToolBox
@@ -77,13 +80,32 @@ def give_the_notice_a_picture(package: Path, visibility: str) -> None:
     handout.write_text(json.dumps({**NOTICE, "asset": "notice-old-mill"}))
 
 
+def give_a_portrait(package: Path, whose: str, visibility: str = "players") -> str:
+    """A portrait for `whose` file, such as `npcs/miller-tobin`. Returns its id."""
+    file = package / f"{whose}.json"
+    portrait = f"{file.stem}-portrait"
+    directory = package / "assets" / "portraits"
+    directory.mkdir(exist_ok=True)
+    (directory / f"{portrait}.png").write_bytes(png())
+    entry = {
+        "id": portrait,
+        "file": f"{portrait}.png",
+        "kind": "portrait",
+        "visibility": visibility,
+        "caption": None,
+    }
+    (directory / f"{portrait}.json").write_text(json.dumps(entry))
+    file.write_text(json.dumps({**json.loads(file.read_text()), "portrait": portrait}))
+    return portrait
+
+
 def toolbox(package: Path) -> tuple[ToolBox, SessionState, list]:
     state, published = SessionState(), []
     tools = ToolBox(
         state,
         published.append,
         adventure=FileSystemAdventureRepository(package),
-        dice=FixedDice(),
+        dice=FixedDice(10, 10),
         journal=Journal("test"),
     )
     return tools, state, published
@@ -246,7 +268,135 @@ async def test_what_was_shown_is_there_after_a_reload_and_in_a_continued_game(
     assert f"Shown, notice-old-mill: Notice on the board. {' '.join(NOTICE['text'])}" in told
 
 
+# Portraits of opponents, and the people the party has met.
+
+TOBIN = {"person_id": "miller-tobin"}
+TWO_RATS = {"opponents": [{"monster": "mill-rat", "count": 2}]}
+
+
+@pytest.mark.parametrize(
+    ("visibility", "portrait"),
+    [("players", "mill-rat-portrait"), ("gm", None), (None, None)],
+)
+def test_the_opponents_of_a_fight_have_their_monsters_portrait(
+    package: Path, visibility: str | None, portrait: str | None
+) -> None:
+    if visibility:
+        give_a_portrait(package, "monsters/mill-rat", visibility)
+    tools, state, published = toolbox(package)
+    state.party = [Character(id="brann", current_hit_points=28, **BRANN)]
+
+    tools.call("start_encounter", TWO_RATS)
+    tools.call("apply_damage", {"target": "mill-rat-1", "amount": 99, "damage_type": "slashing"})
+
+    assert [
+        [(o.id, o.down, o.portrait) for o in event.encounter.opponents] for event in published
+    ] == [
+        [("mill-rat-1", False, portrait), ("mill-rat-2", False, portrait)],
+        [("mill-rat-1", True, portrait), ("mill-rat-2", False, portrait)],
+    ]
+
+
+@pytest.mark.parametrize(
+    ("visibility", "portrait"),
+    [("players", "miller-tobin-portrait"), ("gm", None), (None, None)],
+)
+def test_someone_introduced_is_known_by_name_and_portrait(
+    package: Path, visibility: str | None, portrait: str | None
+) -> None:
+    if visibility:
+        give_a_portrait(package, "npcs/miller-tobin", visibility)
+    tools, _, published = toolbox(package)
+
+    result = tools.call("introduce_person", TOBIN)
+    tools.call("introduce_person", {"person_id": "mayor-hollin"})
+
+    tobin = {"id": "miller-tobin", "name": "Tobin", "portrait": portrait}
+    hollin = {"id": "mayor-hollin", "name": "Mayor Hollin", "portrait": None}
+    assert result.data == {"name": "Tobin", "picture_shown": portrait is not None}
+    assert [event.model_dump() for event in published] == [
+        {"type": "people_updated", "people": [tobin]},
+        {"type": "people_updated", "people": [tobin, hollin]},
+    ]
+
+
+def test_nobody_is_introduced_twice_and_nobody_unknown(package: Path) -> None:
+    tools, state, published = toolbox(package)
+    tools.call("introduce_person", TOBIN)
+    published.clear()
+
+    reasons = [
+        tools.call("introduce_person", {"person_id": id}).reason
+        for id in ("miller-tobin", "no-such-person")
+    ]
+
+    assert reasons[0] == "Tobin is already introduced."
+    assert "'no-such-person'" in reasons[1]
+    assert (published, state.people) == ([], ["miller-tobin"])
+
+
+async def test_a_portrait_is_served_from_the_fight_or_the_introduction_on(package: Path) -> None:
+    portraits = [
+        give_a_portrait(package, "monsters/mill-rat"),
+        give_a_portrait(package, "npcs/miller-tobin"),
+        give_a_portrait(package, "npcs/mayor-hollin", "gm"),
+    ]
+    app = app_with(
+        package,
+        (Say("A thin man looks up."),),
+        (Call("start_encounter", TWO_RATS),),
+        (Call("introduce_person", TOBIN), Call("introduce_person", {"person_id": "mayor-hollin"})),
+    )
+    statuses = []
+
+    async with client(app) as http:
+        await start(http, app)
+        statuses.append([status for status, _ in await asked(http, *portraits)])
+        told = [event.model_dump_json() for event in app.state.table.session.events.events]
+        for text in ("We go in", "Who are you?"):
+            await http.post("/api/session/actions", json={"text": text})
+            await app.state.table.session.turns.wait()
+            statuses.append([status for status, _ in await asked(http, *portraits)])
+
+    assert statuses == [[404, 404, 404], [200, 404, 404], [200, 200, 404]]
+    assert not [event for event in told if "Tobin" in event or "miller-tobin" in event]
+
+
+async def test_the_people_are_the_same_after_a_reload_and_in_a_continued_game(
+    package: Path,
+) -> None:
+    portrait = give_a_portrait(package, "npcs/miller-tobin")
+    first = app_with(package, (Call("introduce_person", TOBIN), Say("I am Tobin.")))
+    async with client(first) as http:
+        await start(http, first)
+        reloaded = first.state.table.session.events.events
+
+    second = app_with(package)
+    async with client(second) as http:
+        (game,) = (await http.get("/api/start")).json()["games"]
+        await http.post("/api/session/resume", json={"game": game["id"]})
+        session = second.state.table.session
+        ((status, _),) = await asked(http, portrait)
+
+    def people(events) -> list:
+        return [event.people for event in events if event.type == "people_updated"]
+
+    assert people(reloaded) == people(session.events.events)
+    assert [person.name for person in people(reloaded)[-1]] == ["Tobin"]
+    assert status == 200
+    assert "Already introduced: miller-tobin." in recap(session.kept.story, session.state)
+
+
 # What the dungeon master is told.
+
+
+def test_the_prompt_says_when_a_person_is_introduced(package: Path) -> None:
+    adventure = FileSystemAdventureRepository(package)
+
+    prompt = scene_prompt("en", adventure, adventure.location("old-mill"))
+
+    assert "When the party learns who a person is, call introduce_person" in prompt
+    assert "Person here: Tobin" in prompt and "(id miller-tobin)" in prompt
 
 
 def test_the_prompt_names_what_can_be_shown_and_when(package: Path) -> None:

@@ -20,6 +20,7 @@ from ..events.contract import (
     DeclaredAction,
     EncounterUpdated,
     PartyUpdated,
+    PeopleUpdated,
     ReadAloudRevealed,
     Shown,
 )
@@ -140,7 +141,13 @@ class Revealed(BaseModel):
 
 
 StateChange = Annotated[
-    PartyUpdated | EncounterUpdated | ReadAloudRevealed | Shown | OpponentUpdated | Revealed,
+    PartyUpdated
+    | EncounterUpdated
+    | PeopleUpdated
+    | ReadAloudRevealed
+    | Shown
+    | OpponentUpdated
+    | Revealed,
     Field(discriminator="type"),
 ]
 

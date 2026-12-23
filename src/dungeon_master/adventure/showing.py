@@ -1,13 +1,13 @@
-"""What the dungeon master can show the table: handouts, and images marked `players` (ADR-0003).
+"""What the table may see: handouts, images marked `players`, and portraits (ADR-0003).
 
-Both are revealed by their id. Ids are unique only within a kind, so what an id
+Handouts and images are revealed by their id. Ids are unique only within a kind, so what an id
 names is looked up here and not with `resolve`: the handout first, then the image.
-An image marked `gm` never comes out of `image_of`, whatever refers to it.
+An image marked `gm` never comes out of `image_of` or `portrait_of`, whatever refers to it.
 """
 
 from collections.abc import Iterable, Sequence
 
-from .models import AssetEntry, Handout, Location
+from .models import AssetEntry, Handout, Location, Monster, Npc
 from .paths import Nested
 from .repository import AdventureRepository, UnknownContent
 
@@ -43,18 +43,19 @@ def image_of(adventure: AdventureRepository, item: Showable) -> AssetEntry | Non
     return item if item.visibility == "players" else None
 
 
-def shown_image(
-    adventure: AdventureRepository, revealed: Iterable[str], asset_id: str
-) -> AssetEntry | None:
-    """The image, if something among the `revealed` paths has shown it to the table."""
-    for path in revealed:
-        item = revealed_item(adventure, path)
-        if isinstance(item, Nested):
-            continue
-        image = image_of(adventure, item)
-        if image is not None and image.id == asset_id:
-            return image
-    return None
+def portrait_of(adventure: AdventureRepository, who: Monster | Npc) -> str | None:
+    """The id of the portrait the table sees, if there is one that players may see."""
+    if who.portrait is None:
+        return None
+    image = image_of(adventure, adventure.asset(who.portrait))
+    return image.id if image else None
+
+
+def shown_images(adventure: AdventureRepository, revealed: Iterable[str]) -> set[str]:
+    """The ids of the images the `revealed` paths have shown to the table."""
+    items = [revealed_item(adventure, path) for path in revealed]
+    images = [image_of(adventure, item) for item in items if not isinstance(item, Nested)]
+    return {image.id for image in images if image is not None}
 
 
 def showable(adventure: AdventureRepository, location: Location) -> Sequence[Showable]:

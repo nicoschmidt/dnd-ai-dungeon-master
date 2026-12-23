@@ -12,6 +12,16 @@ export function initials(name: string): string {
   return letters.toUpperCase()
 }
 
+// The number of avatar colours in index.css (--avatar-1 to --avatar-5).
+const AVATAR_COLOURS = 5
+
+// A character's avatar colour, by their position in the party. Presentation
+// only: the colour is not part of the character's state.
+export function avatarColour(id: string, party: Character[]): number {
+  const position = Math.max(0, party.findIndex((c) => c.id === id))
+  return (position % AVATAR_COLOURS) + 1
+}
+
 // Who the party fights, for the header: the one opponent's name, or how many.
 export function opponentsLabel(encounter: Encounter, t: Strings): string {
   const [first, ...more] = encounter.opponents
