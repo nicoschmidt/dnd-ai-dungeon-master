@@ -1,6 +1,6 @@
 # ADR-0010: A character's portrait is an image in a directory, and the character holds its id
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-24
 - **Deciders:** Maintainer
 - **Supersedes:** —

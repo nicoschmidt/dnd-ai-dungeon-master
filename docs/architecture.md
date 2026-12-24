@@ -38,6 +38,7 @@ flowchart TD
         repo["AdventureRepository (port)<br/>+ asset endpoint with reveal check"]
         journal[("Session journal<br/>JSONL, outside the repo")]
         saves[("Saved games<br/>one file each, outside the repo")]
+        portraits[("Characters' portraits<br/>images, outside the repo")]
     end
 
     model["Claude model API"]
@@ -60,6 +61,7 @@ flowchart TD
     state <-->|"after every turn, and on opening a game"| saves
     client -->|"declared actions (POST)"| orch
     client -->|"asset requests"| repo
+    client <-->|"upload and show"| portraits
     orch <--> model
     orch --> tools
     tools --> rules
@@ -164,6 +166,11 @@ themselves and the system never needs those values to adjudicate what they
 do. The line is drawn by how often the system needs a value and how quickly a
 player could answer it; moving it requires a new decision record. Characters
 are typed in once per campaign, and the status panel shows exact hit points.
+A character may also have a portrait, which is for display only
+([ADR-0010](adr/0010-character-portraits.md)): the image lies in a directory
+outside the repository, named by a hash of its content, and the character, the
+party file and the saved game carry that id. No rule reads it, and the dungeon
+master is not told of it.
 
 **AdventureRepository.** A port, not a path. The engine asks for a scene, an
 NPC or an asset by identity; the filesystem implementation resolves that
@@ -227,6 +234,7 @@ question of [ADR-0007](adr/0007-model-credentials.md) again.
 | Model credentials: subscription or API key | [ADR-0007](adr/0007-model-credentials.md) | accepted |
 | Ingest pipeline: transcribe, structure, correct | [ADR-0008](adr/0008-ingest-pipeline.md) | accepted |
 | Saved games: snapshots, resumed without the transcript | [ADR-0009](adr/0009-saved-games.md) | accepted |
+| Characters' portraits: images in a directory, held by id | [ADR-0010](adr/0010-character-portraits.md) | accepted |
 
 ## Open
 
