@@ -20,14 +20,15 @@ from ..orchestration.agent_sdk import AgentSdkDungeonMaster
 from ..orchestration.credentials import CredentialSwitch
 from ..orchestration.stand_in import StandInDungeonMaster
 from ..orchestration.table import NoSessionRunning, Table
+from ..saves.portraits import Portraits
 from ..settings import Language, Settings
-from . import game_master, session, start
+from . import game_master, portraits, session, start
 
 logger = logging.getLogger(__name__)
 
 
 class InsideRepository(Exception):
-    """A journal or a saved game would be written into the repository's working tree."""
+    """A journal, a saved game or a portrait would be written into the repository's working tree."""
 
 
 def repository_root() -> Path | None:
@@ -38,14 +39,15 @@ def repository_root() -> Path | None:
 def check_outside(variable: str, directory: Path, repository: Path | None) -> Path:
     """The directory `variable` configures, resolved; refused when it lies inside `repository`.
 
-    The journal and the saved games hold adventure text, which never enters the
-    repository (ADR-0003). `.gitignore` is the second defence, not the first.
+    The journal and the saved games hold adventure text, and the portraits are
+    the players' own: none of it enters the repository (ADR-0003, ADR-0010).
+    `.gitignore` is the second defence, not the first.
     """
     resolved = directory.expanduser().resolve()
     if repository is not None and resolved.is_relative_to(repository.resolve()):
         raise InsideRepository(
             f"{variable}={directory} is inside the repository at {repository}. "
-            "What is written there holds adventure text: choose a directory outside it."
+            "What is written there never enters it: choose a directory outside."
         )
     return resolved
 
@@ -89,14 +91,15 @@ def create_app(
     one switch the API and the dungeon masters share; pass it with a dungeon
     master that uses it.
 
-    The session journals go to `DM_JOURNAL_DIR` and the saved games to
-    `DM_SAVES_DIR`; with either inside the repository's working tree, the
-    application refuses to start.
+    The session journals go to `DM_JOURNAL_DIR`, the saved games to
+    `DM_SAVES_DIR` and the characters' portraits to `DM_PORTRAITS_DIR`; with one
+    of them inside the repository's working tree, the application refuses to start.
     """
     settings = settings or Settings()
     repository = repository_root()
     journal_dir = check_outside("DM_JOURNAL_DIR", settings.journal_dir, repository)
     saves_dir = check_outside("DM_SAVES_DIR", settings.saves_dir, repository)
+    portraits_dir = check_outside("DM_PORTRAITS_DIR", settings.portraits_dir, repository)
     client_dist = client_dist or settings.client_dist
     switch = credentials or CredentialSwitch(settings)
 
@@ -123,11 +126,13 @@ def create_app(
 
     app = FastAPI(title="AI Dungeon Master", lifespan=lifespan)
     app.state.table = table
+    app.state.portraits = Portraits(portraits_dir)
     app.state.language = settings.language
     app.state.game_master_view = settings.game_master_view
     app.include_router(router)
     app.include_router(start.router)
     app.include_router(session.router)
+    app.include_router(portraits.router)
     app.add_exception_handler(NoSessionRunning, session.no_session_running)
     app.include_router(game_master.router)
 

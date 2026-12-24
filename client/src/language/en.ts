@@ -198,6 +198,15 @@ export const en = {
       current_hit_points: { heading: 'Current HP', label: 'Current hit points' },
       temporary_hit_points: { heading: 'Temp HP', label: 'Temporary hit points' },
     },
+    portrait: {
+      heading: 'Portrait',
+      choose: (who: string) => `Choose a portrait for ${who}`,
+      replace: (who: string) => `Choose another portrait for ${who}`,
+      remove: (who: string) => `Remove the portrait of ${who}`,
+      tooLarge: 'The image is larger than 10 MB.',
+      notAnImage: 'The file is not a PNG, JPEG or WebP image.',
+      notSaved: 'The portrait could not be saved.',
+    },
     maximum: 'max',
     character: (position: number) => `Character ${position}`,
     remove: (who: string) => `Remove ${who}`,
@@ -220,6 +229,7 @@ export const en = {
       unknownField: (field: string) => `“${field}” is not a field of a party file.`,
       text: (label: string) => `${label} must be text.`,
       number: (label: string) => `${label} must be a whole number.`,
+      portrait: 'The portrait is not one this application gave out.',
     },
   },
   validation: {

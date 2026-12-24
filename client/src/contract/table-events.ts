@@ -137,6 +137,10 @@ export interface Character {
     | 'stable'
     | 'dead'
   )[]
+  /**
+   * The id to ask /api/portraits for, if they have one. For display only.
+   */
+  portrait: string | null
 }
 /**
  * The public state of the encounter, after a tool changed it.
@@ -352,6 +356,10 @@ export interface CharacterEntry {
    */
   current_hit_points: number | null
   temporary_hit_points: number
+  /**
+   * The id to ask /api/portraits for, if they have one. For display only.
+   */
+  portrait: string | null
 }
 /**
  * What the start screen shows. The built-in fight is always there and not listed.

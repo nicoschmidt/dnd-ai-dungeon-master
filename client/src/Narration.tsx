@@ -1,16 +1,17 @@
 import { useLayoutEffect, useRef } from 'react'
 
-import type { Character, Shown } from './contract/index.ts'
+import type { Character } from './contract/index.ts'
 import { useStrings } from './language/strings.ts'
 import { Avatar } from './party/Avatar.tsx'
 import { avatarColour } from './party/presentation.ts'
+import { portraitUrl, type Viewable } from './shown/presentation.ts'
 import { ShownCard } from './shown/ShownCard.tsx'
 import type { Passage, Turn } from './stream/tableState.ts'
 
 interface Props {
   turns: Turn[]
   party: Character[]
-  onOpen: (item: Shown) => void
+  onOpen: (item: Viewable) => void
 }
 
 // How close to the end, in pixels, still counts as reading at the end. A
@@ -76,7 +77,13 @@ export function Narration({ turns, party, onOpen }: Props) {
               {action && (
                 <div className="declared">
                   {speaker && (
-                    <Avatar name={speaker.name} colour={avatarColour(speaker.id, party)} small />
+                    <Avatar
+                      name={speaker.name}
+                      colour={avatarColour(speaker.id, party)}
+                      portrait={speaker.portrait && portraitUrl(speaker.portrait)}
+                      small
+                      onOpen={onOpen}
+                    />
                   )}
                   <p>
                     {speaker && <strong>{speaker.name}</strong>}

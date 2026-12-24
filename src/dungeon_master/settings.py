@@ -82,3 +82,10 @@ class Settings(BaseSettings):
             "same reason: they hold adventure text (ADR-0009)."
         ),
     )
+    portraits_dir: Path = Field(
+        default=Path.home() / ".dungeon-master" / "portraits",
+        description=(
+            "Where the characters' portraits are, one image each. Outside the repository: "
+            "they are the players' own (ADR-0010)."
+        ),
+    )

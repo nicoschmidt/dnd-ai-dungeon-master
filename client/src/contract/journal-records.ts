@@ -330,6 +330,10 @@ export interface Character {
     | 'stable'
     | 'dead'
   )[]
+  /**
+   * The id to ask /api/portraits for, if they have one. For display only.
+   */
+  portrait: string | null
 }
 /**
  * The public state of the encounter, after a tool changed it.

@@ -337,7 +337,9 @@ async def test_the_party_entered_last_is_offered_for_the_next_session() -> None:
         await http.delete("/api/session")
         start = await http.get("/api/start")
 
-    assert start.json()["party"] == {"characters": [BRANN, mira]}
+    assert start.json()["party"] == {
+        "characters": [{**character, "portrait": None} for character in (BRANN, mira)]
+    }
 
 
 # The next session.

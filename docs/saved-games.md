@@ -77,6 +77,10 @@ Three things may be missing without stopping the game, and are dropped with a
 warning in the terminal: a revealed path, whose text the story still has, a
 person the party has met, and an opponent of a fight that is over.
 
+A character's portrait is saved as its id
+([ADR-0010](adr/0010-character-portraits.md)). Where the image is missing, the page
+shows the initials.
+
 ## Changing the format
 
 An addition is free: a new field gets a default that says what it means for a

@@ -141,6 +141,19 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "portrait": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The id to ask /api/portraits for, if they have one. For display only."
         }
       },
       "required": [
@@ -152,7 +165,8 @@
         "max_hit_points",
         "current_hit_points",
         "temporary_hit_points",
-        "conditions"
+        "conditions",
+        "portrait"
       ],
       "title": "Character",
       "type": "object"
@@ -199,6 +213,19 @@
           "default": 0,
           "minimum": 0,
           "type": "integer"
+        },
+        "portrait": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The id to ask /api/portraits for, if they have one. For display only."
         }
       },
       "required": [
@@ -208,7 +235,8 @@
         "armour_class",
         "max_hit_points",
         "current_hit_points",
-        "temporary_hit_points"
+        "temporary_hit_points",
+        "portrait"
       ],
       "title": "CharacterEntry",
       "type": "object"

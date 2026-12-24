@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Shown } from './contract/index.ts'
+import type { Character, Shown } from './contract/index.ts'
 import { Narration } from './Narration.tsx'
+import { viewable } from './shown/presentation.ts'
 import type { Passage, Turn } from './stream/tableState.ts'
 
 function turn(narration: string, ...passages: Passage[]): Turn {
@@ -86,6 +87,15 @@ describe('Narration', () => {
     caption: 'The valley',
   }
 
+  it('shows the portrait of the character who acts', () => {
+    const brann = { id: 'brann', name: 'Brann', portrait: 'abc' } as Character
+    const action = { text: 'I knock', character_id: 'brann' }
+    render(<Narration turns={[{ ...turn(''), action }]} party={[brann]} onOpen={() => {}} />)
+
+    const portrait = screen.getByRole('button', { name: 'Open large: Brann' })
+    expect(portrait.querySelector('img')?.getAttribute('src')).toBe('/api/portraits/abc')
+  })
+
   it('shows a handout with its name and text, and opens its picture large', () => {
     const notice: Shown = { ...map, name: 'Notice', text: ['WANTED', 'Ask the mayor.'] }
     const onOpen = vi.fn()
@@ -100,7 +110,7 @@ describe('Narration', () => {
     const card = screen.getByRole('figure', { name: 'Notice' })
     expect([...card.querySelectorAll('p')].map((p) => p.textContent)).toEqual(notice.text)
     fireEvent.click(screen.getByRole('button', { name: 'Open large: Notice' }))
-    expect(onOpen).toHaveBeenCalledWith(notice)
+    expect(onOpen).toHaveBeenCalledWith(viewable(notice))
   })
 
   it('shows a handout without a picture as its text alone', () => {

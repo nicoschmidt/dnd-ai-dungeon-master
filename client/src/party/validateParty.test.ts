@@ -34,6 +34,7 @@ describe('validateParty', () => {
           max_hit_points: 28,
           current_hit_points: 17,
           temporary_hit_points: 0,
+          portrait: null,
         },
       ],
     })

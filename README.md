@@ -126,6 +126,11 @@ the same list as the start screen without leaving the game first. A saved game
 copied into `DM_SAVES_DIR` is in the list at once. What a saved game holds is in
 [docs/saved-games.md](docs/saved-games.md).
 
+A character can be given a portrait in the party form: a PNG, JPEG or WebP image
+of up to 10 MB. The images are in `DM_PORTRAITS_DIR` (default
+`~/.dungeon-master/portraits`). A party file and a saved game only name them, so
+to play on another computer, copy that directory too.
+
 ### At the table: one process
 
 ```bash
@@ -263,7 +268,7 @@ per component of the [architecture](docs/architecture.md):
 | `dungeon_master.adventure` | AdventureRepository port, content models | rules core — neither a web framework nor the SDK |
 | `dungeon_master.ingest` | The ingest tools: crops, text recognition, comparison ([docs/ingest/](docs/ingest/README.md)) | neither a web framework nor the SDK: no model calls |
 | `dungeon_master.journal` | The session journal ([docs/session-journal.md](docs/session-journal.md)) | neither a web framework nor the SDK |
-| `dungeon_master.saves` | The saved games ([docs/saved-games.md](docs/saved-games.md)) | adventure, events, rules core, session state — neither a web framework nor the SDK |
+| `dungeon_master.saves` | The saved games ([docs/saved-games.md](docs/saved-games.md)) and the characters' portraits | adventure, events, rules core, session state — neither a web framework nor the SDK |
 
 The last eight rows are enforced, not merely intended:
 `tests/test_layer_boundary.py` fails on any such import, and CI runs it on

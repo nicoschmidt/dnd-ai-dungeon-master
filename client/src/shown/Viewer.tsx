@@ -1,6 +1,6 @@
 import { Dialog } from '../Dialog.tsx'
 import { useStrings } from '../language/strings.ts'
-import { imageUrl, titleOf, type Viewable } from './presentation.ts'
+import { titleOf, type Viewable } from './presentation.ts'
 import { ZoomableImage } from './ZoomableImage.tsx'
 
 // A handout, a picture or a portrait, large. Escape closes it, as it does every dialog.
@@ -9,7 +9,7 @@ export function Viewer({ item, onClose }: { item: Viewable; onClose: () => void 
   const title = titleOf(item, t)
   return (
     <Dialog label={title} className={item.image ? 'viewer pictured' : 'viewer'} onClose={onClose}>
-      {item.image && <ZoomableImage src={imageUrl(item.image)} alt={title} />}
+      {item.image && <ZoomableImage src={item.image} alt={title} />}
       <div className="about">
         <h2>{title}</h2>
         {item.name && item.caption && <p className="caption">{item.caption}</p>}

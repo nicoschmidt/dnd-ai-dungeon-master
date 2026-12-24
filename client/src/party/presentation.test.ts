@@ -14,6 +14,7 @@ const brann: Character = {
   current_hit_points: 20,
   temporary_hit_points: 0,
   conditions: [],
+  portrait: null,
 }
 
 describe('initials', () => {

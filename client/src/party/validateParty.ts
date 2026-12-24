@@ -1,7 +1,7 @@
 import type { CharacterEntry, PartyEntry } from '../contract/index.ts'
 import type { Strings } from '../language/strings.ts'
 
-// One character as the form holds it: every field as typed.
+// One character as the form holds it: every field as typed, and the portrait's id.
 export interface CharacterRow {
   name: string
   character_class: string
@@ -10,9 +10,12 @@ export interface CharacterRow {
   max_hit_points: string
   current_hit_points: string
   temporary_hit_points: string
+  portrait: string | null
 }
 
-export type RowErrors = Partial<Record<keyof CharacterRow, string>>
+export type TypedField = Exclude<keyof CharacterRow, 'portrait'>
+
+export type RowErrors = Partial<Record<TypedField, string>>
 
 export interface PartyValidation {
   entry: PartyEntry | null
@@ -29,6 +32,7 @@ export function emptyRow(): CharacterRow {
     max_hit_points: '',
     current_hit_points: '',
     temporary_hit_points: '0',
+    portrait: null,
   }
 }
 
@@ -41,6 +45,7 @@ export function rowFromCharacter(character: CharacterEntry): CharacterRow {
     max_hit_points: String(character.max_hit_points),
     current_hit_points: String(character.current_hit_points ?? ''),
     temporary_hit_points: String(character.temporary_hit_points),
+    portrait: character.portrait,
   }
 }
 
@@ -91,6 +96,7 @@ export function validateParty(
         max_hit_points: maximum!,
         current_hit_points: current,
         temporary_hit_points: temporary!,
+        portrait: row.portrait,
       })
     }
   }
