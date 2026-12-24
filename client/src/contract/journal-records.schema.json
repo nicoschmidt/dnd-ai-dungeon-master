@@ -1341,6 +1341,187 @@
       "title": "Shown",
       "type": "object"
     },
+    "Sketch": {
+      "additionalProperties": false,
+      "properties": {
+        "areas": {
+          "description": "In the order the party entered them.",
+          "items": {
+            "$ref": "#/$defs/SketchArea"
+          },
+          "type": "array"
+        },
+        "maps": {
+          "items": {
+            "$ref": "#/$defs/SketchMap"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "areas",
+        "maps"
+      ],
+      "title": "Sketch",
+      "type": "object"
+    },
+    "SketchArea": {
+      "additionalProperties": false,
+      "description": "An area the party has been in.",
+      "properties": {
+        "number": {
+          "description": "Its number on the sketch: the order the party entered in.",
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "here": {
+          "description": "Whether the party is there now.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "number",
+        "name",
+        "here"
+      ],
+      "title": "SketchArea",
+      "type": "object"
+    },
+    "SketchBox": {
+      "additionalProperties": false,
+      "description": "One place where a map shows an area. An area can have several.",
+      "properties": {
+        "area": {
+          "description": "The area's number.",
+          "type": "integer"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "leads_away": {
+          "description": "The ways from here that do not end nearby, such as a stairway: each the number of the area it leads to, or null while the party has not been there.",
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "area",
+        "x",
+        "y",
+        "w",
+        "h",
+        "leads_away"
+      ],
+      "title": "SketchBox",
+      "type": "object"
+    },
+    "SketchMap": {
+      "additionalProperties": false,
+      "description": "What the party has seen of one map. The unit is the map's height, in both directions.",
+      "properties": {
+        "boxes": {
+          "items": {
+            "$ref": "#/$defs/SketchBox"
+          },
+          "type": "array"
+        },
+        "ways": {
+          "items": {
+            "$ref": "#/$defs/SketchWay"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "boxes",
+        "ways"
+      ],
+      "title": "SketchMap",
+      "type": "object"
+    },
+    "SketchSpot": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "SketchSpot",
+      "type": "object"
+    },
+    "SketchUpdated": {
+      "additionalProperties": false,
+      "description": "The players' map, after the party entered an area or found a way.",
+      "properties": {
+        "type": {
+          "const": "sketch_updated",
+          "default": "sketch_updated",
+          "type": "string"
+        },
+        "sketch": {
+          "$ref": "#/$defs/Sketch"
+        }
+      },
+      "required": [
+        "type",
+        "sketch"
+      ],
+      "title": "SketchUpdated",
+      "type": "object"
+    },
+    "SketchWay": {
+      "additionalProperties": false,
+      "description": "A way the party knows, from the edge of one box to the edge of the next.",
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/SketchSpot"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SketchSpot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null while the party has not been there."
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "SketchWay",
+      "type": "object"
+    },
     "StateEvent": {
       "additionalProperties": false,
       "description": "A change of state, on whichever stream carries it.\n\n`table` events are the ones the table's stream sent. `game_master` events\ncarry hidden state, such as the opponents' or what the party discovered,\nwhich only the game master view shows.",
@@ -1384,7 +1565,8 @@
               "people_updated": "#/$defs/PeopleUpdated",
               "read_aloud": "#/$defs/ReadAloudRevealed",
               "revealed": "#/$defs/Revealed",
-              "shown": "#/$defs/Shown"
+              "shown": "#/$defs/Shown",
+              "sketch_updated": "#/$defs/SketchUpdated"
             },
             "propertyName": "type"
           },
@@ -1397,6 +1579,9 @@
             },
             {
               "$ref": "#/$defs/PeopleUpdated"
+            },
+            {
+              "$ref": "#/$defs/SketchUpdated"
             },
             {
               "$ref": "#/$defs/ReadAloudRevealed"

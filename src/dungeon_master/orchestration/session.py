@@ -122,6 +122,7 @@ class TableSession:
             adventure=adventure,
             dice=random.Random(self.seed),
             journal=self.journal,
+            location=location,
         )
         self.turns = TurnRunner(
             dungeon_master, self.tools, self.events, self.journal, redact, finished=self.save

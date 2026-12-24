@@ -23,6 +23,7 @@ from ..events.contract import (
     PeopleUpdated,
     ReadAloudRevealed,
     Shown,
+    SketchUpdated,
 )
 from ..session.party import Condition
 from ..settings import CredentialMode
@@ -144,6 +145,7 @@ StateChange = Annotated[
     PartyUpdated
     | EncounterUpdated
     | PeopleUpdated
+    | SketchUpdated
     | ReadAloudRevealed
     | Shown
     | OpponentUpdated

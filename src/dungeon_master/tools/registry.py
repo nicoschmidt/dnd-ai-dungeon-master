@@ -115,6 +115,13 @@ TOOLS: tuple[ToolSpec, ...] = (
         handlers.introduce_person,
     ),
     ToolSpec(
+        "enter_area",
+        "Record that the party goes into an area, a known one again included. The players' map "
+        "then shows the area with its name, and that they are there.",
+        schemas.EnterArea,
+        handlers.enter_area,
+    ),
+    ToolSpec(
         "update_plan",
         "Write down your current plan. It is shown only in the game master view, never to the table.",
         schemas.UpdatePlan,

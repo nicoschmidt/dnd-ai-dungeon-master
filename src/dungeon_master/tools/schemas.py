@@ -153,6 +153,10 @@ class IntroducePerson(Arguments):
     )
 
 
+class EnterArea(Arguments):
+    path: str = Field(description="The area's path, as the adventure names it: old-mill/a3.")
+
+
 class UpdatePlan(Arguments):
     plan: str = Field(
         min_length=1,

@@ -108,7 +108,9 @@ Then enter who plays, and the dungeon master opens the scene. It reads the
 location's read-aloud blocks to the table word for word, as boxed text, and
 keeps its secrets until the party discovers them. A letter or a picture the party
 is given appears in the story; **Handouts and pictures** in the header opens
-everything given so far again.
+everything given so far again. Once the party is in an area that the package places
+on a map, the button is called **Map and handouts** and also shows a sketch of the
+areas the party has been in, never the dungeon master's own map.
 
 A game saves itself after every turn and whenever the party changes, into a file
 of its own in `DM_SAVES_DIR` (default `~/.dungeon-master/saves`), outside this

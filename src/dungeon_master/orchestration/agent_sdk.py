@@ -89,7 +89,9 @@ class AgentSdkDungeonMaster:
         mode = self._credentials.mode
         self.last_turn = TurnRecord(model=self._model, credential_mode=mode)
         options = self.options(tools)
-        prompt = turn_prompt(action, tools.party(), tools.encounter(), tools.people())
+        prompt = turn_prompt(
+            action, tools.party(), tools.encounter(), tools.people(), *tools.whereabouts()
+        )
         if story and self.session_id is None:
             # No agent session holds these turns: the game was saved and
             # continued (ADR-0009), or no turn has reached the model yet.

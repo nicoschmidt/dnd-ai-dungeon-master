@@ -132,6 +132,13 @@ export const de: Strings = {
     zoomOut: 'Verkleinern',
     close: 'Schließen',
   },
+  sketch: {
+    list: 'Karte und Handouts',
+    title: 'Wo ihr schon wart',
+    areas: 'Bereiche',
+    here: 'ihr seid hier',
+    key: '○ ein Weg, den ihr noch nicht gegangen seid · ↕ ein Weg woandershin, etwa eine Treppe',
+  },
   state: {
     label: 'Spielstand',
     width: 'Breite des Spielstands',

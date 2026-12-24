@@ -30,6 +30,7 @@ TABLE_EVENT_TYPES = {
     "party_updated",
     "encounter_updated",
     "people_updated",  # only people the dungeon master introduced (#132)
+    "sketch_updated",  # only areas the party entered, and ways it knows (#84)
     "read_aloud",  # only a block the dungeon master revealed (#116)
     "shown",  # only a handout or a players' image the dungeon master showed (#131)
     "error",

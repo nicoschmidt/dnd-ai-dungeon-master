@@ -164,6 +164,20 @@ def _rename_opponent(context: ToolContext, person: Npc, name: str) -> None:
             place.name = name
 
 
+def enter_area(context: ToolContext, args: schemas.EnterArea) -> ToolResult:
+    """Record where the party is now, and that it has been there."""
+    location = context.location
+    areas = [n.path for n in nested(location) if n.kind == "area"] if location else []
+    if args.path not in areas:
+        known = ", ".join(areas) or "none"
+        return ToolResult.refused(f"No area {args.path!r} at this location. Areas: {known}.")
+    state = context.state
+    state.area = args.path
+    if args.path not in state.entered:
+        state.entered.append(args.path)
+    return ToolResult.done(area=args.path)
+
+
 def update_plan(context: ToolContext, args: schemas.UpdatePlan) -> ToolResult:
     context.state.plan = args.plan
     return ToolResult.done()

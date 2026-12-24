@@ -5,6 +5,7 @@ import type {
   Encounter,
   Person,
   Shown,
+  Sketch,
   TableError,
   TableEvent,
 } from '../contract/index.ts'
@@ -34,6 +35,8 @@ export interface TableState {
   encounter: Encounter | null
   // Everyone the party has met, in the order they were introduced.
   people: Person[]
+  // The players' map. Null until the party has entered an area that has a place on one.
+  sketch: Sketch | null
   error: TableError | null
   busy: boolean
   // True while the game as it is now is not on the disk.
@@ -46,6 +49,7 @@ export const initialTableState: TableState = {
   party: [],
   encounter: null,
   people: [],
+  sketch: null,
   error: null,
   busy: false,
   notSaved: false,
@@ -91,6 +95,8 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
       return { ...state, encounter: event.encounter }
     case 'people_updated':
       return { ...state, people: event.people }
+    case 'sketch_updated':
+      return { ...state, sketch: event.sketch }
     case 'error':
       return { ...state, error: event }
     case 'not_saved':

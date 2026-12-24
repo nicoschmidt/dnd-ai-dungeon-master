@@ -1,6 +1,8 @@
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -14,11 +16,11 @@ const LARGEST = 8
 
 const KEYS: Record<string, number> = { '+': STEP, '=': STEP, '-': 1 / STEP, '0': 0 }
 
-// An image that fits its frame and can be made larger. The frame scrolls, so
+// What fits its frame and can be made larger: it is given its size. The frame scrolls, so
 // moving works with a finger, the arrow keys and the wheel by itself; a mouse
 // can also drag. It zooms with the buttons, + - 0, and Ctrl with the wheel,
 // which is also what a trackpad's pinch sends.
-export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
+export function Zoomable({ children }: { children: (size: CSSProperties) => ReactNode }) {
   const t = useStrings()
   const frame = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(1)
@@ -82,7 +84,7 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
       >
-        <img src={src} alt={alt} draggable={false} style={{ width: size, height: size }} />
+        {children({ width: size, height: size })}
       </div>
       <div className="zoom">
         <button

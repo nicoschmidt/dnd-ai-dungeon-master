@@ -139,6 +139,13 @@ export const en = {
     zoomOut: 'Zoom out',
     close: 'Close',
   },
+  sketch: {
+    list: 'Map and handouts',
+    title: 'Where you have been',
+    areas: 'Areas',
+    here: 'you are here',
+    key: '○ a way you have not taken · ↕ a way to elsewhere, such as stairs',
+  },
   state: {
     label: 'State',
     width: 'Width of the state',

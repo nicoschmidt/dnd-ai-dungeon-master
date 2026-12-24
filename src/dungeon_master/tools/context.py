@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from ..adventure.models import Location
 from ..adventure.repository import AdventureRepository
 from ..rules.dice import RandomSource
 from ..session.state import SessionState
@@ -18,3 +19,5 @@ class ToolContext:
     state: SessionState
     adventure: AdventureRepository
     dice: RandomSource
+    location: Location | None = None
+    """The scene's; none in the built-in fight."""
