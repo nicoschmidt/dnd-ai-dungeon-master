@@ -26,6 +26,8 @@ that every existing reader can ignore does not change it.
 | `POST /api/session` | Start a session. Body: a `SessionStart`. Answers `204`; the party and [the opening](#the-opening) arrive on the stream. `409` while a session is running. `422` for a body that does not fit, a party of nobody, or an adventure, scene or encounter that cannot be played. |
 | `POST /api/session/resume` | Open a saved game in a new session, in the place of the running one, if there is one. Body: a `SessionResume`. Answers `204`; the story, the party and the encounter arrive on the stream. `409` while a turn is running. `422` for a body that does not fit, or a game that is not there or cannot be continued; a running session then goes on. |
 | `GET /api/session/assets/{id}` | An image the table may see, by the id in `shown`, `encounter_updated` or `people_updated`: one the party has been shown, the portrait of an opponent from the start of its fight, or of a person from their introduction. Every other gets the same `404`: unknown, not to be seen yet, or for the dungeon master alone. |
+| `POST /api/portraits` | Keep an image as a character's portrait. Body: the image itself, a PNG, JPEG or WebP of at most 10 MB. Answers `201` with its `id`. `415` when the content is none of these, `413` when it is larger. Needs no session. See [portraits](#portraits). |
+| `GET /api/portraits/{id}` | A portrait, by the id a character has. `404` when there is none, and the page shows the initials. |
 | `POST /api/session/save` | Save the running game under a name, at any time. Body: a `SessionSave`. Answers `204`. `409` when the name is in use and `replace` is false. `422` for a name no file can have. `500` when the file cannot be written; the backend's terminal says why. |
 | `GET /api/session/game` | What is being played, a `GamePlayed`: the adventure's title and the scene's name. The page suggests a name to save under from it. |
 | `DELETE /api/session` | End the running session, a running turn included. The game stays saved as of its last finished turn. Answers `204`, also when none is running. |
@@ -80,7 +82,7 @@ people the party has met from that state, which is to say from `party_updated`,
 `encounter_updated` and `people_updated` and nothing else: one card per
 character; the opponents by name and portrait, in the turn order once it is
 fixed, those that are down marked, whoever acts now marked; and the people by
-name and portrait. A portrait opens large, and where there is none, or it does
+name and portrait. A portrait, a character's own included, opens large, and where there is none, or it does
 not load, the initials stand in its place. The fight, the party and the people each
 have a switch between small round portraits and large square ones. The pane grows with the
 window, and its border can be dragged, or moved with the arrow keys; a double
@@ -240,6 +242,21 @@ The same constraints are checked in the client before sending
 backend's answer is the one that counts; the client words a refusal in the
 table's language.
 
+### Portraits
+
+A character may have a `portrait`, an id that `POST /api/portraits` gave out
+([ADR-0010](adr/0010-character-portraits.md)). The party form sends an image as
+soon as it is chosen, and the party is then entered with the id. It can be
+replaced or removed there like every other field. What the image is, the backend
+tells by its content. An SVG is refused, because it can contain a script, and so
+is HEIC, which most browsers do not show. The limit of 10 MB is checked in the
+form and by the backend.
+
+The images are files in `DM_PORTRAITS_DIR` (default
+`~/.dungeon-master/portraits`), named after a hash of their content, and are
+never deleted by the application. No image is in an event, the journal or a
+prompt, and the dungeon master is not told of it.
+
 ### The party file
 
 A party file is a `PartyEntry`, as JSON, and nothing else: no wrapper, no
@@ -254,6 +271,9 @@ store it and sees the file only as the `PUT` it becomes. Loading refuses what `P
 refuse, before anything is sent: a file that is not JSON, an unknown field, a
 value of the wrong type or out of range, two characters of the same name.
 Fields with a default in `CharacterEntry` may be missing.
+
+A `portrait` is in the file as its id, not as an image. On another computer, the
+character has their initials until `DM_PORTRAITS_DIR` is copied there too.
 
 ## The dungeon master's tools
 

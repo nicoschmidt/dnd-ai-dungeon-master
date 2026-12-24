@@ -14,6 +14,7 @@ const party: PartyEntry = {
       max_hit_points: 28,
       current_hit_points: null,
       temporary_hit_points: 0,
+      portrait: null,
     },
   ],
 }

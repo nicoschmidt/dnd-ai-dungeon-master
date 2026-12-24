@@ -17,6 +17,7 @@ const party: Character[] = [
   current_hit_points: current as number,
   temporary_hit_points: temporary as number,
   conditions: [],
+  portrait: null,
 }))
 
 const ogre: Encounter = {

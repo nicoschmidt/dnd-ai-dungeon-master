@@ -18,6 +18,7 @@ const brann: Character = {
   current_hit_points: 17,
   temporary_hit_points: 0,
   conditions: ['prone'],
+  portrait: null,
 }
 
 const fight: Encounter = {

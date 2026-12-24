@@ -25,6 +25,7 @@ const brann: Character = {
   current_hit_points: 28,
   temporary_hit_points: 0,
   conditions: [],
+  portrait: null,
 }
 const entered: TableEvent = { type: 'party_updated', party: [brann] }
 const opened: TableEvent = { type: 'turn_started', turn_id: 't0', action: null }

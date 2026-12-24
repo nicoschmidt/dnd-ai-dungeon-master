@@ -18,6 +18,7 @@ const brann: Character = {
   current_hit_points: 17,
   temporary_hit_points: 5,
   conditions: ['prone'],
+  portrait: null,
 }
 
 const mira: Character = {
@@ -31,7 +32,8 @@ const mira: Character = {
   conditions: [],
 }
 
-const party = [brann, mira]
+const PORTRAIT = '0123456789abcdef'.repeat(2)
+const party = [{ ...brann, portrait: PORTRAIT }, mira]
 
 function problemsOf(content: unknown): string[] {
   const text = typeof content === 'string' ? content : JSON.stringify(content)
@@ -59,6 +61,7 @@ describe('a party file', () => {
           max_hit_points: 28,
           current_hit_points: 17,
           temporary_hit_points: 5,
+          portrait: PORTRAIT,
         },
         {
           name: 'Mira',
@@ -68,6 +71,7 @@ describe('a party file', () => {
           max_hit_points: 9,
           current_hit_points: 9,
           temporary_hit_points: 0,
+          portrait: null,
         },
       ],
     })
@@ -83,13 +87,14 @@ describe('a party file', () => {
 
   it('may leave out what a PartyEntry has defaults for', () => {
     const result = readPartyFile(
-      JSON.stringify({ characters: [{ ...character(), current_hit_points: undefined, temporary_hit_points: undefined }] }),
+      JSON.stringify({ characters: [{ ...character(), current_hit_points: undefined, temporary_hit_points: undefined, portrait: undefined }] }),
       en,
     )
 
     expect('rows' in result && result.rows[0]).toMatchObject({
       current_hit_points: '',
       temporary_hit_points: '0',
+      portrait: null,
     })
   })
 
@@ -116,6 +121,12 @@ describe('a file that is not a party', () => {
     expect(problems).toEqual([
       'Mira: “id” is not a field of a party file.',
       'Mira: Level must be a whole number.',
+    ])
+  })
+
+  it('is refused for a portrait that is no id', () => {
+    expect(problemsOf({ characters: [character({ portrait: 'brann.png' })] })).toEqual([
+      'Brann: The portrait is not one this application gave out.',
     ])
   })
 

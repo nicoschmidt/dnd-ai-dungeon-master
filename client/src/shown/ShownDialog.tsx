@@ -1,11 +1,11 @@
 import type { Shown } from '../contract/index.ts'
 import { Dialog } from '../Dialog.tsx'
 import { useStrings } from '../language/strings.ts'
-import { titleOf } from './presentation.ts'
+import { titleOf, type Viewable, viewable } from './presentation.ts'
 
 interface Props {
   items: Shown[]
-  onOpen: (item: Shown) => void
+  onOpen: (item: Viewable) => void
   onClose: () => void
 }
 
@@ -19,7 +19,7 @@ export function ShownDialog({ items, onOpen, onClose }: Props) {
         <ul className="names" aria-label={t.shown.list}>
           {items.map((item) => (
             <li key={item.id}>
-              <button type="button" className="secondary" onClick={() => onOpen(item)}>
+              <button type="button" className="secondary" onClick={() => onOpen(viewable(item))}>
                 {titleOf(item, t)}
               </button>
             </li>

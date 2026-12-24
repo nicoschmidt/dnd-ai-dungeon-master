@@ -288,7 +288,7 @@ async def test_a_credential_that_reaches_a_record_anyway_is_redacted_in_the_file
     assert read(path)[-1].narration == "The key is [redacted]"
 
 
-@pytest.mark.parametrize("name", ["journal_dir", "saves_dir"])
+@pytest.mark.parametrize("name", ["journal_dir", "saves_dir", "portraits_dir"])
 def test_the_backend_writes_nothing_inside_the_repository(tmp_path: Path, name: str) -> None:
     root = repository_root()
     assert root is not None, "the tests run from a checkout"
@@ -305,7 +305,7 @@ def test_a_journal_outside_the_repository_is_accepted(tmp_path: Path) -> None:
     assert check_outside("DM_JOURNAL_DIR", journal_dir, repository_root()) == journal_dir.resolve()
 
 
-@pytest.mark.parametrize("name", ["journal_dir", "saves_dir"])
+@pytest.mark.parametrize("name", ["journal_dir", "saves_dir", "portraits_dir"])
 def test_the_default_directories_are_outside_the_repository(name: str) -> None:
     check_outside(name, Settings.model_fields[name].default, repository_root())
 

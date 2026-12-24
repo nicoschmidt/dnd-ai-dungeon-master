@@ -1,7 +1,7 @@
 import type { Character, CharacterEntry, PartyEntry } from '../contract/index.ts'
 import { isoDay } from '../isoDay.ts'
 import type { Strings } from '../language/strings.ts'
-import { type CharacterRow, validateParty } from './validateParty.ts'
+import { type CharacterRow, type TypedField, validateParty } from './validateParty.ts'
 
 // A party file is a `PartyEntry`, as `PUT /api/session/party` takes it
 // (docs/event-contract.md): nothing around it, nothing beyond it. The backend
@@ -20,6 +20,7 @@ export function partyEntryOf(party: Character[]): PartyEntry {
         max_hit_points: c.max_hit_points,
         current_hit_points: c.current_hit_points,
         temporary_hit_points: c.temporary_hit_points,
+        portrait: c.portrait,
       }),
     ),
   }
@@ -43,7 +44,10 @@ const FIELDS: readonly string[] = [
   ...REQUIRED_NUMBERS,
   'current_hit_points',
   'temporary_hit_points',
+  'portrait',
 ]
+
+const PORTRAIT_ID = /^[0-9a-f]{32}$/
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -93,6 +97,9 @@ export function readPartyFile(text: string, t: Strings): PartyFileResult {
     const temporary = entry.temporary_hit_points ?? 0
     if (!Number.isInteger(temporary)) fail(m.number(t.party.columns.temporary_hit_points.label))
 
+    const portrait = entry.portrait ?? null
+    if (portrait !== null && !PORTRAIT_ID.test(String(portrait))) fail(m.portrait)
+
     rows.push({
       name: String(entry.name ?? ''),
       character_class: String(entry.character_class ?? ''),
@@ -101,6 +108,7 @@ export function readPartyFile(text: string, t: Strings): PartyFileResult {
       max_hit_points: String(entry.max_hit_points ?? ''),
       current_hit_points: current === null ? '' : String(current),
       temporary_hit_points: String(temporary),
+      portrait: portrait === null ? null : String(portrait),
     })
   })
   if (problems.length > 0) return { problems }
@@ -108,7 +116,7 @@ export function readPartyFile(text: string, t: Strings): PartyFileResult {
   const validation = validateParty(rows, t.validation)
   if (validation.entry) return { rows }
   validation.rows.forEach((errors, index) => {
-    for (const [key, message] of Object.entries(errors) as [keyof CharacterRow, string][]) {
+    for (const [key, message] of Object.entries(errors) as [TypedField, string][]) {
       problems.push(`${who(rows[index].name, index, t)}, ${t.party.columns[key].label}: ${message}`)
     }
   })

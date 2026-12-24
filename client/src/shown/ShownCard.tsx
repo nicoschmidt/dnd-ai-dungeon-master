@@ -1,10 +1,10 @@
 import type { Shown } from '../contract/index.ts'
 import { useStrings } from '../language/strings.ts'
-import { imageUrl, titleOf } from './presentation.ts'
+import { imageUrl, titleOf, type Viewable, viewable } from './presentation.ts'
 
 interface Props {
   item: Shown
-  onOpen: (item: Shown) => void
+  onOpen: (item: Viewable) => void
   onLoad: () => void
 }
 
@@ -16,7 +16,7 @@ export function ShownCard({ item, onOpen, onLoad }: Props) {
     <figure className="shown" aria-label={title}>
       {item.name && <h3>{item.name}</h3>}
       {item.image && (
-        <button type="button" aria-label={t.shown.enlarge(title)} onClick={() => onOpen(item)}>
+        <button type="button" aria-label={t.shown.enlarge(title)} onClick={() => onOpen(viewable(item))}>
           <img src={imageUrl(item.image)} alt="" onLoad={onLoad} />
         </button>
       )}

@@ -82,6 +82,19 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "portrait": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The id to ask /api/portraits for, if they have one. For display only."
         }
       },
       "required": [
@@ -93,7 +106,8 @@
         "max_hit_points",
         "current_hit_points",
         "temporary_hit_points",
-        "conditions"
+        "conditions",
+        "portrait"
       ],
       "title": "Character",
       "type": "object"

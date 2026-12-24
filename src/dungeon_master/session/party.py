@@ -1,12 +1,12 @@
 """The party: what the system holds of each character, and how it is entered.
 
-Exactly the fields ADR-0004 assigns to the system. Everything else about a
-character stays on the player's paper sheet.
+Exactly the fields ADR-0004 assigns to the system, and the portrait of ADR-0010.
+Everything else about a character stays on the player's paper sheet.
 """
 
 import re
 import unicodedata
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -32,6 +32,16 @@ Condition = Literal[
     "dead",
 ]
 
+PORTRAIT_ID = r"^[0-9a-f]{32}$"
+
+Portrait = Annotated[
+    str | None,
+    Field(
+        pattern=PORTRAIT_ID,
+        description="The id to ask /api/portraits for, if they have one. For display only.",
+    ),
+]
+
 
 class Character(BaseModel):
     """One player character, as the system holds it (ADR-0004)."""
@@ -54,6 +64,7 @@ class Character(BaseModel):
     current_hit_points: int = Field(ge=0)
     temporary_hit_points: int = Field(default=0, ge=0)
     conditions: list[Condition] = Field(default_factory=list)
+    portrait: Portrait = None
 
     @model_validator(mode="after")
     def _current_within_maximum(self) -> "Character":
@@ -80,6 +91,7 @@ class CharacterEntry(BaseModel):
         default=None, ge=0, description="Leave empty for the maximum."
     )
     temporary_hit_points: int = Field(default=0, ge=0)
+    portrait: Portrait = None
 
     @model_validator(mode="after")
     def _current_within_maximum(self) -> "CharacterEntry":

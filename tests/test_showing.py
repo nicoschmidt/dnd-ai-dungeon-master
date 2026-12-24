@@ -8,13 +8,12 @@ with pictures this file generates.
 
 import json
 import shutil
-import struct
-import zlib
 from pathlib import Path
 
 import pytest
 from fakes import Call, FixedDice, Say, ScriptedScene
 from fastapi import FastAPI
+from images import png
 from table_client import client, frames
 
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
@@ -38,19 +37,6 @@ BRANN = {
     "armour_class": 16,
     "max_hit_points": 28,
 }
-
-
-def png() -> bytes:
-    """One grey pixel."""
-
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        checked = kind + data
-        return struct.pack(">I", len(data)) + checked + struct.pack(">I", zlib.crc32(checked))
-
-    header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
-    pixel = zlib.compress(b"\x00\x80")
-    chunks = chunk(b"IHDR", header) + chunk(b"IDAT", pixel) + chunk(b"IEND", b"")
-    return b"\x89PNG\r\n\x1a\n" + chunks
 
 
 @pytest.fixture

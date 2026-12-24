@@ -191,6 +191,15 @@ export const de: Strings = {
       current_hit_points: { heading: 'Akt. TP', label: 'Aktuelle Trefferpunkte' },
       temporary_hit_points: { heading: 'Temp. TP', label: 'Temporäre Trefferpunkte' },
     },
+    portrait: {
+      heading: 'Porträt',
+      choose: (who) => `Porträt für ${who} wählen`,
+      replace: (who) => `Anderes Porträt für ${who} wählen`,
+      remove: (who) => `Porträt von ${who} entfernen`,
+      tooLarge: 'Das Bild ist größer als 10 MB.',
+      notAnImage: 'Die Datei ist kein PNG-, JPEG- oder WebP-Bild.',
+      notSaved: 'Das Porträt konnte nicht gespeichert werden.',
+    },
     maximum: 'max.',
     character: (position) => `Charakter ${position}`,
     remove: (who) => `${who} entfernen`,
@@ -213,6 +222,7 @@ export const de: Strings = {
       unknownField: (field) => `„${field}“ ist kein Feld einer Gruppendatei.`,
       text: (label) => `${label} muss ein Text sein.`,
       number: (label) => `${label} muss eine ganze Zahl sein.`,
+      portrait: 'Das Porträt stammt nicht aus dieser Anwendung.',
     },
   },
   validation: {

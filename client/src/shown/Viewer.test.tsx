@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Shown } from '../contract/index.ts'
+import { viewable } from './presentation.ts'
 import { Viewer } from './Viewer.tsx'
 
 const notice: Shown = {
@@ -21,7 +22,7 @@ const width = () => screen.getByRole<HTMLImageElement>('img').style.width
 
 describe('Viewer', () => {
   it('shows the picture, asked for by its id, with the name, caption and text', () => {
-    render(<Viewer item={notice} onClose={() => {}} />)
+    render(<Viewer item={viewable(notice)} onClose={() => {}} />)
 
     const image = screen.getByRole('img', { name: 'Notice on the board' })
     expect(image.getAttribute('src')).toBe('/api/session/assets/torn%20sheet')

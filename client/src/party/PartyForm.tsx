@@ -3,11 +3,13 @@ import { type ChangeEvent, type FormEvent, useRef, useState } from 'react'
 import type { CharacterEntry, PartyEntry } from '../contract/index.ts'
 import { useStrings } from '../language/strings.ts'
 import { readPartyFile } from './partyFile.ts'
+import { PortraitField } from './PortraitField.tsx'
 import {
   type CharacterRow,
   emptyRow,
   type PartyValidation,
   rowFromCharacter,
+  type TypedField,
   validateParty,
 } from './validateParty.ts'
 
@@ -23,7 +25,7 @@ export interface PartyFormProps {
 
 // The columns of the party grid. Their short heading above, and the full name
 // for assistive technology on every input, are in the dictionary.
-const FIELDS: { key: keyof CharacterRow; numeric: boolean }[] = [
+const FIELDS: { key: TypedField; numeric: boolean }[] = [
   { key: 'name', numeric: false },
   { key: 'character_class', numeric: false },
   { key: 'level', numeric: true },
@@ -44,10 +46,12 @@ export function PartyForm({ party, confirm, onConfirm, onClose }: PartyFormProps
   const [refusal, setRefusal] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [fileProblems, setFileProblems] = useState<string[]>([])
+  const [portraitProblem, setPortraitProblem] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
-  function update(index: number, key: keyof CharacterRow, value: string) {
-    setRows(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)))
+  // From the rows as they are by then: an upload may take a moment.
+  function update(index: number, change: Partial<CharacterRow>) {
+    setRows((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)))
   }
 
   // A party file replaces the rows, to be changed and saved like typed ones.
@@ -83,7 +87,12 @@ export function PartyForm({ party, confirm, onConfirm, onClose }: PartyFormProps
     else setRefusal(problem)
   }
 
-  const messages = [...fileProblems, ...(validation?.party ?? []), ...(refusal ? [refusal] : [])]
+  const messages = [
+    ...fileProblems,
+    ...(portraitProblem ? [portraitProblem] : []),
+    ...(validation?.party ?? []),
+    ...(refusal ? [refusal] : []),
+  ]
 
   return (
     <form className="party-form" onSubmit={save} noValidate>
@@ -110,6 +119,7 @@ export function PartyForm({ party, confirm, onConfirm, onClose }: PartyFormProps
       <div className="rows-box">
         <div className="rows">
           <div className="grid column-heads" aria-hidden="true">
+            <span>{t.party.portrait.heading}</span>
             {FIELDS.map(({ key }) => (
               <span key={key}>{t.party.columns[key].heading}</span>
             ))}
@@ -117,6 +127,12 @@ export function PartyForm({ party, confirm, onConfirm, onClose }: PartyFormProps
           </div>
           {rows.map((row, index) => (
             <div className="grid row" role="group" aria-label={t.party.character(index + 1)} key={index}>
+              <PortraitField
+                who={row.name.trim() || t.party.character(index + 1)}
+                portrait={row.portrait}
+                onChange={(portrait) => update(index, { portrait })}
+                onProblem={setPortraitProblem}
+              />
               {FIELDS.map(({ key, numeric }) => {
                 const error = validation?.rows[index]?.[key]
                 const errorId = `party-${index}-${key}-error`
@@ -130,7 +146,7 @@ export function PartyForm({ party, confirm, onConfirm, onClose }: PartyFormProps
                       placeholder={key === 'current_hit_points' ? t.party.maximum : undefined}
                       aria-invalid={error ? 'true' : undefined}
                       aria-describedby={error ? errorId : undefined}
-                      onChange={(event) => update(index, key, event.target.value)}
+                      onChange={(event) => update(index, { [key]: event.target.value })}
                     />
                     {error && (
                       <span id={errorId} className="error">

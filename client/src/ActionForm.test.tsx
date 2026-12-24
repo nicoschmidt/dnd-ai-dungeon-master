@@ -14,6 +14,7 @@ const party: Character[] = ['Brann', 'Mira'].map((name) => ({
   current_hit_points: 10,
   temporary_hit_points: 0,
   conditions: [],
+  portrait: null,
 }))
 
 function turnOf(current: number): Encounter {

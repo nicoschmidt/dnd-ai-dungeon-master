@@ -1,6 +1,6 @@
 import type { Character, Combatant, Encounter, Person } from '../contract/index.ts'
 import { useStrings } from '../language/strings.ts'
-import type { Viewable } from '../shown/presentation.ts'
+import { imageUrl, portraitUrl, type Viewable } from '../shown/presentation.ts'
 import { actingCharacterId, currentCombatant } from '../stream/tableState.ts'
 import { useKept } from '../useKept.ts'
 import { Avatar } from './Avatar.tsx'
@@ -46,6 +46,7 @@ export function StatusPanel({ party, encounter, people, onOpen }: Props) {
                 character={character}
                 party={party}
                 acting={character.id === acting}
+                onOpen={onOpen}
               />
             ))}
           </ul>
@@ -74,7 +75,7 @@ function People({ people, onOpen }: Pick<Props, 'people' | 'onOpen'>) {
       >
         {people.map(({ name, portrait }, index) => (
           <li key={index}>
-            <Avatar name={name} portrait={portrait} onOpen={onOpen} />
+            <Avatar name={name} portrait={portrait && imageUrl(portrait)} onOpen={onOpen} />
             <span className="name">{name}</span>
           </li>
         ))}
@@ -119,6 +120,7 @@ function Fight({ encounter, party, onOpen }: FightProps) {
         {combatants.map((combatant, index) => {
           const { kind, id, name } = combatant
           const opponent = kind === 'opponent' ? opponents.get(id) : undefined
+          const character = kind === 'character' ? party.find((c) => c.id === id) : undefined
           return (
             <li
               key={`${kind}:${id}`}
@@ -133,7 +135,11 @@ function Fight({ encounter, party, onOpen }: FightProps) {
               <Avatar
                 name={name}
                 colour={kind === 'character' ? avatarColour(id, party) : undefined}
-                portrait={opponent?.portrait}
+                portrait={
+                  character
+                    ? character.portrait && portraitUrl(character.portrait)
+                    : opponent?.portrait && imageUrl(opponent.portrait)
+                }
                 small
                 onOpen={onOpen}
               />
@@ -159,9 +165,10 @@ interface CardProps {
   character: Character
   party: Character[]
   acting: boolean
+  onOpen: (item: Viewable) => void
 }
 
-function CharacterCard({ character, party, acting }: CardProps) {
+function CharacterCard({ character, party, acting, onOpen }: CardProps) {
   const t = useStrings()
   const down = character.current_hit_points === 0
   const bar = hitPointBar(character)
@@ -170,7 +177,12 @@ function CharacterCard({ character, party, acting }: CardProps) {
   return (
     <li className={down ? 'card down' : 'card'} aria-current={acting ? 'true' : undefined}>
       <div className="top">
-        <Avatar name={character.name} colour={avatarColour(character.id, party)} />
+        <Avatar
+          name={character.name}
+          colour={avatarColour(character.id, party)}
+          portrait={character.portrait && portraitUrl(character.portrait)}
+          onOpen={onOpen}
+        />
         <div className="who">
           <div className="line">
             <span className="name">{character.name}</span>

@@ -15,6 +15,7 @@ const brann: Character = {
   current_hit_points: 17,
   temporary_hit_points: 5,
   conditions: ['prone', 'poisoned'],
+  portrait: null,
 }
 
 const mira: Character = {
@@ -239,7 +240,29 @@ describe('StatusPanel', () => {
     fireEvent.click(list.getByRole('button', { name: 'Open large: Mill Rat 2' }))
     expect(onOpen).toHaveBeenCalledWith({
       name: 'Mill Rat 2',
-      image: 'rat',
+      image: '/api/session/assets/rat',
+      caption: null,
+      text: [],
+    })
+  })
+
+  it('shows a character’s portrait on their card and in the turn order', () => {
+    const party = [{ ...brann, portrait: 'abc' }, mira]
+    const onOpen = renderPanel(
+      stateFrom(
+        { type: 'party_updated', party },
+        { type: 'encounter_updated', encounter: ogre },
+      ),
+    )
+
+    for (const [first, last] of [cards(), [turnOrder()[0], turnOrder()[2]]]) {
+      expect(first.querySelector('img')?.getAttribute('src')).toBe('/api/portraits/abc')
+      expect(last.querySelector('.avatar')?.textContent).toBe('MI')
+    }
+    fireEvent.click(within(cards()[0]).getByRole('button', { name: 'Open large: Brann' }))
+    expect(onOpen).toHaveBeenCalledWith({
+      name: 'Brann',
+      image: '/api/portraits/abc',
       caption: null,
       text: [],
     })
