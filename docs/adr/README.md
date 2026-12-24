@@ -25,3 +25,4 @@ options considered, the choice made, and the consequences accepted with it.
 | [0007](0007-model-credentials.md) | The agent runs on the maintainer's subscription or on an API key, switchable | accepted |
 | [0008](0008-ingest-pipeline.md) | A model transcribes the pages, a model structures the transcription, a human corrects both | accepted |
 | [0009](0009-saved-games.md) | Games are saved as snapshots, and the dungeon master resumes from the snapshot alone | accepted |
+| [0010](0010-character-portraits.md) | A character's portrait is an image in a directory, and the character holds its id | proposed |
