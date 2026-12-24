@@ -114,6 +114,10 @@ class SessionState:
     """The paths of the secrets and read-aloud blocks the party has discovered, in that order."""
     people: list[Acquaintance] = field(default_factory=list)
     """The people the party has met, in that order."""
+    entered: list[str] = field(default_factory=list)
+    """The paths of the areas the party has been in, in the order it first entered them."""
+    area: str | None = None
+    """The path of the area it is in now, as far as the dungeon master has said."""
 
     def character(self, character_id: str) -> Character | None:
         return next((c for c in self.party if c.id == character_id), None)

@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from ..adventure.models import Handout
+from ..adventure.models import Handout, Location
 from ..adventure.repository import AdventureRepository
 from ..adventure.paths import Nested
 from ..adventure.showing import image_of, portrait_of, revealed_item
@@ -19,6 +19,7 @@ from ..events.contract import (
     Person,
     ReadAloudRevealed,
     Shown,
+    SketchUpdated,
     TableEvent,
 )
 from ..journal import (
@@ -33,13 +34,14 @@ from ..journal import (
 )
 from ..rules.dice import RandomSource
 from ..session.party import Character
+from ..session.sketch import Sketch, draw
 from ..session.state import Acquaintance, Encounter, SessionState
 from .context import ToolContext
 from .registry import TOOLS, ToolSpec
 from .result import ToolResult
 
 
-PublicEvent = PartyUpdated | EncounterUpdated | PeopleUpdated
+PublicEvent = PartyUpdated | EncounterUpdated | PeopleUpdated | SketchUpdated
 RevealEvent = ReadAloudRevealed | Shown
 HiddenEvent = OpponentUpdated | Revealed
 
@@ -73,10 +75,11 @@ class ToolBox:
         adventure: AdventureRepository,
         dice: RandomSource,
         journal: Journal,
+        location: Location | None = None,
         tools: Iterable[ToolSpec] = TOOLS,
     ) -> None:
         self._state = state
-        self._context = ToolContext(state, adventure, dice)
+        self._context = ToolContext(state, adventure, dice, location)
         self._publish = publish
         self._journal = journal
         self._tools = {tool.name: tool for tool in tools}
@@ -97,6 +100,10 @@ class ToolBox:
     def people(self) -> list[Acquaintance]:
         """The people the party has met, to read. A copy: changes go through `call`."""
         return [p.model_copy() for p in self._state.people]
+
+    def whereabouts(self) -> tuple[Location | None, str | None]:
+        """The scene's location, and the path of the area the party is in, if it is recorded."""
+        return self._context.location, self._state.area
 
     def state(self) -> SessionState:
         """All of the state, hidden parts included, to read. A copy: changes go through `call`."""
@@ -190,6 +197,8 @@ class ToolBox:
             plan=self._state.plan,
             revealed=tuple(self._state.revealed),
             people=tuple(p.model_copy() for p in self._state.people),
+            entered=tuple(self._state.entered),
+            area=self._state.area,
         )
 
     def _public_events(self, before: "_Snapshot", after: "_Snapshot") -> list[PublicEvent]:
@@ -203,7 +212,16 @@ class ToolBox:
             )
         if after.people != before.people:
             events.append(PeopleUpdated(people=[self._person(p) for p in after.people]))
+        sketch = self._sketch(after)
+        if sketch is not None and sketch != self._sketch(before):
+            events.append(SketchUpdated(sketch=sketch))
         return events
+
+    def _sketch(self, at: "_Snapshot") -> Sketch | None:
+        adventure, location = self._context.adventure, self._context.location
+        if location is None or not at.entered:
+            return None
+        return draw(adventure, location, at.entered, at.area, at.revealed)
 
     def _person(self, met: Acquaintance) -> Person:
         adventure = self._context.adventure
@@ -242,9 +260,20 @@ class _Snapshot:
     plan: str | None
     revealed: tuple[str, ...]
     people: tuple[Acquaintance, ...]
+    entered: tuple[str, ...]
+    area: str | None
 
 
-_NOTHING = _Snapshot(party=[], encounter=None, opponents=(), plan=None, revealed=(), people=())
+_NOTHING = _Snapshot(
+    party=[],
+    encounter=None,
+    opponents=(),
+    plan=None,
+    revealed=(),
+    people=(),
+    entered=(),
+    area=None,
+)
 
 
 def _hidden_events(before: _Snapshot, after: _Snapshot) -> list[HiddenEvent]:

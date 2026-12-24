@@ -465,7 +465,9 @@ data a game master uses to sketch a map for the players:
 From these, a client can draw a sketch of what the party has seen: the areas
 it has entered, placed and sized as on the real map and in every place it
 shows them, the connections it knows, and where it stands. Nothing of the
-dungeon master's image reaches the table. All three fields are optional in v1. Drawing the sketch is not part of v1.
+dungeon master's image reaches the table. All three fields are optional in v1. The
+application draws the sketch of one location
+([the players' map](event-contract.md#the-players-map)), and not yet the overview map.
 
 ## Validation
 

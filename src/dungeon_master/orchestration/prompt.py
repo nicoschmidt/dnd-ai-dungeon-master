@@ -153,6 +153,11 @@ sight, in the table's language, and nothing it does not know. Until then, do not
 the name yourself, in a fight neither. As soon as it learns the name, call \
 introduce_person once more without known_as. Not for someone it has only heard of, and \
 not for someone in disguise.
+- Each time the party goes into an area, call enter_area with the area's path: the first \
+time, when it goes back to one it knows, and for the area it starts in. The players' \
+screen then shows a sketch map of the areas they have been in, by name, and of the ways \
+they know. Looking in from the door is not going in. When the party splits up, follow \
+the larger part.
 - A person's game statistics, like the opponent's, are never told to the players.
 
 The scene in this session plays at one location. The party stays there.
@@ -397,6 +402,8 @@ def recap(story: Sequence[StoryEvent], state: SessionState) -> str:
             f'{p.id} (known only as "{p.known_as}")' if p.known_as else p.id for p in state.people
         ]
         hidden.append(f"Already introduced: {', '.join(people)}.")
+    if state.entered:
+        hidden.append(f"Areas the party has been in: {', '.join(state.entered)}.")
     if state.encounter is not None and state.encounter.outcome is None:
         hidden += ["The fight that is running:", *_fight(state, state.encounter)]
     return RECAP.format(
@@ -447,6 +454,8 @@ def turn_prompt(
     party: list[Character],
     encounter: Encounter | None,
     people: Sequence[Acquaintance] = (),
+    location: Location | None = None,
+    area: str | None = None,
 ) -> str:
     """The declared action, or the opening, with the public state the table sees right now."""
     lines = [_declared(action, party) if action else OPENING, "", "The party now:"]
@@ -473,7 +482,21 @@ def turn_prompt(
             f"\nOn the players' screen without their name: {', '.join(nameless)}. If the party "
             "knows the name, or learns it in this turn, call introduce_person without known_as."
         )
+    if location is not None and location.areas:
+        lines.append(f"\n{_whereabouts(area)}")
     return "\n".join(lines)
+
+
+def _whereabouts(area: str | None) -> str:
+    if area is None:
+        return (
+            "The players' map does not show yet where the party is. As soon as it is in one of "
+            "the areas, call enter_area with the area's path."
+        )
+    return (
+        f"On the players' map, the party is in {area}. If it goes into another area in this "
+        "turn, call enter_area with that area's path."
+    )
 
 
 def _declared(action: DeclaredAction, party: list[Character]) -> str:

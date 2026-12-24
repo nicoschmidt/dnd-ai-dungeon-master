@@ -271,7 +271,15 @@ export interface StateEvent {
   /**
    * The event as it was sent, or would be.
    */
-  event: PartyUpdated | EncounterUpdated | PeopleUpdated | ReadAloudRevealed | Shown | OpponentUpdated | Revealed
+  event:
+    | PartyUpdated
+    | EncounterUpdated
+    | PeopleUpdated
+    | SketchUpdated
+    | ReadAloudRevealed
+    | Shown
+    | OpponentUpdated
+    | Revealed
   /**
    * The `seq` of the tool call that caused it; None for the players' own, and for the state a resumed game starts with.
    */
@@ -435,6 +443,95 @@ export interface Person {
    * The id to ask /api/session/assets for, if they have one.
    */
   portrait: string | null
+}
+/**
+ * The players' map, after the party entered an area or found a way.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SketchUpdated".
+ */
+export interface SketchUpdated {
+  type: 'sketch_updated'
+  sketch: Sketch
+}
+/**
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "Sketch".
+ */
+export interface Sketch {
+  /**
+   * In the order the party entered them.
+   */
+  areas: SketchArea[]
+  maps: SketchMap[]
+}
+/**
+ * An area the party has been in.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SketchArea".
+ */
+export interface SketchArea {
+  /**
+   * Its number on the sketch: the order the party entered in.
+   */
+  number: number
+  name: string
+  /**
+   * Whether the party is there now.
+   */
+  here: boolean
+}
+/**
+ * What the party has seen of one map. The unit is the map's height, in both directions.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SketchMap".
+ */
+export interface SketchMap {
+  boxes: SketchBox[]
+  ways: SketchWay[]
+}
+/**
+ * One place where a map shows an area. An area can have several.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SketchBox".
+ */
+export interface SketchBox {
+  /**
+   * The area's number.
+   */
+  area: number
+  x: number
+  y: number
+  w: number
+  h: number
+  /**
+   * The ways from here that do not end nearby, such as a stairway: each the number of the area it leads to, or null while the party has not been there.
+   */
+  leads_away: (number | null)[]
+}
+/**
+ * A way the party knows, from the edge of one box to the edge of the next.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SketchWay".
+ */
+export interface SketchWay {
+  start: SketchSpot
+  /**
+   * Null while the party has not been there.
+   */
+  end: SketchSpot | null
+}
+/**
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SketchSpot".
+ */
+export interface SketchSpot {
+  x: number
+  y: number
 }
 /**
  * A read-aloud block the dungeon master revealed, word for word.

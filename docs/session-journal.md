@@ -84,7 +84,7 @@ session, and so a journal, for each: `game` ties them together.
 
 A session that continues a game restates its state before the first turn, so
 that the journal can be read on its own: the party, the encounter, the people
-met, the opponents and what has been revealed as `state_event` records, and the plan as a
+met, the players' map, the opponents and what has been revealed as `state_event` records, and the plan as a
 `plan_update`. None of them has a `tool_call`. The story so far is not repeated;
 it is in the journals before.
 

@@ -152,6 +152,9 @@ table may not see yet. The same route serves the portraits: an opponent's from t
 start of its fight, and a person's from the first meeting, when the dungeon master introduces them, which
 the table learns from `people_updated`.
 
+When the party goes into an area, the dungeon master calls `enter_area`, and the table
+gets [the players' map](event-contract.md#the-players-map) as `sketch_updated`.
+
 ## Continuing a game
 
 `POST /api/session/resume` starts a session with a saved game in it. The `Table`
@@ -165,7 +168,8 @@ A game saved under a name gets a new game id first, so it saves itself into a fi
 of its own ([saved games](saved-games.md#continuing-a-game)). Then, before anything
 else happens:
 
-1. The story goes into the event log, then the party, the encounter and the people met. The page
+1. The story goes into the event log, then the party, the encounter, the people met
+   and the players' map. The page
    builds itself from them as after a reload.
 2. The journal names the game and restates its state, the hidden part included,
    so the game master view is right from the first moment. Its turns and tool
@@ -174,7 +178,8 @@ else happens:
 The dungeon master does not open the scene again. Its agent session is a new one
 too: the old transcript is never looked for, so it does not matter whether
 Claude Code still has it. The first turn's prompt instead begins with a recap:
-the story word for word, the plan, what has been revealed, who has been introduced, and a running fight
+the story word for word, the plan, what has been revealed, who has been introduced,
+where the party has been, and a running fight
 with the opponents' numbers. From the second turn on, the agent session has it,
 as in any game. What the dungeon master thought, but neither said nor wrote into
 its plan, is gone; the system prompt tells it to keep such things in the plan

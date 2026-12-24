@@ -1156,6 +1156,77 @@ button.avatar {
   cursor: grabbing;
 }
 
+/* The players' map: its shapes in their colours, their sizes from the drawing. */
+
+.sketch {
+  display: block;
+  width: 100%;
+}
+
+.sketch text {
+  fill: var(--text);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  dominant-baseline: central;
+}
+
+.sketch .away text {
+  text-anchor: middle;
+}
+
+.sketch .area > rect {
+  fill: var(--field);
+  stroke: var(--text-faint);
+}
+
+.sketch .area.here > rect {
+  fill: var(--condition-line);
+  stroke: var(--text);
+}
+
+.sketch .away rect {
+  fill: var(--dialog);
+  stroke: var(--text-faint);
+}
+
+.sketch .way {
+  fill: var(--text-secondary);
+  stroke: var(--text-secondary);
+}
+
+.sketch .opening {
+  fill: var(--dialog);
+  stroke: var(--text-secondary);
+}
+
+.sketch-button {
+  padding: var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-row);
+  background: none;
+  cursor: zoom-in;
+}
+
+.sketch-button .sketch {
+  max-height: 40dvh;
+}
+
+.sketch-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-control);
+  color: var(--text-secondary);
+}
+
+.sketch-areas [aria-current] {
+  font-weight: 600;
+  color: var(--text);
+}
+
 .viewer .frame img {
   display: block;
   object-fit: contain;

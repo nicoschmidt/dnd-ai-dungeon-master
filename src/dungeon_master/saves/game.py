@@ -79,6 +79,10 @@ class SavedState(BaseModel):
     people: list[Acquaintance] = Field(
         default_factory=list, description="None in a game saved before anyone could be introduced."
     )
+    entered: list[str] = Field(
+        default_factory=list, description="None in a game saved before areas were recorded."
+    )
+    area: str | None = None
 
 
 class SavedGame(BaseModel):
@@ -110,6 +114,8 @@ def snapshot(state: SessionState) -> SavedState:
         plan=state.plan,
         revealed=state.revealed,
         people=state.people,
+        entered=state.entered,
+        area=state.area,
     ).model_copy(deep=True)
 
 
@@ -146,6 +152,7 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
                 ),
             )
         )
+    entered = [path for path in saved.entered if _is_there(adventure.resolve, path)]
     return SessionState(
         party=saved.party,
         encounter=saved.encounter,
@@ -154,6 +161,8 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
         plan=saved.plan,
         revealed=[p for p in saved.revealed if _is_there(partial(revealed_item, adventure), p)],
         people=[p for p in saved.people if _is_there(adventure.npc, p.id)],
+        entered=entered,
+        area=saved.area if saved.area in entered else None,
     )
 
 

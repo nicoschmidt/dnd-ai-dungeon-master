@@ -17,6 +17,7 @@ import { sendJson } from './sendJson.ts'
 import type { Viewable } from './shown/presentation.ts'
 import { ShownDialog } from './shown/ShownDialog.tsx'
 import { Viewer } from './shown/Viewer.tsx'
+import { SketchViewer } from './sketch/SketchViewer.tsx'
 import { openingFailed, shownItems, type TableState } from './stream/tableState.ts'
 import type { Connection } from './stream/useTableStream.ts'
 import { useKept } from './useKept.ts'
@@ -34,8 +35,10 @@ export function Game({ state, connection }: Props) {
   const [saves, setSaves] = useState<'save' | 'open' | null>(null)
   const [listingShown, setListingShown] = useState(false)
   const [viewed, setViewed] = useState<Viewable | null>(null)
+  const [viewingSketch, setViewingSketch] = useState(false)
   const [paneShare, setPaneShare] = useKept('state-pane-share', PANE_SHARE)
   const shown = shownItems(state)
+  const shownTitle = state.sketch ? t.sketch.list : t.shown.list
   // Every session begins with the opening; before that, the page is loading.
   const running = state.turns.length > 0
   const partyFixed = state.encounter !== null
@@ -92,9 +95,9 @@ export function Game({ state, connection }: Props) {
           )
         }
       >
-        {shown.length > 0 && (
+        {(shown.length > 0 || state.sketch) && (
           <button type="button" className="party-button" onClick={() => setListingShown(true)}>
-            {t.shown.list}
+            {shownTitle}
           </button>
         )}
         {state.party.length > 0 && <SavePartyButton party={state.party} />}
@@ -173,15 +176,24 @@ export function Game({ state, connection }: Props) {
       )}
       {listingShown && (
         <ShownDialog
+          title={shownTitle}
           items={shown}
+          sketch={state.sketch}
           onOpen={(item) => {
             setListingShown(false)
             setViewed(item)
+          }}
+          onOpenSketch={() => {
+            setListingShown(false)
+            setViewingSketch(true)
           }}
           onClose={() => setListingShown(false)}
         />
       )}
       {viewed && <Viewer item={viewed} onClose={() => setViewed(null)} />}
+      {viewingSketch && state.sketch && (
+        <SketchViewer sketch={state.sketch} onClose={() => setViewingSketch(false)} />
+      )}
       {saves === 'save' && <SaveDialog busy={state.busy} onClose={() => setSaves(null)} />}
       {saves === 'open' && <OpenDialog busy={state.busy} onClose={() => setSaves(null)} />}
     </div>

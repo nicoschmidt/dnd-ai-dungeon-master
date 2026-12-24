@@ -53,8 +53,8 @@ nothing arrives twice.
 
 A session that continues a saved game begins with the story so far, as the
 events that told it with each run of narration in one piece, then
-`party_updated`, `encounter_updated` and `people_updated`. The page needs no case of its own for
-it: it is a reload.
+`party_updated`, `encounter_updated`, `people_updated` and `sketch_updated`. The page
+needs no case of its own for it: it is a reload.
 
 Without `Last-Event-ID` — a fresh page, a reload, `curl -N` — the stream begins
 with the first event of the session, so a reloaded page rebuilds its narration
@@ -115,6 +115,7 @@ has a type off it, or when the stream sends one during a fight.
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
 | `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, and its `portrait`: the id to fetch it by, or `null` if there is none for the players. |
 | `people_updated` | `people` | Everyone the party has met, in that order, after the dungeon master introduced or named someone: each with a `portrait`, as for an opponent, and a `name`, which is a description such as "thin man" until the party learns the name. The person's id is not in it, since it tells the name. |
+| `sketch_updated` | `sketch` | [The players' map](#the-players-map), after the party entered an area or found a way. Always the whole sketch. Not sent while the package gives none of the areas entered a place on a map. |
 | `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
 | `shown` | `id`, `name`, `text`, `image`, `caption` | A handout or a picture the dungeon master gave the party. A handout has its `name` and its `text`, word for word, and an `image` if it has one for the players; a picture alone has only the `image` and its `caption`. `image` is the id to fetch it by. The page shows it in the current turn, opens it large, and lists everything shown so far. |
 | `no_session` | — | No session is running: the page shows [the start screen](#the-start-screen). The only event that belongs to no session. |
@@ -275,6 +276,32 @@ Fields with a default in `CharacterEntry` may be missing.
 A `portrait` is in the file as its id, not as an image. On another computer, the
 character has their initials until `DM_PORTRAITS_DIR` is copied there too.
 
+## The players' map
+
+A sketch of the areas the party has been in, drawn by
+`src/dungeon_master/session/sketch.py` from what the package says about its
+[maps](adventure-package.md#maps-and-the-partys-map) and never from the dungeon
+master's image. `areas` lists each area entered with its `number` in the order of
+entering, its `name`, and whether the party is `here`. `maps` has one entry for each
+map that shows any of them, without the map's id:
+
+- `boxes`: where the map shows an area, by its number. An area it shows in several
+  places has several.
+- `ways`: the ways the party knows, each from the edge of one box to the edge of
+  the next. A way to an area not entered yet has only its `start`, at the edge of
+  the known one.
+- `leads_away`, on a box: the ways that end further away on the map or on another
+  one, such as a stairway drawn beside the floor it leads to. Each is the number of
+  the area it leads to, or `null` while the party has not been there.
+
+All of them are measured in heights of the map, so the sketch keeps its
+proportions; the image's width and height are all that is read of it. A way that a
+secret hides is missing until the secret is revealed. Where a way leaves an area is
+worked out from the boxes, so it can be on another wall than the door is.
+
+The page draws it above the list of what has been shown, under **Map and
+handouts** in the header, and opens it large (`client/src/sketch/`).
+
 ## The dungeon master's tools
 
 The tools the agent may call. The combat tools' meaning is
@@ -297,6 +324,7 @@ does not name.
 | `end_turn` | — |
 | `end_encounter` | `outcome` |
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
+| `enter_area` | `path`, the area's, such as `old-mill/a3` |
 | `introduce_person` | `person_id`, as the adventure names the person, such as `miller-tobin`, and `known_as` while the party does not know their name |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
 
@@ -345,6 +373,12 @@ Every turn's prompt names those still without a name, so that the second call is
 not forgotten. Portraits need no tool of their own: an opponent's comes with its
 fight.
 
+**`enter_area` records where the party is.** The dungeon master calls it each
+time the party goes into an area, a known one included. The session holds the
+areas entered, in that order, and the current one. It refuses an area the scene's
+location does not have. Every turn's prompt says which area the party is in as far
+as the session knows, so that the next call is not forgotten.
+
 **A person can be an opponent.** When an area's encounter starts, a person of that
 area whose `stat_block` is one of its monsters is one of the opponents. They have
 the name the party knows them by, there and in the turn order, and their own
@@ -353,9 +387,9 @@ it has now, under the monster's name. A name given during the fight changes both
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or
 arguments that do not fit the schema before any handler runs, and it compares
-the party, the encounter and the people met before and after the handler. When
-one differs, it publishes `party_updated`, `encounter_updated` or
-`people_updated` with the new state. No
+the party, the encounter, the people met and the players' map before and after
+the handler. When one differs, it publishes `party_updated`, `encounter_updated`,
+`people_updated` or `sketch_updated` with the new state. No
 tool declares what it changes, so none can forget to say so.
 
 **The opponents' state is hidden.** Their hit points, conditions, initiative

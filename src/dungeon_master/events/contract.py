@@ -41,6 +41,7 @@ __all__ = [
     "SessionSave",
     "SessionStart",
     "Shown",
+    "SketchUpdated",
     "StartScreen",
     "TableError",
     "TableEvent",
@@ -55,6 +56,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from ..session.party import Character, CharacterEntry, PartyEntry
+from ..session.sketch import Sketch
 from ..session.state import Encounter
 
 CONTRACT_VERSION = 3
@@ -135,6 +137,13 @@ class PeopleUpdated(_Model):
     people: list[Person]
 
 
+class SketchUpdated(_Model):
+    """The players' map, after the party entered an area or found a way."""
+
+    type: Literal["sketch_updated"] = "sketch_updated"
+    sketch: Sketch
+
+
 class ReadAloudRevealed(_Model):
     """A read-aloud block the dungeon master revealed, word for word.
 
@@ -208,6 +217,7 @@ TableEvent = Annotated[
     | PartyUpdated
     | EncounterUpdated
     | PeopleUpdated
+    | SketchUpdated
     | ReadAloudRevealed
     | Shown
     | TableError
