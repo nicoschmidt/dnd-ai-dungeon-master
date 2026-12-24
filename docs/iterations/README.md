@@ -37,6 +37,7 @@ keep their structure:
 | [001b](001b-iterations-as-milestones.md) | Iterations as milestones | A session reads readiness and the plan from issues and milestones; the upgrade path left three gaps |
 | [002](002-one-scene-from-our-adventure.md) | One scene from the maintainer's own adventure | The content boundary holds: a private package, a public schema, secrets kept by structure; the first play with the real model found what no test could |
 | [002a](002a-a-game-that-starts-by-itself.md) | A game that starts by itself and is kept | A game survives a restart without the agent's transcript; what a turn must do belongs in that turn's prompt |
+| [002b](002b-pictures-at-the-table.md) | Pictures at the table | Faces, handouts and a map reach the table without giving the dungeon master's away; a criterion can be wrong, and only playing shows it |
 | [003](003-one-evening-of-play.md) | One evening through one chapter | Ingest from the scan, scene progression, resuming after a restart; planned to reach the MVP |
 
 An iteration found to be needed between two others takes the number before it
