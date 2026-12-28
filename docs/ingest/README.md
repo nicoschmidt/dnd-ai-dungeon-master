@@ -56,7 +56,7 @@ hard rules hold there too. It reads this procedure from the checkout beside it,
 4. **The tools.** In the content repository's virtual environment, install
    the engine with its ingest extra, from the checkout beside it:
    `pip install -e '../dnd-ai-dungeon-master[ingest]'`. That provides
-   `validate-adventure` and the four ingest commands ([below](#the-tools)).
+   `validate-adventure` and the five ingest commands ([below](#the-tools)).
 
 ## For each unit
 
@@ -148,10 +148,24 @@ a mistake. The rest is for the maintainer to judge in the review: an
 instruction to read a box aloud is rightly missing, and so is a sentence that
 became a connection. A `trigger` the session wrote itself is rightly on no page.
 
-Map regions and connections are estimated from the map image and reviewed
-like everything else. A map or a handout image is cut from the scan as an
+A map or a handout image is cut from the scan as an
 asset with its entry file: a map under `assets/maps/`, any other image under
 `assets/art/`.
+
+Map regions and connections are estimated from the map image and reviewed
+like everything else. For the regions, the session reads the fractions off a
+grid drawn on the map, and on a part of it where areas are small:
+
+```bash
+ingest-regions <map image> --grid
+ingest-regions <map image> --grid --box 0.3 0.3 0.3 0.25
+```
+
+Then it draws the regions it wrote, looks at them and corrects them:
+
+```bash
+ingest-regions adventures/<adventure-id>/package old-mill
+```
 
 ### 6. Decide what the book leaves open
 
@@ -174,7 +188,15 @@ decides:
 ### 7. Review and merge
 
 The maintainer reviews the package diff in the content repository's pull
-request. The pull request lists:
+request, and an area's regions by looking at them on the map, not by reading
+the fractions. The players' map is drawn from them, so a wrong one is seen at the
+table:
+
+```bash
+open $(ingest-regions adventures/<adventure-id>/package old-mill)
+```
+
+The pull request lists:
 
 - the pages;
 - the time per page;
@@ -187,7 +209,7 @@ The content repository's CI runs `validate-adventure` on every package
 
 ## The tools
 
-Four commands, none of which calls a model and none of which writes into a
+Five commands, none of which calls a model and none of which writes into a
 repository. `ingest-crop` and `ingest-recognise` take either one page image or a
 folder of scans with `--page` (the printed page) and `--offset` (scan number
 minus printed page).
@@ -200,6 +222,7 @@ number `page + offset`, such as `Scan-18.jpg`.
 | `ingest-recognise` | Reads the page with Apple's Vision framework and prints one line per recognised line, in reading order: `x`, `y`, `w`, `h` and the text, tab separated, as fractions of the page from its top left. Reading order is down the left column, then down the right; a line spanning both columns starts a new band. `--language` repeats, and without it the language is detected. The first run compiles a small Swift program into `~/Library/Caches/dnd-ai-dungeon-master/`, which takes about half a minute; after that, a page takes about a second. | 0 read, 2 failed, 3 not on macOS |
 | `ingest-compare` | Compares a transcription with `ingest-recognise` output, or with plain text, word by word. Markup, comments and punctuation are ignored, and a recognised word hyphenated at a line end is joined. It lists each difference with its line in the transcription, then the count. | 0 no difference, 1 differences, 2 a file cannot be read |
 | `ingest-coverage` | Compares the transcriptions of `--pages`, such as `3-5` or `14-18,69`, with the package, sentence by sentence and in both directions ([below](#what-ingest-coverage-compares)). It writes nothing. | 0 nothing to report, 1 findings, 2 something cannot be read |
+| `ingest-regions` | Draws every region of a location's areas on its map, one PNG for each map: a box in the area's colour, with its label, or its id if it has none. An area without a region is named on standard error. `--grid` adds a line at every 0.01 of the map, labelled at every 0.05, and then also takes a single image that is in no package. The labels along the top and bottom are fractions of the width, those along the sides of the height. `--box X Y W H` draws only a part; its labels are still fractions of the whole map. A small image is enlarged. `--out` is as for `ingest-crop`. It cannot read an SVG. | 0 written, 2 refused |
 
 Running heads, page numbers and footers appear in the recognition but not in
 the transcription, so they show up as "only in the recognition" at the start

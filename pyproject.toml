@@ -28,16 +28,18 @@ ingest-crop = "dungeon_master.ingest.crop:main"
 ingest-recognise = "dungeon_master.ingest.recognise:main"
 ingest-compare = "dungeon_master.ingest.compare:main"
 ingest-coverage = "dungeon_master.ingest.coverage:main"
+ingest-regions = "dungeon_master.ingest.regions:main"
 
 [project.optional-dependencies]
-# Cuts page images for ingest-crop. Only the maintainer's ingest needs it.
-ingest = ["pillow"]
+# Cuts page images for ingest-crop and draws on maps for ingest-regions. Only the
+# maintainer's ingest needs it. 10.1 is the first with a built-in font of any size.
+ingest = ["pillow>=10.1"]
 dev = [
     "httpx2",
     # Reads the committed adventure schemas as the content repository would.
     "jsonschema",
-    # ingest-crop's tests make their page images.
-    "pillow",
+    # The tests of ingest-crop and ingest-regions make their images.
+    "pillow>=10.1",
     "pytest",
     "pyyaml",
 ]

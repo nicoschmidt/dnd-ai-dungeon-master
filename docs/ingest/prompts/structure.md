@@ -68,7 +68,10 @@ as the format describes them:
 8. **Maps**: cut the map from the scan as an asset with its entry file.
    Estimate each area's `region` on it as fractions of the image: a list
    with one box, or one box for each place the map shows the area, such as
-   on two floors.
+   on two floors. Do not guess the fractions from the bare map. Read them off a
+   grid, `ingest-regions <map image> --grid`, and where areas are small off a
+   part of it, with `--box X Y W H`. The labels are fractions of the whole map
+   there too.
 9. **Formatting** as the format says: two-space indentation, keys in schema
    order, a newline at the end.
 
@@ -90,9 +93,20 @@ changed or put in the wrong place, first of all the visibility findings. Leave
 what is right as it is: an instruction to read a box aloud that is missing, a
 sentence that became a connection or a check, a `trigger` you wrote yourself.
 
+For a location with a map, draw the regions you wrote and look at the image:
+
+```bash
+ingest-regions adventures/<adventure-id>/package <location>
+```
+
+Correct every box that does not lie on its area, and every area it names as
+being without a region although a map shows it.
+
 **When done**, report to the maintainer:
 
 - the files written;
+- the path of the image with the regions, for the review, and each area
+  without one;
 - the open findings, each with the unit expected to resolve it;
 - the findings of `ingest-coverage` that are left, and why each is right;
 - every `<!-- note -->` from the transcriptions without a `fix`, and what you

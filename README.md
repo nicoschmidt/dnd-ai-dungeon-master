@@ -250,7 +250,7 @@ CI ([adventure-package.md](docs/adventure-package.md#validation)):
 ```
 
 The ingest tools (`ingest-crop`, `ingest-recognise`, `ingest-compare`,
-`ingest-coverage`) are installed with the `ingest` extra and described in
+`ingest-coverage`, `ingest-regions`) are installed with the `ingest` extra and described in
 [docs/ingest/](docs/ingest/README.md#the-tools).
 
 ## Code layout
@@ -268,7 +268,7 @@ per component of the [architecture](docs/architecture.md):
 | `dungeon_master.rules` | Rules core | neither a web framework nor the SDK |
 | `dungeon_master.session` | Session state | neither a web framework nor the SDK |
 | `dungeon_master.adventure` | AdventureRepository port, content models | rules core — neither a web framework nor the SDK |
-| `dungeon_master.ingest` | The ingest tools: crops, text recognition, comparison ([docs/ingest/](docs/ingest/README.md)) | neither a web framework nor the SDK: no model calls |
+| `dungeon_master.ingest` | The ingest tools: crops, text recognition, comparison, regions on a map ([docs/ingest/](docs/ingest/README.md)) | neither a web framework nor the SDK: no model calls |
 | `dungeon_master.journal` | The session journal ([docs/session-journal.md](docs/session-journal.md)) | neither a web framework nor the SDK |
 | `dungeon_master.saves` | The saved games ([docs/saved-games.md](docs/saved-games.md)) and the characters' portraits | adventure, events, rules core, session state — neither a web framework nor the SDK |
 
