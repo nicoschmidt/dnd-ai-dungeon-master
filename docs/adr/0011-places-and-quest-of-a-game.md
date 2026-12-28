@@ -1,6 +1,6 @@
 # ADR-0011: The state says where the party is and how its quest stands, and only tools change it
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-24
 - **Deciders:** Maintainer
 - **Supersedes:** —
