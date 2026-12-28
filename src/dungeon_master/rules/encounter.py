@@ -28,7 +28,8 @@ def next_turn(can_act: Sequence[bool], current: int | None, round: int) -> tuple
     """(next combatant's index, round). After the last combatant a new round begins.
 
     `can_act` holds, for each place in the turn order, whether that combatant
-    still takes turns: a downed opponent does not, and is passed over.
+    still takes turns: an opponent that is down or has left does not, and is
+    passed over.
     """
     if not any(can_act):
         raise ValueError("nobody in the turn order can act")
@@ -45,6 +46,7 @@ def next_turn(can_act: Sequence[bool], current: int | None, round: int) -> tuple
 class OpponentStatus:
     name: str
     current_hit_points: int
+    left: bool = False
 
 
 @dataclass(frozen=True)
@@ -63,15 +65,18 @@ def check_outcome(
 ) -> Refused | None:
     """Refuse an outcome the state contradicts, so the two cannot disagree.
 
-    `opponent_defeated` means every opponent of the encounter is down.
+    `opponent_defeated` means every opponent that has not left the fight is
+    down, and at least one is.
     """
-    standing = [o for o in opponents if o.current_hit_points > 0]
+    standing = [o for o in opponents if o.current_hit_points > 0 and not o.left]
     if outcome == "opponent_defeated" and standing:
         return Refused(
             "Still standing: "
             + ", ".join(f"{o.name} ({o.current_hit_points} hit points)" for o in standing)
             + "."
         )
+    if outcome == "opponent_defeated" and all(o.current_hit_points > 0 for o in opponents):
+        return Refused("No opponent is down: all of them have left the fight.")
     if outcome == "party_defeated":
         conscious = [c.name for c in party if c.conscious]
         if conscious:

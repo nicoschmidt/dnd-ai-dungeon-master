@@ -299,6 +299,39 @@ async def test_leaving_a_game_keeps_it_and_it_goes_on_saving_itself(adventures: 
     assert saved.game == left
 
 
+async def test_an_opponent_that_left_the_fight_stays_away_in_a_continued_game(
+    adventures: Path,
+) -> None:
+    leaves = (Call("opponent_leaves", {"opponent_id": "mill-rat-2"}), Say("It is gone."))
+    first = Evening(adventures, OPENING, FIGHT, leaves)
+    await first.start()
+    await first.declare("We move the sacks")
+    await first.declare("We let it run")
+
+    second = Evening(adventures)
+    await second.resume()
+
+    state = second.session.state
+    assert [o.left for o in state.opponents] == [False, True]
+    assert [o.left for o in state.encounter.opponents] == [False, True]
+
+
+async def test_in_a_fight_saved_before_one_could_leave_nobody_has(adventures: Path) -> None:
+    first = Evening(adventures, OPENING, FIGHT)
+    await first.start()
+    await first.declare("We move the sacks")
+
+    def older(raw: dict) -> None:
+        for opponent in (*raw["state"]["opponents"], *raw["state"]["encounter"]["opponents"]):
+            del opponent["left"]
+
+    change(file_of(first, adventures), older)
+    second = Evening(adventures)
+
+    assert await second.resume() == 204
+    assert second.session.state == first.session.state
+
+
 async def test_a_changed_party_is_saved(adventures: Path) -> None:
     first = Evening(adventures, OPENING)
     await first.start()

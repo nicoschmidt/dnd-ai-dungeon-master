@@ -33,13 +33,17 @@ class Combatant(BaseModel):
 
 
 class EncounterOpponent(BaseModel):
-    """One opponent as the table may know it: who it is, and whether it is down."""
+    """One opponent as the table may know it: who it is, and whether it is down or has left."""
 
     model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
     id: str = Field(description="Unique in the encounter: ogre, or mill-rat-2 among several.")
     name: str = Field(description="As the table reads it: Ogre, or Mill Rat 2 among several.")
     down: bool = Field(description="At 0 hit points: it takes no more turns.")
+    left: bool = Field(
+        default=False,
+        description="Out of the fight without being down: it fled, surrendered or was driven off.",
+    )
     portrait: str | None = Field(
         default=None, description="The id to ask /api/session/assets for, if it has one."
     )
@@ -90,12 +94,19 @@ class OpponentState:
     initiative: RollRecord
     conditions: list[Condition] = field(default_factory=list)
     attacks_this_turn: int = 0
+    left: bool = False
+    """Whether it is out of a fight that goes on, without being down: it fled, for one."""
     person: str | None = None
     """The id of the person it is, if it is one of the adventure's. Its name is then theirs."""
 
     @property
     def down(self) -> bool:
         return self.current_hit_points == 0
+
+    @property
+    def standing(self) -> bool:
+        """Whether it still takes part in the fight."""
+        return not self.down and not self.left
 
 
 @dataclass

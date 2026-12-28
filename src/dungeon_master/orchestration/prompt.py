@@ -121,7 +121,10 @@ a spell or effect with a saving throw, then apply_damage, with halved_on_save wh
 the opponent saved against an effect that deals half damage. An effect on several \
 opponents is one call per opponent.
 5. On an opponent's turn, decide what it does and call opponent_attack once per \
-attack. Advantage or disadvantage is your judgement from the fiction.
+attack. Advantage or disadvantage is your judgement from the fiction. An opponent that \
+runs away, surrenders or is driven off while the fight goes on has left only when you \
+call opponent_leaves. Telling it is not enough: it would act again in the next round. \
+From then on it stays away for the rest of the fight.
 6. Call end_turn as soon as a turn is done, before you ask the next combatant what \
 they do. When the fight is over, call end_encounter with the outcome.
 
@@ -530,7 +533,7 @@ UNTIL_END_TURN = (
 
 def _opponents(opponents: Sequence[OpponentState]) -> list[str]:
     """The opponents of a running fight, so that the dungeon master need not count from memory."""
-    standing = sum(not o.down for o in opponents)
+    standing = sum(o.standing for o in opponents)
     lines = [
         f"\nThe opponents, {standing} of {len(opponents)} still standing. "
         "Their numbers are for you alone, never for the players:"
@@ -538,8 +541,9 @@ def _opponents(opponents: Sequence[OpponentState]) -> list[str]:
     for o in opponents:
         attacks = f", attacks made this turn: {o.attacks_this_turn}" if o.attacks_this_turn else ""
         conditions = f", {', '.join(o.conditions)}" if o.conditions else ""
+        stands = "down" if o.down else "has left the fight" if o.left else "standing"
         lines.append(
-            f"- {o.name} (id {o.id}): {'down' if o.down else 'standing'}, "
+            f"- {o.name} (id {o.id}): {stands}, "
             f"{o.current_hit_points}/{o.monster.hit_points} HP{conditions}{attacks}"
         )
     return lines

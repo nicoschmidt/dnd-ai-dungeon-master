@@ -34,7 +34,7 @@ function stateFrom(...events: TableEvent[]): TableState {
 }
 
 const ogre: Encounter = {
-  opponents: [{ id: 'ogre', name: 'Ogre', down: false, portrait: null }],
+  opponents: [{ id: 'ogre', name: 'Ogre', down: false, left: false, portrait: null }],
   round: 2,
   turn_order: [
     { kind: 'character', id: 'brann', name: 'Brann' },
@@ -198,8 +198,8 @@ describe('StatusPanel', () => {
     const rats: Encounter = {
       ...ogre,
       opponents: [
-        { id: 'mill-rat-1', name: 'Mill Rat 1', down: true, portrait: null },
-        { id: 'mill-rat-2', name: 'Mill Rat 2', down: false, portrait: null },
+        { id: 'mill-rat-1', name: 'Mill Rat 1', down: true, left: false, portrait: null },
+        { id: 'mill-rat-2', name: 'Mill Rat 2', down: false, left: false, portrait: null },
       ],
       turn_order: [
         { kind: 'character', id: 'brann', name: 'Brann' },
@@ -222,12 +222,33 @@ describe('StatusPanel', () => {
     expect([first.className, second.className]).toEqual(['down', ''])
   })
 
+  it('tells an opponent that has left apart from one that is down', () => {
+    const rats: Encounter = {
+      ...ogre,
+      opponents: [
+        { id: 'mill-rat-1', name: 'Mill Rat 1', down: true, left: false, portrait: null },
+        { id: 'mill-rat-2', name: 'Mill Rat 2', down: false, left: true, portrait: null },
+      ],
+      turn_order: [
+        { kind: 'opponent', id: 'mill-rat-1', name: 'Mill Rat 1' },
+        { kind: 'opponent', id: 'mill-rat-2', name: 'Mill Rat 2' },
+        { kind: 'character', id: 'brann', name: 'Brann' },
+      ],
+      current_turn: 2,
+    }
+    renderPanel(stateFrom({ type: 'encounter_updated', encounter: rats }))
+
+    const [down, gone] = turnOrder()
+    expect([down.className, down.querySelector('.opponent')?.textContent]).toEqual(['down', 'down'])
+    expect([gone.className, gone.querySelector('.opponent')?.textContent]).toEqual(['gone', 'gone'])
+  })
+
   it('lists the opponents with their portraits before the turn order is fixed', () => {
     const rolling: Encounter = {
       ...ogre,
       opponents: [
-        { id: 'mill-rat-1', name: 'Mill Rat 1', down: false, portrait: 'rat' },
-        { id: 'mill-rat-2', name: 'Mill Rat 2', down: false, portrait: 'rat' },
+        { id: 'mill-rat-1', name: 'Mill Rat 1', down: false, left: false, portrait: 'rat' },
+        { id: 'mill-rat-2', name: 'Mill Rat 2', down: false, left: false, portrait: 'rat' },
       ],
       round: 0,
       turn_order: [],

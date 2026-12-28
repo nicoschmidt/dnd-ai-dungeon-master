@@ -81,7 +81,7 @@ state pane, beside the narration. It renders the party, the encounter and the
 people the party has met from that state, which is to say from `party_updated`,
 `encounter_updated` and `people_updated` and nothing else: one card per
 character; the opponents by name and portrait, in the turn order once it is
-fixed, those that are down marked, whoever acts now marked; and the people by
+fixed, those that are down or have left marked, whoever acts now marked; and the people by
 name and portrait. A portrait, a character's own included, opens large, and where there is none, or it does
 not load, the initials stand in its place. The fight, the party and the people each
 have a switch between small round portraits and large square ones. The pane grows with the
@@ -113,7 +113,7 @@ has a type off it, or when the stream sends one during a fight.
 | `narration_delta` | `turn_id`, `text` | The next piece of narration, in the order the model wrote it. Concatenating the deltas of a turn gives its narration. |
 | `turn_finished` | `turn_id` | The dungeon master is done with this turn. The next action may be declared. Sent after every `turn_started`, also when the turn failed. |
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
-| `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, and its `portrait`: the id to fetch it by, or `null` if there is none for the players. |
+| `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, whether it has `left` a fight that goes on, and its `portrait`: the id to fetch it by, or `null` if there is none for the players. |
 | `people_updated` | `people` | Everyone the party has met, in that order, after the dungeon master introduced or named someone: each with a `portrait`, as for an opponent, and a `name`, which is a description such as "thin man" until the party learns the name. The person's id is not in it, since it tells the name. |
 | `sketch_updated` | `sketch` | [The players' map](#the-players-map), after the party entered an area or found a way. Always the whole sketch. Not sent while the package gives none of the areas entered a place on a map. |
 | `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
@@ -131,7 +131,7 @@ else (ADR-0005, commitment 2).
 
 **The encounter** carries what [docs/domain/combat.md](domain/combat.md)
 makes public: the opponents, each with its id, its name and whether it is
-down; the round (0 until the turn order is fixed); the turn order as a list of
+down or has left the fight; the round (0 until the turn order is fixed); the turn order as a list of
 combatants, an opponent under its own id; the index of whoever acts now; and
 the outcome once it has ended. The opponents' armour class and hit points are
 not in it.
@@ -322,6 +322,7 @@ does not name.
 | `set_temporary_hit_points` | `character_id`, `amount` |
 | `add_condition`, `remove_condition` | `target`, `condition` |
 | `end_turn` | — |
+| `opponent_leaves` | `opponent_id` |
 | `end_encounter` | `outcome` |
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
 | `enter_area` | `path`, the area's, such as `old-mill/a3` |
@@ -345,14 +346,17 @@ the outcome in the fiction.
 opponents of a monster that comes more than once (`mill-rat-1`, `mill-rat-2`);
 one that comes once keeps the monster's id. `opponent_id` and `target` take
 `opponent` for the only opponent, and a tool refuses it while there are
-several, naming them. A downed opponent takes no more turns, and every action
-against it but a condition is refused. `mode` is `normal`, `advantage` or
+several, naming them. An opponent that is down, or that has left the fight through
+`opponent_leaves`, takes no more turns, and every action against it but a condition
+is refused. `mode` is `normal`, `advantage` or
 `disadvantage`. `damage_type`, `ability`, `condition` and `outcome` take the
 SRD's names, in lower case.
 
-In a fight, the results of `resolve_player_attack`, `opponent_attack` and
-`apply_damage` carry a `note` that says whose turn is still running and that
-`end_turn` ends it, because nothing else in the result would.
+In a fight, the results of `resolve_player_attack`, `opponent_attack`,
+`apply_damage` and `opponent_leaves` carry a `note` that says whose turn is still
+running and that `end_turn` ends it, because nothing else in the result would.
+`opponent_leaves` also returns who is `still_standing`; when nobody is, its `note`
+asks for `end_encounter`.
 
 **`reveal` is how adventure text reaches the table.** The session holds the
 paths the party has discovered, in the order revealed, empty at the start.
@@ -408,8 +412,9 @@ tool declares what it changes, so none can forget to say so.
 and the attacks each has made this turn are session state the `ToolBox` does
 not compare, so no change to them produces an event on the table's stream. The
 table learns of the opponents from `encounter_updated` — their names, their
-portraits, their places in the turn order and whether they are down — and from the narration. Results go to the model, which is
-the dungeon master and may know everything.
+portraits, their places in the turn order and whether they are down or have left —
+and from the narration. Results go to the model, which is the dungeon master and may
+know everything.
 
 **Every roll the code makes is in the result**, under `rolls`: purpose,
 expression, every die, the kept die, modifier, mode and total. The dice are

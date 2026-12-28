@@ -146,8 +146,9 @@ The hidden events:
 
 - `opponent_updated`, one per opponent that changed, with its `id`, `monster`
   id, `name`, `armour_class`, `current_hit_points`, `max_hit_points`,
-  `conditions`, `attacks_this_turn` and `initiative` total, written whenever
-  any of them changes.
+  `conditions`, `attacks_this_turn`, whether it has `left` the fight, and
+  `initiative` total, written whenever any of them changes. A journal written before
+  an opponent could leave has no `left`.
 - `revealed`, one per `reveal` call that added to what the party has
   discovered, with the `paths` it added in the order revealed: a secret's
   path, then its `on_discovery` blocks', or the id of a handout or an image. Each

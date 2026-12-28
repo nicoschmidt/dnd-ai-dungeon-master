@@ -132,6 +132,12 @@ class EndTurn(Arguments):
     pass
 
 
+class OpponentLeaves(Arguments):
+    opponent_id: str = Field(
+        default=OPPONENT, description="The opponent who leaves. " + OPPONENT_DESCRIPTION
+    )
+
+
 class EndEncounter(Arguments):
     outcome: Outcome
 

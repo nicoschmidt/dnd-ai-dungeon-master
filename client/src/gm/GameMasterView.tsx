@@ -106,7 +106,10 @@ function OpponentPanel({ opponents }: { opponents: Opponent[] }) {
       ) : (
         opponents.map((opponent) => (
           <div key={opponent.id} className="gm-opponent">
-            <p className="gm-name">{opponent.name}</p>
+            <p className="gm-name">
+              {opponent.name}
+              {opponent.left && ` (${t.state.gone})`}
+            </p>
             <dl className="gm-facts">
               <dt>{t.gm.armourClass}</dt>
               <dd>{opponent.armour_class}</dd>

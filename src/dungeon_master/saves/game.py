@@ -62,6 +62,9 @@ class SavedOpponent(BaseModel):
     initiative: RollRecord
     conditions: list[Condition]
     attacks_this_turn: int
+    left: bool = Field(
+        default=False, description="False in a fight saved before an opponent could leave one."
+    )
     person: str | None = Field(
         default=None, description="Not known in a fight saved before opponents could be people."
     )
@@ -106,6 +109,7 @@ def snapshot(state: SessionState) -> SavedState:
                 initiative=o.initiative,
                 conditions=o.conditions,
                 attacks_this_turn=o.attacks_this_turn,
+                left=o.left,
                 person=o.person,
             )
             for o in state.opponents
@@ -145,6 +149,7 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
                 initiative=opponent.initiative,
                 conditions=opponent.conditions,
                 attacks_this_turn=opponent.attacks_this_turn,
+                left=opponent.left,
                 person=(
                     opponent.person
                     if opponent.person and _is_there(adventure.npc, opponent.person)

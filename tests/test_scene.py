@@ -295,6 +295,7 @@ def test_the_scene_and_the_fight_share_the_rules_of_the_game() -> None:
         "call start_encounter: with the encounter's path when the adventure names the fight",
         "otherwise with each monster's id and how many of it there are",
         "Call end_turn as soon as a turn is done, before you ask the next combatant",
+        "while the fight goes on has left only when you call opponent_leaves.",
         "Every hit on the dying character is a failure",
         "at three failures the character is dead (add_condition dead)",
     ):

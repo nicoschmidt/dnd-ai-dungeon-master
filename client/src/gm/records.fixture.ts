@@ -19,6 +19,7 @@ export const ogre: Opponent = {
   max_hit_points: 68,
   conditions: ['prone'],
   attacks_this_turn: 0,
+  left: false,
   initiative: 10,
 }
 

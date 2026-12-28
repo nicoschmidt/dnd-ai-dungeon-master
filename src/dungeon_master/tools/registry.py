@@ -93,6 +93,13 @@ TOOLS: tuple[ToolSpec, ...] = (
         handlers.end_turn,
     ),
     ToolSpec(
+        "opponent_leaves",
+        "Take one opponent out of a fight that goes on: it has fled, surrendered or been driven "
+        "off. It takes no more turns and cannot be attacked. Refused for one that is down.",
+        schemas.OpponentLeaves,
+        handlers.opponent_leaves,
+    ),
+    ToolSpec(
         "end_encounter",
         "End the encounter with an outcome. Refused when the outcome contradicts the state.",
         schemas.EndEncounter,

@@ -436,3 +436,120 @@ def test_damage_without_a_running_turn_says_nothing_of_one() -> None:
 
     assert without.ok and not_fixed.ok
     assert "note" not in without.data and "note" not in not_fixed.data
+
+
+# Leaving a fight that goes on (#162).
+
+GONE = "Mill Rat 1 has left the fight and takes no more part."
+
+
+def test_an_opponent_leaves_on_its_own_turn_and_end_turn_still_ends_it(table: Table) -> None:
+    table.two_rats()
+    table.call("end_turn")
+    table.published.clear()
+
+    left = table.call("opponent_leaves", opponent_id="mill-rat-1")
+
+    assert left.ok, left.reason
+    assert (left.data["left"], left.data["still_standing"]) == ("Mill Rat 1", ["Mill Rat 2"])
+    assert left.data["note"].startswith("It is still Mill Rat 1's turn. When it is done, call end_")
+    assert table.acting() == "mill-rat-1"
+    (gone,) = table.published
+    assert gone.encounter.opponents == [
+        EncounterOpponent(id="mill-rat-1", name="Mill Rat 1", down=False, left=True),
+        EncounterOpponent(id="mill-rat-2", name="Mill Rat 2", down=False),
+    ]
+    updates = [
+        r.event.opponent
+        for r in table.journal.records
+        if isinstance(r, StateEvent) and isinstance(r.event, OpponentUpdated)
+    ]
+    assert (updates[-1].id, updates[-1].left) == ("mill-rat-1", True)
+    order = []
+    for _ in range(4):
+        table.call("end_turn")
+        order.append(table.acting())
+    assert order == ["mill-rat-2", "mira", "brann", "mill-rat-2"]
+
+
+def test_an_opponent_leaves_on_anothers_turn_and_nothing_reaches_it_any_more(
+    table: Table,
+) -> None:
+    table.two_rats()
+
+    left = table.call("opponent_leaves", opponent_id="mill-rat-1")
+    refused = [
+        table.call(
+            "resolve_player_attack", character_id="brann", total=17, opponent_id="mill-rat-1"
+        ),
+        table.call("opponent_saving_throw", opponent_id="mill-rat-1", ability="dexterity", dc=12),
+        table.call("apply_damage", target="mill-rat-1", amount=3, damage_type="fire"),
+        table.call("opponent_attack", opponent_id="mill-rat-1", attack="Bite", target_id="mira"),
+        table.call("opponent_leaves", opponent_id="mill-rat-1"),
+    ]
+    table.call("end_turn")
+
+    assert left.data["note"].startswith("It is still Brann's turn.")
+    assert [(r.ok, r.reason) for r in refused] == [(False, GONE)] * 5
+    assert table.state.opponents[0].current_hit_points == 7
+    assert table.acting() == "mill-rat-2"
+
+
+def test_when_the_last_one_standing_leaves_the_result_says_to_end_the_fight(table: Table) -> None:
+    table.two_rats()
+    table.call("apply_damage", target="mill-rat-1", amount=7, damage_type="slashing")
+
+    last = table.call("opponent_leaves", opponent_id="mill-rat-2")
+
+    assert last.data["still_standing"] == []
+    assert "call end_encounter" in last.data["note"]
+    assert table.call("end_encounter", outcome="opponent_defeated").ok
+
+
+def test_when_all_have_left_they_fled_and_were_not_defeated(table: Table) -> None:
+    table.two_rats()
+    for rat in ("mill-rat-1", "mill-rat-2"):
+        assert table.call("opponent_leaves", opponent_id=rat).ok
+
+    defeated = table.call("end_encounter", outcome="opponent_defeated")
+
+    assert defeated.reason == "No opponent is down: all of them have left the fight."
+    assert table.call("end_encounter", outcome="opponent_fled").ok
+
+
+def test_one_that_leaves_before_the_turn_order_is_fixed_gets_no_turn(table: Table) -> None:
+    table.start({"monster": "mill-rat", "count": 2}, initiative=(18, 3))
+
+    left = table.call("opponent_leaves", opponent_id="mill-rat-1")
+    table.call("record_initiative", character_id="brann", total=16, dexterity_modifier=1)
+    table.call("record_initiative", character_id="mira", total=5, dexterity_modifier=0)
+
+    assert left.ok and "note" not in left.data
+    assert table.encounter.turn_order[0].id == "mill-rat-1"
+    assert table.acting() == "brann"
+
+
+def test_leaving_is_refused_for_one_that_is_down_and_without_a_fight(table: Table) -> None:
+    before = table.call("opponent_leaves")
+    table.two_rats()
+    table.call("apply_damage", target="mill-rat-1", amount=7, damage_type="slashing")
+    down = table.call("opponent_leaves", opponent_id="mill-rat-1")
+    unnamed = table.call("opponent_leaves")
+    table.call("end_encounter", outcome="parley")
+    after = table.call("opponent_leaves", opponent_id="mill-rat-2")
+
+    assert before.reason.startswith("No encounter has started.")
+    assert down.reason == "Mill Rat 1 is down: it takes no more part in the fight."
+    assert unnamed.reason.startswith("There are 2 opponents: name one by its id.")
+    assert after.reason.startswith("The encounter has ended.")
+    assert not any(o.left for o in table.state.opponents)
+
+
+def test_the_turns_prompt_lists_one_that_has_left_and_does_not_count_it(table: Table) -> None:
+    table.two_rats()
+    table.call("opponent_leaves", opponent_id="mill-rat-1")
+
+    prompt = told(table)
+
+    assert "The opponents, 1 of 2 still standing." in prompt
+    assert "- Mill Rat 1 (id mill-rat-1): has left the fight, 7/7 HP\n" in prompt

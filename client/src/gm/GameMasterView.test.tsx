@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { JournalRecord } from '../contract/journal.ts'
 import { GameMasterView } from './GameMasterView.tsx'
-import { session } from './records.fixture.ts'
+import { ogre, session } from './records.fixture.ts'
 import { sceneStarted, trapdoorRevealed } from './scene.fixture.ts'
 
 // jsdom has no EventSource. This one records what was opened and lets a test
@@ -92,6 +92,26 @@ describe('the game master view', () => {
     expect(opponent.getByText('11')).toBeTruthy()
     expect(opponent.getByText('59 / 68')).toBeTruthy()
     expect(opponent.getByText('prone')).toBeTruthy()
+  })
+
+  it('says which opponent has left the fight', async () => {
+    const source = await live()
+    expect(screen.queryByText('Ogre (gone)')).toBeNull()
+
+    act(() =>
+      source.deliver({
+        seq: 900,
+        at: '2026-12-21T19:50:00Z',
+        session_id: 's1',
+        version: 1,
+        type: 'state_event',
+        stream: 'game_master',
+        event: { type: 'opponent_updated', opponent: { ...ogre, left: true } },
+        tool_call: null,
+      }),
+    )
+
+    expect(screen.getByText('Ogre (gone)')).toBeTruthy()
   })
 
   it('shows the current plan and keeps the earlier ones', async () => {

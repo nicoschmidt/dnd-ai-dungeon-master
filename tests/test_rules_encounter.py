@@ -49,6 +49,18 @@ def test_opponent_defeated_is_refused_while_any_opponent_stands() -> None:
     assert check_outcome("opponent_defeated", [OpponentStatus("Ogre", 0)], [UP]) is None
 
 
+def test_an_opponent_that_left_does_not_stand_in_the_way_of_defeated() -> None:
+    down, gone = OpponentStatus("Mill Rat 1", 0), OpponentStatus("Mill Rat 2", 3, left=True)
+
+    assert check_outcome("opponent_defeated", [down, gone], [UP]) is None
+    assert check_outcome("opponent_fled", [down, gone], [UP]) is None
+
+    all_gone = check_outcome("opponent_defeated", [gone], [UP])
+    assert isinstance(all_gone, Refused)
+    assert all_gone.reason == "No opponent is down: all of them have left the fight."
+    assert check_outcome("opponent_fled", [gone], [UP]) is None
+
+
 def test_party_defeated_is_refused_while_anyone_is_conscious() -> None:
     refused = check_outcome("party_defeated", OGRE, [DOWN, UP, DEAD])
 

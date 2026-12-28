@@ -799,7 +799,8 @@ button.avatar {
   color: var(--text-faint);
 }
 
-.turn-order .down .avatar {
+.turn-order .down .avatar,
+.turn-order .gone .avatar {
   filter: grayscale(1);
   opacity: 0.5;
 }
@@ -807,6 +808,10 @@ button.avatar {
 .turn-order .down .name {
   color: var(--text-faint);
   text-decoration: line-through;
+}
+
+.turn-order .gone .name {
+  color: var(--text-faint);
 }
 
 .people {
