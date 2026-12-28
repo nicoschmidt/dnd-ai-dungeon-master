@@ -53,7 +53,7 @@ describe('the game master state', () => {
       event: {
         type: 'encounter_updated',
         encounter: {
-          opponents: [first, ...more].map((id) => ({ id, name: id, down: false })) as [
+          opponents: [first, ...more].map((id) => ({ id, name: id, down: false, left: false })) as [
             EncounterOpponent,
             ...EncounterOpponent[],
           ],

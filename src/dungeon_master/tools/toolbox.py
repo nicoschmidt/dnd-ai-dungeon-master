@@ -190,6 +190,7 @@ class ToolBox:
                     max_hit_points=o.monster.hit_points,
                     conditions=list(o.conditions),
                     attacks_this_turn=o.attacks_this_turn,
+                    left=o.left,
                     initiative=o.initiative.total,
                 )
                 for o in self._state.opponents

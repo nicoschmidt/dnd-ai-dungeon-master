@@ -255,12 +255,14 @@ def _opponent(state: SessionState, opponent_id: str) -> OpponentState | ToolResu
 
 
 def _standing(state: SessionState, opponent_id: str) -> OpponentState | ToolResult:
-    """An opponent that may still act and be fought: one not yet down."""
+    """An opponent that may still act and be fought: neither down nor out of the fight."""
     opponent = _opponent(state, opponent_id)
     if isinstance(opponent, ToolResult):
         return opponent
     if opponent.down:
         return ToolResult.refused(f"{opponent.name} is down: it takes no more part in the fight.")
+    if opponent.left:
+        return ToolResult.refused(f"{opponent.name} has left the fight and takes no more part.")
     return opponent
 
 
@@ -287,8 +289,8 @@ def _turn_goes_on(state: SessionState) -> dict[str, str]:
 
 def _can_act(state: SessionState, encounter: Encounter) -> list[bool]:
     """For each place in the turn order, whether it still takes turns."""
-    down = {o.id for o in state.opponents if o.down}
-    return [not (c.kind == "opponent" and c.id in down) for c in encounter.turn_order]
+    out = {o.id for o in state.opponents if not o.standing}
+    return [not (c.kind == "opponent" and c.id in out) for c in encounter.turn_order]
 
 
 def _public(context: ToolContext) -> list[EncounterOpponent]:
@@ -297,6 +299,7 @@ def _public(context: ToolContext) -> list[EncounterOpponent]:
             id=o.id,
             name=o.name,
             down=o.down,
+            left=o.left,
             portrait=_portrait_of_opponent(context.adventure, o),
         )
         for o in context.state.opponents
@@ -554,6 +557,24 @@ def end_turn(context: ToolContext, args: schemas.EndTurn) -> ToolResult:
     return ToolResult.done(round=round, acting=_acting(encounter).name)
 
 
+def opponent_leaves(context: ToolContext, args: schemas.OpponentLeaves) -> ToolResult:
+    state = context.state
+    opponent = _standing(state, args.opponent_id)
+    if isinstance(opponent, ToolResult):
+        return opponent
+    opponent.left = True
+    assert state.encounter is not None
+    state.encounter.opponents = _public(context)
+    standing = [o.name for o in state.opponents if o.standing]
+    note = _turn_goes_on(state) if standing else {"note": NOBODY_STANDS_NOTE}
+    return ToolResult.done(left=opponent.name, still_standing=standing, **note)
+
+
+NOBODY_STANDS_NOTE = (
+    "No opponent is left in the fight. If nothing else keeps it going, call end_encounter."
+)
+
+
 def end_encounter(context: ToolContext, args: schemas.EndEncounter) -> ToolResult:
     state = context.state
     encounter = _running(state)
@@ -561,7 +582,7 @@ def end_encounter(context: ToolContext, args: schemas.EndEncounter) -> ToolResul
         return encounter
     refused = check_outcome(
         args.outcome,
-        [OpponentStatus(o.name, o.current_hit_points) for o in state.opponents],
+        [OpponentStatus(o.name, o.current_hit_points, o.left) for o in state.opponents],
         [CharacterStatus(c.name, c.current_hit_points, set(c.conditions)) for c in state.party],
     )
     if refused:

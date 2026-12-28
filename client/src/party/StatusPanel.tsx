@@ -90,7 +90,7 @@ interface FightProps {
   onOpen: (item: Viewable) => void
 }
 
-// The opponents appear by name and portrait, and as down once they are: their
+// The opponents appear by name and portrait, and as down or gone once they are: their
 // numbers are hidden information and are not in `encounter_updated` at all.
 // Until the turn order is fixed, they are listed alone.
 function Fight({ encounter, party, onOpen }: FightProps) {
@@ -124,7 +124,7 @@ function Fight({ encounter, party, onOpen }: FightProps) {
           return (
             <li
               key={`${kind}:${id}`}
-              className={opponent?.down ? 'down' : undefined}
+              className={opponent?.down ? 'down' : opponent?.left ? 'gone' : undefined}
               aria-current={combatant === current ? 'step' : undefined}
             >
               {ordered && (
@@ -149,7 +149,11 @@ function Fight({ encounter, party, onOpen }: FightProps) {
               ) : (
                 kind === 'opponent' && (
                   <span className="opponent">
-                    {opponent?.down ? t.state.down : t.state.opponent}
+                    {opponent?.down
+                      ? t.state.down
+                      : opponent?.left
+                        ? t.state.gone
+                        : t.state.opponent}
                   </span>
                 )
               )}

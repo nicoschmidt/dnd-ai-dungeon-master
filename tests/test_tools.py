@@ -31,6 +31,7 @@ NAMED_IN_THE_SPECIFICATION = {
     "add_condition",
     "remove_condition",
     "end_turn",
+    "opponent_leaves",
     "end_encounter",
     "reveal",
     "introduce_person",

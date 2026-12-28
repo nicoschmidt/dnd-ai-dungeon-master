@@ -160,6 +160,7 @@ export const en = {
     onTurn: 'on turn',
     opponent: 'opponent',
     down: 'down',
+    gone: 'gone',
     ended: 'Ended',
     rollingInitiative: 'Rolling initiative',
     round: (round: number) => `Round ${round}`,

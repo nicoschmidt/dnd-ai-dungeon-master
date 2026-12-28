@@ -153,6 +153,7 @@ export const de: Strings = {
     onTurn: 'am Zug',
     opponent: 'Gegner',
     down: 'außer Gefecht',
+    gone: 'nicht mehr dabei',
     ended: 'Beendet',
     rollingInitiative: 'Initiative wird gewürfelt',
     round: (round) => `Runde ${round}`,

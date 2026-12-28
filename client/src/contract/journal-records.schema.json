@@ -314,7 +314,7 @@
     },
     "EncounterOpponent": {
       "additionalProperties": false,
-      "description": "One opponent as the table may know it: who it is, and whether it is down.",
+      "description": "One opponent as the table may know it: who it is, and whether it is down or has left.",
       "properties": {
         "id": {
           "description": "Unique in the encounter: ogre, or mill-rat-2 among several.",
@@ -326,6 +326,11 @@
         },
         "down": {
           "description": "At 0 hit points: it takes no more turns.",
+          "type": "boolean"
+        },
+        "left": {
+          "default": false,
+          "description": "Out of the fight without being down: it fled, surrendered or was driven off.",
           "type": "boolean"
         },
         "portrait": {
@@ -345,6 +350,7 @@
         "id",
         "name",
         "down",
+        "left",
         "portrait"
       ],
       "title": "EncounterOpponent",
@@ -655,6 +661,11 @@
         "attacks_this_turn": {
           "type": "integer"
         },
+        "left": {
+          "default": false,
+          "description": "Out of the fight without being down: it fled, surrendered or was driven off.",
+          "type": "boolean"
+        },
         "initiative": {
           "description": "The initiative total its stat block rolled.",
           "type": "integer"
@@ -669,6 +680,7 @@
         "max_hit_points",
         "conditions",
         "attacks_this_turn",
+        "left",
         "initiative"
       ],
       "title": "Opponent",

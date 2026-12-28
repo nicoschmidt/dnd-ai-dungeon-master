@@ -116,6 +116,10 @@ class Opponent(BaseModel):
     max_hit_points: int
     conditions: list[Condition]
     attacks_this_turn: int
+    left: bool = Field(
+        default=False,
+        description="Out of the fight without being down: it fled, surrendered or was driven off.",
+    )
     initiative: int = Field(description="The initiative total its stat block rolled.")
 
 

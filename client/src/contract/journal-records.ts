@@ -382,7 +382,7 @@ export interface Encounter {
   outcome: ('opponent_defeated' | 'opponent_fled' | 'party_fled' | 'party_defeated' | 'parley') | null
 }
 /**
- * One opponent as the table may know it: who it is, and whether it is down.
+ * One opponent as the table may know it: who it is, and whether it is down or has left.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
  * via the `definition` "EncounterOpponent".
@@ -400,6 +400,10 @@ export interface EncounterOpponent {
    * At 0 hit points: it takes no more turns.
    */
   down: boolean
+  /**
+   * Out of the fight without being down: it fled, surrendered or was driven off.
+   */
+  left: boolean
   /**
    * The id to ask /api/session/assets for, if it has one.
    */
@@ -633,6 +637,10 @@ export interface Opponent {
     | 'dead'
   )[]
   attacks_this_turn: number
+  /**
+   * Out of the fight without being down: it fled, surrendered or was driven off.
+   */
+  left: boolean
   /**
    * The initiative total its stat block rolled.
    */

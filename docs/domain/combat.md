@@ -174,7 +174,7 @@ condition through a tool; it may not change a number by describing it.
 The turn ends when the model ends it through a tool. The next combatant in the
 order acts; every opponent that follows acts in the same answer, until it is a
 character's turn again. After the last one, a new round starts. An opponent that
-is down is passed over.
+is down or has left the fight is passed over.
 
 ### 4. An opponent's turn
 
@@ -201,14 +201,22 @@ opponent's attacks only on its own turn — there are no reactions in
 iteration 001 — and gives them back when the turn passes. Each opponent counts
 its own attacks.
 
+**An opponent can leave a fight that goes on**: it flees, surrenders or is driven
+off. When it does is the model's decision, on whoever's turn it happens. The code
+records it through `opponent_leaves`. From then on the opponent takes no turns, and
+the code refuses its attacks and saving throws, attacks on it and damage to it. If
+it leaves on its own turn, that turn still ends with `end_turn`. It does not come
+back into the same fight. An opponent that is down cannot leave.
+
 ### 5. End
 
 The model ends the encounter with an outcome: `opponent_defeated`,
 `opponent_fled`, `party_fled`, `party_defeated`, `parley`. The code refuses
-`opponent_defeated` while any opponent has hit points left, naming those still
-standing, and
+`opponent_defeated` while any opponent is still standing, naming those that are, and
 `party_defeated` while any character is conscious, so the outcome and the state
-cannot disagree.
+cannot disagree. An opponent that has left the fight is not standing any more. But
+when all of them have left and none is down, they were not defeated, and the code
+refuses that too: they fled.
 
 After the end, the model may go on narrating: how the fight's aftermath looks,
 what the party finds, where the story turns. The tools that touch the opponent
@@ -317,7 +325,7 @@ the narration tells the outcome in words, never the DC.
 | Narration | The opponents' armour class, hit points, conditions |
 | Party state: every field ADR-0004 assigns to the system | Every roll record |
 | Whose turn it is, and the round | Every tool call, its arguments and its result |
-| That an encounter started and ended, the opponents' names and which are down, the outcome | The model's plan |
+| That an encounter started and ended, the opponents' names and which are down or have left, the outcome | The model's plan |
 
 ## The tools this implies
 
@@ -338,6 +346,7 @@ follows the table above.
 | `set_temporary_hit_points` | a character | keeps the higher value |
 | `add_condition`, `remove_condition` | the target | |
 | `end_turn` | turn order | advances to the next combatant, and the round |
+| `opponent_leaves` | the opponent, encounter | out of a fight that goes on; refused for one that is down or has left |
 | `end_encounter` | encounter | refused when the outcome contradicts the state |
 
 A tool that refuses returns the reason to the model, so the model can correct
