@@ -21,7 +21,7 @@ from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
 from dungeon_master.api.app import create_app
 from dungeon_master.events.contract import DeclaredAction
 from dungeon_master.events.story import story
-from dungeon_master.orchestration.prompt import recap
+from dungeon_master.orchestration.prompt import recap, turn_prompt
 from dungeon_master.orchestration.session import TableSession
 from dungeon_master.saves import SAVE_VERSION, SavedGame, SavedGames, own_save, restore
 from dungeon_master.settings import Settings
@@ -670,9 +670,14 @@ async def test_the_recap_holds_the_story_and_everything_behind_the_screen(
     await evening.start()
     await evening.declare("We move the sacks")
     await evening.declare("I hit it, 17")
-    rat = evening.session.state.opponents[0]
+    state = evening.session.state
+    rat = state.opponents[0]
 
-    prompt = recap(told(evening.session), evening.session.state)
+    # As the agent of a continued game gets it: the recap, then the turn's own prompt.
+    turn = turn_prompt(
+        DeclaredAction(text="Again"), state.party, state.encounter, opponents=state.opponents
+    )
+    prompt = f"{recap(told(evening.session), state)}\n\n{turn}"
 
     arrival = ADVENTURE.location("old-mill").arrival.read_aloud[0].text[0]
     in_order = [
@@ -687,14 +692,16 @@ async def test_the_recap_holds_the_story_and_everything_behind_the_screen(
         "[This turn broke off here.]",
         "Your plan: Tobin is in the cellar. The rats come first.",
         "Already revealed: old-mill/arrival, old-mill/a3/trapdoor, old-mill/a3/trapdoor/found.",
-        f"- Mill Rat 1 (id mill-rat-1, monster id mill-rat): {rat.current_hit_points}/"
-        f"{rat.monster.hit_points} HP, AC {rat.monster.armour_class}, "
-        f"initiative {rat.initiative.total}",
         "Turn order: Brann, Mill Rat",
+        "The opponents, 2 of 2 still standing.",
+        f"- Mill Rat 1 (id mill-rat-1): standing, {rat.current_hit_points}/"
+        f"{rat.monster.hit_points} HP",
+        "Round 1, Brann's turn.",
     ]
     places = [prompt.find(text) for text in in_order]
     assert -1 not in places, in_order[places.index(-1)]
     assert places == sorted(places)
+    assert prompt.count("(id mill-rat-1)") == 1
 
 
 # The format.

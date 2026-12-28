@@ -179,10 +179,11 @@ The dungeon master does not open the scene again. Its agent session is a new one
 too: the old transcript is never looked for, so it does not matter whether
 Claude Code still has it. The first turn's prompt instead begins with a recap:
 the story word for word, the plan, what has been revealed, who has been introduced,
-where the party has been, and a running fight
-with the opponents' numbers. From the second turn on, the agent session has it,
-as in any game. What the dungeon master thought, but neither said nor wrote into
-its plan, is gone; the system prompt tells it to keep such things in the plan
+where the party has been, and the order of a running fight. The opponents and their
+numbers follow in the turn's own prompt, [as in every turn](#one-declared-action).
+From the second turn on, the agent session has the recap, as in any game. What the
+dungeon master thought, but neither said nor wrote into its plan, is gone; the
+system prompt tells it to keep such things in the plan
 ([ADR-0009](adr/0009-saved-games.md)).
 
 ## Loading the page
@@ -280,6 +281,14 @@ What the steps mean:
   that reconnects after a drop gets only what it missed.
 - **8 and 9:** the `POST` answers immediately. The turn runs in the
   background, and a second action while it runs gets `409`.
+- **11:** the turn prompt is the declared action, or the opening, and how things
+  stand: the party with its hit points and conditions; in a running fight every
+  opponent with its id, whether it is standing or down, its hit points, its
+  conditions and the attacks it has made in this turn, and how many are standing;
+  the round, whose turn it is, and that only `end_turn` ends it, after which every
+  opponent that follows acts in the same answer; the people whose name the party does
+  not know yet; and the area the party is in. The opponents' numbers are marked as
+  the dungeon master's alone. The model would otherwise count from memory.
 - **10 to 13:** every turn is its own CLI run, resuming the same agent
   session, so a switch of credential takes effect at the next turn. The CLI
   keeps the conversation in its transcript; the backend keeps only the

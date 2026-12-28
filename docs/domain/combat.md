@@ -165,8 +165,9 @@ is adjudicated narratively by the model in iteration 001. It may set a
 condition through a tool; it may not change a number by describing it.
 
 The turn ends when the model ends it through a tool. The next combatant in the
-order acts; after the last one, a new round starts. An opponent that is down
-is passed over.
+order acts; every opponent that follows acts in the same answer, until it is a
+character's turn again. After the last one, a new round starts. An opponent that
+is down is passed over.
 
 ### 4. An opponent's turn
 

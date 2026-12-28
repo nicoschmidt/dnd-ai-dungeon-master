@@ -30,7 +30,7 @@ from ..events.contract import (
 )
 from ..events.story import StoryEvent
 from ..session.party import Character
-from ..session.state import Acquaintance, Encounter, SessionState
+from ..session.state import Acquaintance, Encounter, OpponentState, SessionState
 from ..settings import Language
 
 # The prompt stays English; only the narration it asks for changes.
@@ -405,7 +405,10 @@ NO_PLAN = "You had written no plan. Write one now with update_plan."
 
 
 def recap(story: Sequence[StoryEvent], state: SessionState) -> str:
-    """The game so far, for an agent session that has no memory of it (ADR-0009)."""
+    """The game so far, for an agent session that has no memory of it (ADR-0009).
+
+    It stands before a turn's prompt, which lists the opponents of a running fight.
+    """
     hidden = [f"Your plan: {state.plan}" if state.plan else NO_PLAN]
     if state.revealed:
         hidden.append(f"Already revealed: {', '.join(state.revealed)}.")
@@ -443,22 +446,15 @@ def _told(event: StoryEvent, party: list[Character]) -> str:
 
 
 def _fight(state: SessionState, encounter: Encounter) -> list[str]:
-    """The numbers behind the screen. The characters' own are in every turn's prompt."""
-    lines = []
-    for o in state.opponents:
-        conditions = f", {', '.join(o.conditions)}" if o.conditions else ""
-        lines.append(
-            f"- {o.name} (id {o.id}, monster id {o.monster.id}): "
-            f"{o.current_hit_points}/{o.monster.hit_points} HP, AC {o.monster.armour_class}, "
-            f"initiative {o.initiative.total}, attacks made this turn: {o.attacks_this_turn}"
-            f"{conditions}"
-        )
+    """What a turn's prompt does not say of a running fight: the order, and the initiative."""
     if encounter.turn_order:
-        lines.append(f"Turn order: {', '.join(c.name for c in encounter.turn_order)}.")
-    else:
-        reported = ", ".join(f"{id} {e.total}" for id, e in state.initiative.items())
-        lines.append(f"Initiative reported so far: {reported or 'none'}.")
-    return lines
+        return [f"Turn order: {', '.join(c.name for c in encounter.turn_order)}."]
+    rolled = ", ".join(f"{o.name} {o.initiative.total}" for o in state.opponents)
+    reported = ", ".join(f"{id} {e.total}" for id, e in state.initiative.items())
+    return [
+        f"Initiative the opponents rolled: {rolled}.",
+        f"Initiative reported so far: {reported or 'none'}.",
+    ]
 
 
 def turn_prompt(
@@ -468,8 +464,12 @@ def turn_prompt(
     people: Sequence[Acquaintance] = (),
     location: Location | None = None,
     area: str | None = None,
+    opponents: Sequence[OpponentState] = (),
 ) -> str:
-    """The declared action, or the opening, with the public state the table sees right now."""
+    """The declared action, or the opening, with how things stand right now.
+
+    What the table sees, and the opponents' numbers, which it does not.
+    """
     lines = [_declared(action, party) if action else OPENING, "", "The party now:"]
     for c in party:
         temporary = f" +{c.temporary_hit_points} temporary" if c.temporary_hit_points else ""
@@ -484,11 +484,13 @@ def turn_prompt(
         lines.append("\nNo fight has started.")
     elif encounter.outcome:
         lines.append(f"\nThe fight has ended: {encounter.outcome}.")
-    elif encounter.round == 0:
-        lines.append("\nThe fight has started; the turn order is not fixed yet.")
     else:
-        acting = encounter.turn_order[encounter.current_turn or 0].name
-        lines.append(f"\nRound {encounter.round}, {acting}'s turn.")
+        lines += _opponents(opponents)
+        if encounter.round == 0:
+            lines.append("\nThe fight has started; the turn order is not fixed yet.")
+        else:
+            acting = encounter.turn_order[encounter.current_turn or 0].name
+            lines.append(f"\nRound {encounter.round}, {acting}'s turn. {UNTIL_END_TURN}")
     if nameless := [f'{p.id} as "{p.known_as}"' for p in people if p.known_as]:
         lines.append(
             f"\nOn the players' screen without their name: {', '.join(nameless)}. If the party "
@@ -497,6 +499,30 @@ def turn_prompt(
     if location is not None and location.areas:
         lines.append(f"\n{_whereabouts(area)}")
     return "\n".join(lines)
+
+
+UNTIL_END_TURN = (
+    "It goes on until you call end_turn. When it is done, call end_turn and play every opponent "
+    "that follows in this same answer, until a character acts. Never stop at saying that an "
+    "opponent acts next."
+)
+
+
+def _opponents(opponents: Sequence[OpponentState]) -> list[str]:
+    """The opponents of a running fight, so that the dungeon master need not count from memory."""
+    standing = sum(not o.down for o in opponents)
+    lines = [
+        f"\nThe opponents, {standing} of {len(opponents)} still standing. "
+        "Their numbers are for you alone, never for the players:"
+    ]
+    for o in opponents:
+        attacks = f", attacks made this turn: {o.attacks_this_turn}" if o.attacks_this_turn else ""
+        conditions = f", {', '.join(o.conditions)}" if o.conditions else ""
+        lines.append(
+            f"- {o.name} (id {o.id}): {'down' if o.down else 'standing'}, "
+            f"{o.current_hit_points}/{o.monster.hit_points} HP{conditions}{attacks}"
+        )
+    return lines
 
 
 def _whereabouts(area: str | None) -> str:
