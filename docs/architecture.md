@@ -107,6 +107,13 @@ HTTP surface around it is FastAPI, confined to a thin API layer: neither the
 rules core nor session state imports a web framework or the SDK, and CI fails a
 build that breaks that boundary ([ADR-0005](adr/0005-concrete-web-stack.md)).
 
+What the dungeon master is told of the adventure is put together in one place,
+from the game and its state. For now the system prompt holds every place of the
+game: the one where its quest is given and the quest's targets, or the one scene
+([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). That is meant for a few
+places, not for a whole adventure, and the backend warns when the prompt grows too
+long.
+
 **Session journal.** An append-only JSON Lines file per session, at a configured
 path outside the repository: every tool call with its arguments and result,
 every roll the code makes with its dice, every state event, every update of the
@@ -141,8 +148,14 @@ iterations as responsibility moves out of the model
 ([ADR-0002](adr/0002-application-form-factor.md), commitment 2).
 
 **Session state.** What must survive a restart: party state, adventure
-progress, what the players have learned. Narrative texture that need not
-survive stays in the model's context and is deliberately not modelled here.
+progress, what the players have learned. Adventure progress is where the party
+is and how far its quest is: accepted or completed. The dungeon master moves the
+party and records the quest's steps through tools, and the tools refuse what
+belongs to a place the party is not at. The table sees a quest's name and state,
+never its objective or notes
+([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). Narrative texture that
+need not survive stays in the model's context and is deliberately not modelled
+here.
 
 **Saved games.** A saved game is a snapshot of the session state and of the story
 the table has read, in one versioned file outside the repository
@@ -235,6 +248,7 @@ question of [ADR-0007](adr/0007-model-credentials.md) again.
 | Ingest pipeline: transcribe, structure, correct | [ADR-0008](adr/0008-ingest-pipeline.md) | accepted |
 | Saved games: snapshots, resumed without the transcript | [ADR-0009](adr/0009-saved-games.md) | accepted |
 | Characters' portraits: images in a directory, held by id | [ADR-0010](adr/0010-character-portraits.md) | accepted |
+| Where the party is and how its quest stands: state, changed by tools | [ADR-0011](adr/0011-places-and-quest-of-a-game.md) | accepted |
 
 ## Open
 
@@ -244,5 +258,8 @@ question of [ADR-0007](adr/0007-model-credentials.md) again.
 - Whether limited resources — spell slots, rage uses, hit dice — ever cross
   into the state the system owns. They are outside it today
   ([ADR-0004](adr/0004-character-state-ownership.md)).
+- What the dungeon master is given when a game has more places than fit into one
+  prompt. The likely answer is the current place in full and the others in short
+  ([ADR-0011](adr/0011-places-and-quest-of-a-game.md)).
 - How a story that has grown too long for one prompt is summarised
   ([ADR-0009](adr/0009-saved-games.md)).
