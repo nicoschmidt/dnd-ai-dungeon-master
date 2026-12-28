@@ -35,11 +35,12 @@ It keeps **the text as printed**:
   the text prints them, even where the map prints them differently;
 - with emphasis, lists and tables as printed.
 
-Fixing the book is a decision, not a transcription. A human makes that
-decision, and it is recorded in the package, in a field or in `gm_notes`. The
-transcription records only that something looks wrong, with a
-`<!-- note: … -->` (below). A transcription that has been corrected silently
-can no longer be checked against the page.
+Fixing the book is a decision, not a transcription. The transcription records
+that something looks wrong, with a `<!-- note: … -->` (below). A human decides
+what is meant. A decided misprint is recorded as a `<!-- fix: … -->` beside the
+printed text, and any other decision in the package, in a field or in
+`gm_notes`. A transcription that has been corrected silently can no longer be
+checked against the page.
 
 It drops what belongs to the page, not to the text:
 
@@ -163,9 +164,30 @@ removed or kept as the procedure says:
 | --- | --- | --- |
 | `<!-- unsure: … -->` | Right after a word or passage that could not be read with certainty, saying what is unclear: `sacks<!-- unsure: sacks or socks -->`. | Resolved during proofreading against the page, then removed. A committed transcription has none. |
 | `<!-- note: … -->` | Something on the page looks wrong or inconsistent: a label the map prints differently, a word that seems missing. The text around it stays as printed. | Kept. The structuring step reads it and asks the maintainer. |
+| `<!-- fix: … -> … -->` | Right after a misprint: what the maintainer decided it should say ([below](#decided-fixes)). | Kept. The structuring step and `ingest-coverage` read the corrected text. |
 | `<!-- continues -->` | Last line of a page whose last sentence or block runs on to the next page. | Kept. |
 | `<!-- continued -->` | First line of a page that continues one. | Kept. |
 | `<!-- image: … -->` | An image on the page (above). | Kept. |
 
 No other comments are used. A comment never carries text of the book that is
-not also in the file as text.
+not also in the file as text; a fix adds only the correction.
+
+### Decided fixes
+
+A misprint stays in the text as printed. What the maintainer decided about it
+stands right after it, as the printed text, an arrow and the corrected text:
+
+```markdown
+Sacks of grains<!-- fix: grains -> grain -->, gnawed open.
+```
+
+- The printed text in the comment is exactly what stands before it, markup
+  included. A `note` about the same place may stand between the two.
+- It may be more than one word. For a missing word, name the word before it:
+  `sacks grain<!-- fix: sacks grain -> sacks of grain -->`.
+- Only a decision of the maintainer is a fix. What merely looks wrong is a
+  `note`.
+
+The correction is made once and survives every later run of the structuring
+step (ADR-0008). `ingest-coverage` reports a fix whose printed text does not
+stand right before it.
