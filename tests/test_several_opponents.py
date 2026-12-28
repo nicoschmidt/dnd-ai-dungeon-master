@@ -13,6 +13,7 @@ from fakes import FixedDice
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
 from dungeon_master.events.contract import EncounterUpdated
 from dungeon_master.journal import Journal, OpponentUpdated, StateEvent
+from dungeon_master.orchestration.prompt import turn_prompt
 from dungeon_master.session.party import Character
 from dungeon_master.session.state import Encounter, EncounterOpponent, SessionState
 from dungeon_master.tools.toolbox import ToolBox
@@ -312,3 +313,126 @@ def test_an_attack_and_a_saving_throw_use_the_named_opponents_numbers(table: Tab
     assert (rat.data["target"], rat.data["outcome"]) == ("Mill Rat", "miss")
     assert (villager.data["target"], villager.data["outcome"]) == ("Villager", "hit")
     assert (saved.data["opponent"], saved.data["success"]) == ("Mill Rat", True)
+
+
+# What the dungeon master is told in every turn of a fight (#164).
+
+
+def told(table: Table) -> str:
+    state = table.tools.state()
+    return turn_prompt(None, state.party, state.encounter, opponents=state.opponents)
+
+
+ENDS_WITH = (
+    "It goes on until you call end_turn. When it is done, call end_turn and play every opponent "
+    "that follows in this same answer, until a character acts. Never stop at saying that an "
+    "opponent acts next."
+)
+
+
+def test_a_turn_in_a_fight_lists_who_is_standing_and_says_what_ends_it() -> None:
+    table = Table()
+    table.two_rats()
+    table.call("apply_damage", target="mill-rat-1", amount=7, damage_type="slashing")
+    table.call("apply_damage", target="mill-rat-2", amount=2, damage_type="slashing")
+    table.call("add_condition", target="mill-rat-2", condition="prone")
+
+    assert (
+        "\nThe opponents, 1 of 2 still standing. Their numbers are for you alone, never for the "
+        "players:\n"
+        "- Mill Rat 1 (id mill-rat-1): down, 0/7 HP\n"
+        "- Mill Rat 2 (id mill-rat-2): standing, 5/7 HP, prone\n"
+        f"\nRound 1, Brann's turn. {ENDS_WITH}"
+    ) in told(table)
+
+
+def test_a_turn_that_stopped_on_an_opponent_says_what_it_has_done_already() -> None:
+    table = Table()
+    table.two_rats()
+    table.call("end_turn")
+    table.bite("mill-rat-1", 2)
+
+    prompt = told(table)
+
+    assert "- Mill Rat 1 (id mill-rat-1): standing, 7/7 HP, attacks made this turn: 1\n" in prompt
+    assert f"Round 1, Mill Rat 1's turn. {ENDS_WITH}" in prompt
+
+
+def test_before_the_turn_order_is_fixed_the_opponents_are_listed_and_no_turn_is_running() -> None:
+    table = Table()
+    table.start({"monster": "mill-rat", "count": 2}, initiative=(8, 3))
+
+    prompt = told(table)
+
+    assert "The opponents, 2 of 2 still standing." in prompt
+    assert "The fight has started; the turn order is not fixed yet." in prompt
+    assert "end_turn" not in prompt
+
+
+def test_without_a_fight_no_opponent_is_listed() -> None:
+    table = Table()
+    before = told(table)
+    table.two_rats()
+    table.call("end_encounter", outcome="opponent_fled")
+    after = told(table)
+
+    assert "No fight has started." in before
+    assert "The fight has ended: opponent_fled." in after
+    for prompt in (before, after):
+        assert "The opponents" not in prompt and "end_turn" not in prompt
+
+
+BRANNS_TURN = (
+    "It is still Brann's turn. When it is done, call end_turn and play every opponent that "
+    "follows in the same answer. If the fight is over, call end_encounter instead."
+)
+BRANN_ATTACKS = {"character_id": "brann", "opponent_id": "mill-rat-1"}
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("resolve_player_attack", {**BRANN_ATTACKS, "total": 17}),
+        ("resolve_player_attack", {**BRANN_ATTACKS, "total": 3}),
+        ("apply_damage", {"target": "mill-rat-1", "amount": 7, "damage_type": "slashing"}),
+        ("apply_damage", {"target": "mira", "amount": 1, "damage_type": "fire"}),
+    ],
+)
+def test_on_a_characters_turn_the_result_says_that_it_is_still_running(
+    tool: str, arguments: dict
+) -> None:
+    table = Table()
+    table.two_rats()
+
+    result = table.call(tool, **arguments)
+
+    assert result.ok, result.reason
+    assert result.data["note"] == BRANNS_TURN
+
+
+def test_on_an_opponents_turn_the_result_says_that_no_player_can_act_yet() -> None:
+    table = Table()
+    table.two_rats()
+    table.call("end_turn")
+    note = (
+        "It is still Mill Rat 1's turn. When it is done, call end_turn before you finish this "
+        "answer or ask a player to act. If the fight is over, call end_encounter instead."
+    )
+
+    bite = table.bite("mill-rat-1", 2)
+    damage = table.call("apply_damage", target="mira", amount=1, damage_type="fire")
+
+    assert bite.ok and damage.ok
+    assert (bite.data["note"], damage.data["note"]) == (note, note)
+
+
+def test_damage_without_a_running_turn_says_nothing_of_one() -> None:
+    table = Table()
+    damage = {"target": "mira", "amount": 1, "damage_type": "fire"}
+
+    without = table.call("apply_damage", **damage)
+    table.start({"monster": "mill-rat", "count": 2}, initiative=(8, 3))
+    not_fixed = table.call("apply_damage", **damage)
+
+    assert without.ok and not_fixed.ok
+    assert "note" not in without.data and "note" not in not_fixed.data

@@ -350,6 +350,10 @@ against it but a condition is refused. `mode` is `normal`, `advantage` or
 `disadvantage`. `damage_type`, `ability`, `condition` and `outcome` take the
 SRD's names, in lower case.
 
+In a fight, the results of `resolve_player_attack`, `opponent_attack` and
+`apply_damage` carry a `note` that says whose turn is still running and that
+`end_turn` ends it, because nothing else in the result would.
+
 **`reveal` is how adventure text reaches the table.** The session holds the
 paths the party has discovered, in the order revealed, empty at the start.
 `reveal` adds a secret or a read-aloud block — a secret together with its

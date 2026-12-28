@@ -269,6 +269,22 @@ def _acting(encounter: Encounter) -> Combatant:
     return encounter.turn_order[encounter.current_turn]
 
 
+def _turn_goes_on(state: SessionState) -> dict[str, str]:
+    """In a fight, a `note` whose turn is still running: nothing ends it but end_turn."""
+    encounter = _fight(state)
+    if isinstance(encounter, ToolResult):
+        return {}
+    acting = _acting(encounter)
+    if acting.kind == "character":
+        done = "call end_turn and play every opponent that follows in the same answer"
+    else:
+        done = "call end_turn before you finish this answer or ask a player to act"
+    return {
+        "note": f"It is still {acting.name}'s turn. When it is done, {done}. If the fight is "
+        "over, call end_encounter instead."
+    }
+
+
 def _can_act(state: SessionState, encounter: Encounter) -> list[bool]:
     """For each place in the turn order, whether it still takes turns."""
     down = {o.id for o in state.opponents if o.down}
@@ -570,7 +586,12 @@ def resolve_player_attack(context: ToolContext, args: schemas.ResolvePlayerAttac
     outcome = attacks.resolve_player_attack(
         args.total, args.natural_roll, opponent.monster.armour_class
     )
-    return ToolResult.done(attacker=character.name, target=opponent.name, outcome=outcome)
+    return ToolResult.done(
+        attacker=character.name,
+        target=opponent.name,
+        outcome=outcome,
+        **_turn_goes_on(context.state),
+    )
 
 
 def opponent_saving_throw(context: ToolContext, args: schemas.OpponentSavingThrow) -> ToolResult:
@@ -633,7 +654,12 @@ def opponent_attack(context: ToolContext, args: schemas.OpponentAttack) -> ToolR
         )
         assert not isinstance(damaged, Refused)  # the target is alive and the damage not negative
         report |= _damage_report(damaged)
-    return ToolResult.done(**report, **_state_of(target), rolls=_rolls(*result.rolls))
+    return ToolResult.done(
+        **report,
+        **_state_of(target),
+        rolls=_rolls(*result.rolls),
+        **_turn_goes_on(context.state),
+    )
 
 
 # Damage, healing and conditions.
@@ -661,7 +687,9 @@ def apply_damage(context: ToolContext, args: schemas.ApplyDamage) -> ToolResult:
         opponent.current_hit_points = result.hit_points.current
         assert state.encounter is not None
         state.encounter.opponents = _public(context)
-        return ToolResult.done(damage_taken=result.taken, **_state_of_opponent(opponent))
+        return ToolResult.done(
+            damage_taken=result.taken, **_state_of_opponent(opponent), **_turn_goes_on(state)
+        )
 
     result = _damage_character(
         character,
@@ -672,7 +700,9 @@ def apply_damage(context: ToolContext, args: schemas.ApplyDamage) -> ToolResult:
     )
     if isinstance(result, Refused):
         return ToolResult.refused(result.reason)
-    return ToolResult.done(**_damage_report(result), **_state_of(character))
+    return ToolResult.done(
+        **_damage_report(result), **_state_of(character), **_turn_goes_on(state)
+    )
 
 
 def _not_a_character(state: SessionState, target: str, refusal: ToolResult) -> ToolResult:

@@ -238,6 +238,16 @@ async def test_the_next_turn_resumes_the_same_agent_session(tmp_path: Path) -> N
     assert dungeon_master.last_turn.credential_mode == "subscription"
 
 
+async def test_a_turn_in_a_fight_tells_the_agent_who_is_standing(tmp_path: Path) -> None:
+    query = ScriptedQuery([init(), result()])
+    app, _ = app_with(tmp_path, query)
+    app.state.table.session.tools.call("start_encounter", {"opponents": [{"monster": "ogre"}]})
+
+    await play(app, "I attack")
+
+    assert "The opponents, 1 of 1 still standing." in query.calls[0]["prompt"]
+
+
 async def test_a_new_agent_session_is_told_the_story_once(tmp_path: Path) -> None:
     """A continued game has no agent session, whatever became of the old one (#67, ADR-0009)."""
     before, _ = app_with(tmp_path, ScriptedQuery([init(), delta("The ogre waits."), result()]))
