@@ -1,4 +1,4 @@
-# ADR-0011: The dungeon master knows all places of a game, and the state says where the party is
+# ADR-0011: The state says where the party is and how its quest stands, and only tools change it
 
 - **Status:** proposed
 - **Date:** 2026-12-24
@@ -14,6 +14,11 @@ the system prompt is built from it once and says that the party stays there, and
 the saved game names it as what is played. So two questions are open (#154): how
 does the dungeon master get the text of the next place, and what does a game keep
 of the quest it plays?
+
+One plan for later matters here. The maintainer intends to replace the Agent SDK
+with a harness of the project's own, which would decide for every single request
+what the model is given. So this record separates what should hold for good from
+what is the simplest way for now.
 
 What was measured for this record, with the Agent SDK this project uses (0.2.163
 with its CLI 2.1.286), against a stand-in for the API that recorded the
@@ -40,6 +45,7 @@ requests:
   is expensive to change and a prompt is not.
 - As little machinery as the first quests need. Several quests in one game come
   with iteration 003.
+- What is decided for good outlives the Agent SDK.
 
 ## Options considered
 
@@ -77,6 +83,8 @@ travels; the prompt stays the same.
 - Bad: it depends on `snapshot: False`. Forgotten, or changed in the CLI, the
   dungeon master would go on with the old place, and nothing would say so.
 - Bad: the whole conversation is sent uncached once per journey.
+- With a harness of our own, the first two would not hold: the prompt could change
+  between two requests of the same turn, right after the travel tool.
 
 #### Option D: A new system prompt in a new agent session
 
@@ -112,11 +120,16 @@ plan and the state.
 
 ## Decision
 
-We choose **Option A** and **Option G**. Two or three places fit easily,
-travelling stays one story, and nothing depends on how the CLI treats a changed
-prompt. The price of Option A is size, and it can be paid later: what is saved is
-the same for A, C and D, so the way the prompt is built can change without
-touching a saved game.
+We choose **Option G** for the quest, and for the places **Option A for now**.
+
+The part that is expensive to change is what a game keeps and how it changes:
+points 1 to 10. It is the same for A, C and D and does not depend on the Agent
+SDK. How the dungeon master is told about the places is points 11 to 13. Option A
+is the simplest way for the two or three places of one quest, it keeps travelling
+in one turn, and it depends on none of the CLI's habits measured above. It is not
+meant for a whole adventure, and replacing it touches no saved game.
+
+### For good
 
 **1. The places of a game follow from how it was started.** A quest has the
 location where it is given, and the locations of its targets. A game started as a
@@ -150,7 +163,7 @@ dungeon master knows every place, but the table gets a place's own text only
 there.
 
 **6. Every turn's prompt says where the party is**, beside the area it already
-names. The system prompt marks each place's text with its name.
+names.
 
 **7. A quest in a game is untouched, accepted or completed.** The state holds this
 by the quest's id, so that a game can have several later. The dungeon master
@@ -169,15 +182,24 @@ already writes for a scene: once per move instead of once per session.
 no longer has is a new reason. A place that is gone, or has nothing to play any
 more, is a missing scene as before.
 
-**11. The backend warns in its terminal when a game's system prompt is longer than
-100,000 characters.** That is the signal to look at this decision again, before a
-group notices it at the table.
+### For now
+
+**11. The system prompt holds all places of the game**, each marked with its name.
+
+**12. What the dungeon master is told of the adventure is put together in one
+place in the code, from the game and its state.** Only what a tool returns comes
+beside it. Whoever changes point 11 changes it there.
+
+**13. The backend warns in its terminal when a game's system prompt is longer than
+100,000 characters.** That is the signal that point 11 has reached its end, before
+a group notices it at the table.
 
 ## Consequences
 
 What becomes easy:
 
 - A quest across several places, with one prompt and one agent session.
+- Moving to a harness of our own: it takes over points 1 to 10 as they are.
 - The sketch, the reveals and the game master view stay per place, because every
   path already begins with its location.
 - Going back to a place needs nothing special.
@@ -187,22 +209,28 @@ What becomes hard, and what we accept:
 - The dungeon master knows the next place's secrets from the first turn, as a
   human who has read the adventure does. The tools keep that place's texts and
   fights from coming early. They cannot stop a hint in its own words.
-- Every place is sent with every request, though from the prompt cache as a rule.
+- Every place is sent with every request, and one turn makes several. As a rule it
+  comes from the prompt cache, at a fraction of the price. After a pause longer
+  than the cache lives, all of it is processed again.
 
 What we are committed to:
 
 - Where the party is, is state, and only a tool changes it.
 - A path of a place is used only while the party is there.
 
-Revisit this decision if: the warning of point 11 appears; the dungeon master
-mixes up places, or gives one away while the party is in another; or 003 lets a
-game have many quests. Option D is then the first candidate, because it also
-answers the growing context. Option C would have to set `snapshot: False`, held by
-a test against a stand-in for the API.
+Revisit points 11 to 13 if: the warning appears; the dungeon master mixes up
+places, or gives one away while the party is in another; 003 lets a game have many
+quests; or the harness of our own is built. The likely successor is the current
+place in full, with a short overview of the others. In a harness of our own, that
+is Option C without its drawbacks. With the Agent SDK it is Option D, or Option C
+with `snapshot: False` held by a test against a stand-in for the API. Size will
+matter more then: the subscription is reached through Claude Code's own login
+([ADR-0007](0007-model-credentials.md)), so a harness of our own is expected to
+run on an API key and pay for every token.
 
 ## Follow-up
 
-- #155 implements points 1, 3 to 6, 9 and 11, for a game with several places.
+- #155 implements points 1, 3 to 6, 9 and 11 to 13, for a game with several places.
 - #156 implements points 2, 7, 8 and 10, and starts a game with a quest.
 - #158 offers a quest only when point 2 gives it a beginning and all its places
   have something to play.
