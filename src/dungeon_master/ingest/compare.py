@@ -20,13 +20,9 @@ from pathlib import Path
 from typing import Literal
 
 from .recognise import parse
+from .transcription import COMMENT, EMPHASIS, FENCE, HEADING, LIST_MARKER
 
 WORD = re.compile(r"\w+")
-COMMENT = re.compile(r"<!--.*?-->", re.S)
-FENCE = re.compile(r"^:::[a-z-]*\s*$")
-HEADING = re.compile(r"^#+\s+")
-LIST_MARKER = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+")
-EMPHASIS = re.compile(r"\*\*|(?<!\w)_|_(?!\w)")
 LINE_END_HYPHEN = re.compile(r"(\w)[-­¬]$")
 
 

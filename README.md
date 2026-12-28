@@ -249,8 +249,8 @@ CI ([adventure-package.md](docs/adventure-package.md#validation)):
 .venv/bin/validate-adventure tests/fixtures/the-old-mill
 ```
 
-The ingest tools (`ingest-crop`, `ingest-recognise`, `ingest-compare`) are
-installed with the `ingest` extra and described in
+The ingest tools (`ingest-crop`, `ingest-recognise`, `ingest-compare`,
+`ingest-coverage`) are installed with the `ingest` extra and described in
 [docs/ingest/](docs/ingest/README.md#the-tools).
 
 ## Code layout

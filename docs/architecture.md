@@ -224,12 +224,13 @@ check after each:
 2. **Structuring.** A model turns the transcription of one unit into package
    files, in reference order — the bestiary and the items first, then each
    location with its areas, quests and handouts — and `validate-adventure`
-   checks each unit as it is added. The maintainer reviews the diff.
+   checks each unit as it is added. `ingest-coverage` compares the package with
+   the transcription in both directions, and the maintainer reviews the diff.
 
 The scans stay outside every repository. What lives here is the procedure, the
 transcription convention, the prompts and small deterministic tools in
 `dungeon_master.ingest` — page crops, the recognition cross-check, the diff of
-two readings — with original examples only. The tools never call a model, and
+two readings, the comparison of pages and package — with original examples only. The tools never call a model, and
 `tests/test_layer_boundary.py` holds them to it. The model steps run on the maintainer's subscription
 for the maintainer's own use; an unattended run would ask the credential
 question of [ADR-0007](adr/0007-model-credentials.md) again.

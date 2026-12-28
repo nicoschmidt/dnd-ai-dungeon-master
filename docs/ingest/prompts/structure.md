@@ -29,6 +29,12 @@ maps.
   `adventures/<adventure-id>/package/`. Reference them; do not create a
   second id for something that has one.
 
+**Copy prose, do not type it.** Write the files with a script that takes every
+paragraph from the transcription with `dungeon_master.ingest.transcription`
+(`../dnd-ai-dungeon-master/docs/ingest/README.md`, "Copying prose from a
+transcription"). It leaves out the comments and applies the `fix` comments, so
+the package gets the corrected text. The script is not committed.
+
 **Then write the unit's files**, under `adventures/<adventure-id>/package/`,
 as the format describes them:
 
@@ -73,14 +79,24 @@ validate-adventure adventures/<adventure-id>/package
 ```
 
 Fix every finding except references to units not ingested yet. Run it again
-until those are the only findings left.
+until those are the only findings left. Then compare with the unit's pages:
+
+```bash
+ingest-coverage adventures/<adventure-id> --pages <pages of the unit>
+```
+
+Go through every finding before you hand over. Correct what you left out,
+changed or put in the wrong place, first of all the visibility findings. Leave
+what is right as it is: an instruction to read a box aloud that is missing, a
+sentence that became a connection or a check, a `trigger` you wrote yourself.
 
 **When done**, report to the maintainer:
 
 - the files written;
 - the open findings, each with the unit expected to resolve it;
-- every `<!-- note -->` from the transcriptions, and what you need decided
-  about it;
+- the findings of `ingest-coverage` that are left, and why each is right;
+- every `<!-- note -->` from the transcriptions without a `fix`, and what you
+  need decided about it;
 - everything that stayed prose because the format has no field for it;
 - any `:::read-aloud` block you could not place.
 
@@ -88,10 +104,12 @@ The maintainer decides what the book leaves open. Do not decide it yourself.
 
 **Never**:
 
-- write outside `adventures/<adventure-id>/package/` of the content repository;
+- write outside `adventures/<adventure-id>/package/` of the content repository,
+  except for a decided `fix`;
 - copy text of the book into the public repository, an issue, a commit
   message there, or anywhere outside the content repository. That includes
   describing a schema gap: write that up in original words with an invented
   example, or leave it to the maintainer;
-- change a transcription. If you find an error in one, report it. The
-  correction goes through proofreading.
+- change a transcription, except to add a `<!-- fix: … -->` the maintainer has
+  decided. If you find an error in one, report it. The correction goes through
+  proofreading.

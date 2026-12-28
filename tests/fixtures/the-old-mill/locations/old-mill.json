@@ -112,6 +112,11 @@
       "id": "a2",
       "label": "A2",
       "name": "Mill room",
+      "source": {
+        "pages": [
+          4
+        ]
+      },
       "region": [
         {
           "map": "old-mill-map",
@@ -162,6 +167,11 @@
       "id": "a3",
       "label": "A3",
       "name": "Grain store",
+      "source": {
+        "pages": [
+          4
+        ]
+      },
       "region": [
         {
           "map": "old-mill-map",

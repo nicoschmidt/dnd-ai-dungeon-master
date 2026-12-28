@@ -54,6 +54,13 @@ Three things the example shows that hold for every page:
   ([adventure-package.md](../../adventure-package.md#ids-and-references)) and
   stay stable once committed.
 
+Comparing the page with the package,
+`ingest-coverage adventures/the-old-mill --pages 4`, reports eight sentences
+missing: those that became connections, a check, a trigger or scaling, and "Then
+read:". It reports three on no page, which the structuring step wrote itself.
+`tests/test_ingest_coverage.py` holds that output. None of it is a mistake, and
+a finding outside these kinds would be one to look at.
+
 `tests/test_ingest_example.py` checks that this page and the package agree:
 every read-aloud block on the page is a read-aloud text of the location, and
 every area heading names an area with that label and name.
