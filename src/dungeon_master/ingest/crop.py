@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from .pages import IngestError, page_name, refuse_repository, resolve_scan
+from .pages import IngestError, page_name, refuse_repository, require_pillow, resolve_scan
 
 COLUMN_OVERLAP = 0.02
 """How far each column reaches past the middle, so a word in the gutter is in one whole."""
@@ -52,12 +52,8 @@ def columns(overlap: float = COLUMN_OVERLAP) -> tuple[Box, Box]:
 
 def crop(scan: Path, boxes: dict[str, Box], out: Path, name: str) -> list[Path]:
     """Write one PNG per box into ``out``, named ``<name>-<key>.png``."""
-    try:
-        from PIL import Image  # Only this command needs it: the ``ingest`` extra.
-    except ImportError as error:
-        raise IngestError(
-            "ingest-crop needs Pillow: pip install -e '.[ingest]' in the engine's checkout."
-        ) from error
+    require_pillow("ingest-crop")
+    from PIL import Image
 
     refuse_repository(out)
     out.mkdir(parents=True, exist_ok=True)

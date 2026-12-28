@@ -10,6 +10,16 @@ class IngestError(Exception):
     """A tool cannot do what it was asked; the message says why, for the maintainer."""
 
 
+def require_pillow(command: str) -> None:
+    """Only the commands that write images need Pillow: the ``ingest`` extra."""
+    try:
+        import PIL  # noqa: F401
+    except ImportError as error:
+        raise IngestError(
+            f"{command} needs Pillow: pip install -e '.[ingest]' in the engine's checkout."
+        ) from error
+
+
 def scan_number(path: Path) -> int | None:
     """The last number in a scan's file name: ``Scan-18.jpg`` is 18."""
     numbers = re.findall(r"\d+", path.stem)
