@@ -233,7 +233,39 @@ def test_initiative_can_be_corrected_until_the_order_is_fixed(table: Table) -> N
 def test_initiative_needs_an_encounter(table: Table) -> None:
     result = table.call("record_initiative", character_id="brann", total=15, dexterity_modifier=2)
 
-    assert result.reason == "No encounter has started."
+    assert result.reason.startswith("No encounter has started.")
+
+
+@pytest.mark.parametrize("ended", [False, True])
+def test_an_attack_without_a_fight_is_refused_with_what_to_check_first(
+    table: Table, ended: bool
+) -> None:
+    """A refusal that only names the missing fight makes starting one look like the repair (#160)."""
+    if ended:
+        table.fight()
+        table.call("end_encounter", outcome="parley")
+
+    result = table.call("resolve_player_attack", character_id="brann", total=17)
+
+    assert not result.ok
+    assert result.reason == (
+        f"{'The encounter has ended.' if ended else 'No encounter has started.'} "
+        "Do not start one only to make this call work. Check first whether what an encounter's "
+        '"starts when" says has come true. If it has, start that encounter by its path. If it '
+        "has not, call start_encounter with only the creatures that take part, by their monster "
+        "ids, or tell the outcome in the fiction without a fight."
+    )
+
+
+def test_starting_asks_for_a_passage_before_initiative(table: Table) -> None:
+    result = table.start()
+
+    assert result.data["note"] == (
+        "The players' screen now lists these opponents. Before you ask for initiative, tell the "
+        "table in one or two sentences what turns on the party and why, as the characters see "
+        "it, unless you have just told it. Keep an attack that was already declared, with its "
+        "roll, for that character's turn."
+    )
 
 
 def test_fight_tools_wait_for_the_turn_order(table: Table) -> None:
@@ -460,7 +492,7 @@ def test_after_the_end_the_fight_tools_refuse(table: Table) -> None:
 
     result = table.call("end_turn")
 
-    assert result.reason == "The encounter has ended."
+    assert result.reason.startswith("The encounter has ended.")
 
 
 # What the table's stream carries.

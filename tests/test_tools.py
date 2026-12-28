@@ -159,7 +159,7 @@ def test_damage_to_the_opponent_needs_an_encounter(toolbox: ToolBox, published: 
     )
 
     assert not result.ok
-    assert result.reason == "No encounter has started."
+    assert result.reason.startswith("No encounter has started.")
     assert published == []
 
 

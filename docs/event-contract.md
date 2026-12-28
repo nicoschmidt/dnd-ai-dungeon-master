@@ -331,7 +331,15 @@ does not name.
 `start_encounter` with an `encounter` path works out its opponents for the
 party at the table, as [the adventure package](adventure-package.md) describes
 an encounter's `scaling` and counts. A dice count is rolled, and the roll is in
-the result. A path that names no encounter is refused, naming it.
+the result. A path that names no encounter is refused, naming it. The result's
+`note` asks for a passage that tells the table what turns on the party and why,
+before initiative, and to keep an attack that was already declared.
+
+**A tool that needs a running encounter refuses without one**, before the first
+and after one has ended. The reason says what to check before starting one:
+whether what an encounter's "starts when" says has come true. If it has not,
+the way is `start_encounter` with only the creatures that take part, or telling
+the outcome in the fiction.
 
 `target` is a character's id or an opponent's. `start_encounter` numbers the
 opponents of a monster that comes more than once (`mill-rat-1`, `mill-rat-2`);

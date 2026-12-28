@@ -76,9 +76,22 @@ count given as dice. Opponents of a monster that comes more than once are
 numbered, by id and by name (`mill-rat-1`, "Mill Rat 1"); one that comes once
 keeps the monster's id and name. Every tool that concerns an opponent names it
 by its id; `opponent` names the only one, and is refused while there are
-several. The model narrates the
-premise and asks every player for **initiative**: a d20 plus their Dexterity
-modifier, rolled and added at the table.
+several.
+
+When a character attacks a creature and no encounter is running, the model
+decides before any roll which creatures join, by the adventure's notes and the
+trigger. If the trigger is met, the encounter begins. If it is not, the fight has
+only the creatures that take part, or there is no fight: the creature runs or
+falls, and the model tells the outcome. A tool that needs an encounter refuses
+while none is running, and says to check this first, so that starting one is not
+the way to make the call work.
+
+Before it asks for anything, the model tells the table in one or two sentences
+what turns on the party and why, as the characters see it. Then it asks every
+player for **initiative**: a d20 plus their Dexterity modifier, rolled and added
+at the table. An attack declared before the turn order is fixed is kept, with a
+roll already reported, and taken up on that character's turn; the player may
+choose something else by then.
 
 An encounter needs a party: the code refuses to start one before the
 characters are entered. It also refuses to start a second while one is
