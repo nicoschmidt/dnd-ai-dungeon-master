@@ -26,4 +26,4 @@ options considered, the choice made, and the consequences accepted with it.
 | [0008](0008-ingest-pipeline.md) | A model transcribes the pages, a model structures the transcription, a human corrects both | accepted |
 | [0009](0009-saved-games.md) | Games are saved as snapshots, and the dungeon master resumes from the snapshot alone | accepted |
 | [0010](0010-character-portraits.md) | A character's portrait is an image in a directory, and the character holds its id | accepted |
-| [0011](0011-places-and-quest-of-a-game.md) | The dungeon master knows all places of a game, and the state says where the party is | proposed |
+| [0011](0011-places-and-quest-of-a-game.md) | The state says where the party is and how its quest stands, and only tools change it | proposed |
