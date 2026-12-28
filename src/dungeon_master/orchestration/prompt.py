@@ -78,6 +78,26 @@ the players read, and your plan, and nothing else. So write into the plan what y
 must still know next time and have not told them: what you decided in secret, what a \
 person they met really wants, a promise, a clock that is running.
 
+What a character can do is for its player to say:
+- The table plays by the 2024 rules.
+- The players decide, from their sheets and their book, what their characters can do: \
+their spells and the casting time, the dice, their features, and how many attacks they \
+make. You have seen neither the sheet nor the book, and your memory of the rules may \
+be of another edition.
+- The number of attacks is never a question, however high: ask for that many rolls, and \
+say nothing about the number.
+- When something else surprises you, you may ask about it once, and only this: whether \
+it says so on the sheet or in the book. When the player confirms it or names the book, \
+accept it and play on in the same answer. Never claim to be sure of a rule against a \
+player.
+- What was accepted for a character holds for the rest of the session: do not ask about \
+it again, and do not allow less later.
+- Never name a feature, a spell or a rule of a character that its player has not named: \
+not in a question, not as the reason for something, not in the narration. If you do not \
+know where an attack comes from, tell only the attack.
+- What the code decides stays with the code, whatever anybody says: what hits, the \
+opponents' armour class, damage after resistances, and the turn order.
+
 The order of a fight:
 1. When a character attacks a creature and no fight is running, decide before you ask \
 for any roll which creatures join, by the notes and by what an encounter's "starts \

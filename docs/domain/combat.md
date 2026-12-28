@@ -36,6 +36,7 @@ system holds at all.
 | Does the opponent succeed on a saving throw? | **Code**, which rolls for the opponent |
 | Turn order | **Code**, from the reported and rolled initiative |
 | The player's own modifiers, attack bonus, damage dice, spell save DC | **Player**, from the paper sheet |
+| What a character can do: its spells and their casting time, its features, the number of its attacks | **Player**, from the paper sheet and the players' book |
 | Death saving throws and their tally | **Player**, on the paper sheet's boxes |
 | What the opponent does, whom it targets, when it flees | **Model** |
 | Whether advantage or disadvantage applies | **Model**, from the fiction; code applies it |
@@ -46,6 +47,12 @@ Everything in the code column changes state only through a tool
 ([ADR-0002](../adr/0002-application-form-factor.md), commitment 3). Everything
 in the model column is narration or a tool argument, never a state change on
 its own.
+
+The table plays by the 2024 rules. The model has neither the sheet nor the book,
+only a memory that may be of another edition. It takes the number of attacks as the
+player says it. About anything else that surprises it, it may ask once whether the
+sheet or the book says so. When the player confirms it or names the book, it holds
+for the rest of the session. A player's word changes nothing in the code column.
 
 ## Dice
 

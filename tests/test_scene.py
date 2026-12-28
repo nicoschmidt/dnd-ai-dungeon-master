@@ -109,6 +109,33 @@ def test_the_scene_prompt_says_how_to_read_and_when_to_reveal() -> None:
     assert "Only then call reveal with the secret's path" in prompt
 
 
+@pytest.mark.parametrize("prompt", ["fight", "scene"])
+def test_the_prompt_leaves_what_a_character_can_do_to_its_player(prompt: str) -> None:
+    told = (
+        fight_prompt("en", iteration_001_repository())
+        if prompt == "fight"
+        else scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
+    )
+
+    for line in (
+        "The table plays by the 2024 rules.",
+        "The players decide, from their sheets and their book, what their characters can do: "
+        "their spells and the casting time, the dice, their features, and how many attacks they "
+        "make.",
+        "The number of attacks is never a question, however high: ask for that many rolls",
+        "you may ask about it once, and only this: whether it says so on the sheet or in the "
+        "book.",
+        "When the player confirms it or names the book, accept it and play on in the same "
+        "answer. Never claim to be sure of a rule against a player.",
+        "What was accepted for a character holds for the rest of the session",
+        "Never name a feature, a spell or a rule of a character that its player has not named: "
+        "not in a question, not as the reason for something, not in the narration.",
+        "What the code decides stays with the code, whatever anybody says: what hits, the "
+        "opponents' armour class, damage after resistances, and the turn order.",
+    ):
+        assert line in told
+
+
 def test_a_persons_stat_block_stays_out_of_the_prompt() -> None:
     prompt = scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
     tobin = ADVENTURE.npc("miller-tobin")
