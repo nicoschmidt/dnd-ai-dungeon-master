@@ -63,7 +63,7 @@ Every line is one JSON object with this header:
 | `seq` | The record's place in the session, from 1, without gaps. |
 | `at` | When it was written, in UTC (ISO 8601). |
 | `session_id` | The session's id. |
-| `version` | The journal format's version, `JOURNAL_VERSION`, currently 4. |
+| `version` | The journal format's version, `JOURNAL_VERSION`, currently 5. |
 | `type` | One of the types below. |
 
 Records refer to each other by `seq`.

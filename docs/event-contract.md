@@ -13,7 +13,7 @@ The authoritative declaration is the code: the Pydantic models in
 committed. A test fails when the schema is stale, and CI fails when the
 TypeScript is.
 
-The contract is versioned (`CONTRACT_VERSION`, currently 3) and changed
+The contract is versioned (`CONTRACT_VERSION`, currently 4) and changed
 deliberately, like the adventure schema. The version goes up when an existing
 shape changes — a field renamed, removed or given a new meaning. An addition
 that every existing reader can ignore does not change it.
@@ -285,19 +285,21 @@ master's image. `areas` lists each area entered with its `number` in the order o
 entering, its `name`, and whether the party is `here`. `maps` has one entry for each
 map that shows any of them, without the map's id:
 
-- `boxes`: where the map shows an area, by its number. An area it shows in several
-  places has several.
-- `ways`: the ways the party knows, each from the edge of one box to the edge of
-  the next. A way to an area not entered yet has only its `start`, at the edge of
-  the known one.
-- `leads_away`, on a box: the ways that end further away on the map or on another
+- `places`: where the map shows an area, by its number. An area it shows in several
+  places has several. Each has the `boxes` it covers and its `walls`, the straight
+  pieces of its outline. Boxes of an area that overlap or share a stretch of an edge
+  are one place, such as an L-shaped room: it has no wall where they meet.
+- `ways`: the ways the party knows, each from the outline of one place to the outline
+  of the next. A way to an area not entered yet has only its `start`, at the outline
+  of the known one.
+- `leads_away`, on a place: the ways that end further away on the map or on another
   one, such as a stairway drawn beside the floor it leads to. Each is the number of
   the area it leads to, or `null` while the party has not been there.
 
 All of them are measured in heights of the map, so the sketch keeps its
 proportions; the image's width and height are all that is read of it. A way that a
 secret hides is missing until the secret is revealed. Where a way leaves an area is
-worked out from the boxes, so it can be on another wall than the door is.
+worked out from the outlines, so it can be on another wall than the door is.
 
 The page draws it above the list of what has been shown, under **Map and
 handouts** in the header, and opens it large (`client/src/sketch/`).

@@ -59,7 +59,7 @@ from ..session.party import Character, CharacterEntry, PartyEntry
 from ..session.sketch import Sketch
 from ..session.state import Encounter
 
-CONTRACT_VERSION = 3
+CONTRACT_VERSION = 4
 
 
 class _Model(BaseModel):

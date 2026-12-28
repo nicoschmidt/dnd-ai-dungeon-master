@@ -1179,13 +1179,20 @@ button.avatar {
   text-anchor: middle;
 }
 
-.sketch .area > rect {
+.sketch .floor {
   fill: var(--field);
-  stroke: var(--text-faint);
 }
 
-.sketch .area.here > rect {
+.sketch .walls {
+  stroke: var(--text-faint);
+  stroke-linecap: square;
+}
+
+.sketch .here .floor {
   fill: var(--condition-line);
+}
+
+.sketch .here .walls {
   stroke: var(--text);
 }
 

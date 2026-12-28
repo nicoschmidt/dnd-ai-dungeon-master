@@ -13,10 +13,10 @@ export type JournalRecord =
   SessionStarted | SceneStarted | ToolCalled | Rolled | StateEvent | PlanUpdated | CredentialSwitched | ModelTurn
 
 /**
- * The session journal's records, version 4. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.
+ * The session journal's records, version 5. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.
  */
 export interface JournalContract {
-  journal_version: 4
+  journal_version: 5
   record: JournalRecord
 }
 /**
@@ -493,31 +493,63 @@ export interface SketchArea {
  * via the `definition` "SketchMap".
  */
 export interface SketchMap {
-  boxes: SketchBox[]
+  places: SketchPlace[]
   ways: SketchWay[]
 }
 /**
  * One place where a map shows an area. An area can have several.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
- * via the `definition` "SketchBox".
+ * via the `definition` "SketchPlace".
  */
-export interface SketchBox {
+export interface SketchPlace {
   /**
    * The area's number.
    */
   area: number
-  x: number
-  y: number
-  w: number
-  h: number
+  /**
+   * What it covers. A place that is not a rectangle has several, which touch.
+   */
+  boxes: SketchBox[]
+  /**
+   * Its outline, without the edges where its boxes meet.
+   */
+  walls: SketchWall[]
   /**
    * The ways from here that do not end nearby, such as a stairway: each the number of the area it leads to, or null while the party has not been there.
    */
   leads_away: (number | null)[]
 }
 /**
- * A way the party knows, from the edge of one box to the edge of the next.
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SketchBox".
+ */
+export interface SketchBox {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+/**
+ * A straight piece of a place's outline.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SketchWall".
+ */
+export interface SketchWall {
+  start: SketchSpot
+  end: SketchSpot
+}
+/**
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SketchSpot".
+ */
+export interface SketchSpot {
+  x: number
+  y: number
+}
+/**
+ * A way the party knows, from the outline of one place to the outline of the next.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
  * via the `definition` "SketchWay".
@@ -528,14 +560,6 @@ export interface SketchWay {
    * Null while the party has not been there.
    */
   end: SketchSpot | null
-}
-/**
- * This interface was referenced by `JournalContract`'s JSON-Schema
- * via the `definition` "SketchSpot".
- */
-export interface SketchSpot {
-  x: number
-  y: number
 }
 /**
  * A read-aloud block the dungeon master revealed, word for word.

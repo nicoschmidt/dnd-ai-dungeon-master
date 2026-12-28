@@ -68,7 +68,10 @@ as the format describes them:
 8. **Maps**: cut the map from the scan as an asset with its entry file.
    Estimate each area's `region` on it as fractions of the image: a list
    with one box, or one box for each place the map shows the area, such as
-   on two floors. Do not guess the fractions from the bare map. Read them off a
+   on two floors. Write a room that is not a rectangle, such as an L-shaped one,
+   as several boxes that touch, not as one box that covers its neighbours too:
+   where two boxes meet, the edge of one has the same value as the edge of the
+   other. Do not guess the fractions from the bare map. Read them off a
    grid, `ingest-regions <map image> --grid`, and where areas are small off a
    part of it, with `--box X Y W H`. The labels are fractions of the whole map
    there too.
