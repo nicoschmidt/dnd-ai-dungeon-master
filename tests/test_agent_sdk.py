@@ -365,11 +365,9 @@ async def test_a_refusal_goes_back_to_the_agent_as_a_result(tmp_path: Path) -> N
     answer = await tool.handler({})
 
     assert answer.get("is_error") is None
-    assert json.loads(answer["content"][0]["text"]) == {
-        "ok": False,
-        "reason": "No encounter has started.",
-        "data": {},
-    }
+    refusal = json.loads(answer["content"][0]["text"])
+    assert (refusal["ok"], refusal["data"]) == (False, {})
+    assert refusal["reason"].startswith("No encounter has started.")
 
 
 # Credentials, limits and failures.

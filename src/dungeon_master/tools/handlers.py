@@ -201,10 +201,20 @@ def _character(state: SessionState, character_id: str) -> Character | ToolResult
 def _running(state: SessionState) -> Encounter | ToolResult:
     """An encounter that has started and not ended."""
     if state.encounter is None:
-        return ToolResult.refused("No encounter has started.")
+        return ToolResult.refused(f"No encounter has started. {BEFORE_A_FIGHT}")
     if state.encounter.outcome is not None:
-        return ToolResult.refused("The encounter has ended.")
+        return ToolResult.refused(f"The encounter has ended. {BEFORE_A_FIGHT}")
     return state.encounter
+
+
+# A refusal that names only the missing fight makes starting one look like the
+# way to repair it (#160).
+BEFORE_A_FIGHT = (
+    "Do not start one only to make this call work. Check first whether what an encounter's "
+    '"starts when" says has come true. If it has, start that encounter by its path. If it has '
+    "not, call start_encounter with only the creatures that take part, by their monster ids, or "
+    "tell the outcome in the fiction without a fight."
+)
 
 
 def _fight(state: SessionState) -> Encounter | ToolResult:
@@ -431,7 +441,16 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
         ],
         waiting_for_initiative=[c.name for c in state.party],
         rolls=_rolls(*rolls),
+        note=FIGHT_BEGINS_NOTE,
     )
+
+
+FIGHT_BEGINS_NOTE = (
+    "The players' screen now lists these opponents. Before you ask for initiative, tell the "
+    "table in one or two sentences what turns on the party and why, as the characters see it, "
+    "unless you have just told it. Keep an attack that was already declared, with its roll, for "
+    "that character's turn."
+)
 
 
 def _met_in_fight(state: SessionState, person: Npc, seen_as: str) -> str:

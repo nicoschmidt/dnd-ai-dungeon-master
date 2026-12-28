@@ -230,6 +230,32 @@ def test_an_encounter_is_started_by_its_path_once_its_trigger_is_met() -> None:
     assert "call start_encounter with the encounter's path, not with the monsters" in prompt
 
 
+def test_a_fight_begins_with_who_joins_and_with_a_passage_not_with_initiative() -> None:
+    """#160: the whole encounter came at a table that was only asked for initiative."""
+    prompt = scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
+    steps = (
+        "When a character attacks a creature and no fight is running, decide before you ask "
+        "for any roll which creatures join",
+        'by the notes and by what an encounter\'s "starts when" says',
+        "If it has not, the fight has only the creatures that take part; or there is none",
+        "call start_encounter: with the encounter's path when the adventure names the fight",
+        "Then tell the table in one or two sentences what turns on the party and why",
+        "Only after that ask every player for initiative",
+        "An attack declared before the turn order is fixed is not lost, nor is a roll already "
+        "reported for it.",
+        "The player may choose something else by then.",
+        "On a character's turn, adjudicate what they declare",
+    )
+
+    places = [prompt.find(step) for step in steps]
+
+    assert -1 not in places, steps[places.index(-1)]
+    assert places == sorted(places)
+    assert (
+        "A fight that breaks out before that has only the creatures that take part" in prompt
+    )
+
+
 def test_the_scene_and_the_fight_share_the_rules_of_the_game() -> None:
     scene = scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
     fight = fight_prompt("en", iteration_001_repository())
