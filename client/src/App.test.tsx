@@ -203,12 +203,12 @@ describe('what the party has been shown', () => {
   })
 
   it('has the players’ map beside it, which opens large', () => {
-    const box = { area: 1, x: 0, y: 0, w: 1, h: 1, leads_away: [] }
+    const place = { area: 1, boxes: [{ x: 0, y: 0, w: 1, h: 1 }], walls: [], leads_away: [] }
     const sketch: TableEvent = {
       type: 'sketch_updated',
       sketch: {
         areas: [{ number: 1, name: 'Yard', here: true }],
-        maps: [{ boxes: [box], ways: [] }],
+        maps: [{ places: [place], ways: [] }],
       },
     }
     show(entered, opened, sketch, finished('t0'))

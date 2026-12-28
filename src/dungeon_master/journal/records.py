@@ -28,7 +28,7 @@ from ..events.contract import (
 from ..session.party import Condition
 from ..settings import CredentialMode
 
-JOURNAL_VERSION = 4
+JOURNAL_VERSION = 5
 
 # In the serialisation schema, fields with defaults are always present, so the
 # game master view's generated types do not make `type` optional.

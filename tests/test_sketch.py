@@ -20,7 +20,7 @@ from dungeon_master.events.contract import SketchUpdated
 from dungeon_master.journal import Journal
 from dungeon_master.orchestration.prompt import recap, scene_prompt, turn_prompt
 from dungeon_master.saves.game import restore, snapshot
-from dungeon_master.session.sketch import Sketch, SketchBox
+from dungeon_master.session.sketch import Sketch, SketchPlace
 from dungeon_master.session.state import SessionState
 from dungeon_master.settings import Settings
 from dungeon_master.tools.toolbox import ToolBox
@@ -90,8 +90,16 @@ def ways(sketch: Sketch) -> list[tuple]:
     ]
 
 
-def boxes(sketch: Sketch, number: int) -> list[SketchBox]:
-    return [box for m in sketch.maps for box in m.boxes if box.area == number]
+def places(sketch: Sketch, number: int) -> list[SketchPlace]:
+    return [place for m in sketch.maps for place in m.places if place.area == number]
+
+
+def an_l_shaped_grain_store(areas: dict) -> None:
+    """The store reaches right along its lower wall, to above the cellar."""
+    areas["a3"]["region"] = [
+        {"map": "old-mill-map", "x": 0.1, "y": 0.55, "w": 0.18, "h": 0.2},
+        {"map": "old-mill-map", "x": 0.28, "y": 0.65, "w": 0.1, "h": 0.1},
+    ]
 
 
 # What it shows.
@@ -101,7 +109,8 @@ def test_an_area_entered_is_drawn_as_on_the_map_with_its_name() -> None:
     sketch = AtTheMill().enter(YARD)
 
     assert [(a.number, a.name, a.here) for a in sketch.areas] == [(1, "Yard", True)]
-    ((box,),) = [m.boxes for m in sketch.maps]
+    ((place,),) = [m.places for m in sketch.maps]
+    (box,) = place.boxes
     assert (box.x, box.y, box.w, box.h) == (0.0667, 0.05, 0.5333, 0.4)
 
 
@@ -126,10 +135,44 @@ def test_a_way_to_an_area_not_entered_ends_at_the_edge_of_the_known_one() -> Non
 def test_an_area_the_map_shows_twice_is_drawn_twice() -> None:
     sketch = AtTheMill().enter(MILL_ROOM, LOFT)
 
-    room, upper_half = boxes(sketch, 1)
-    assert (room.y, upper_half.y) == (0.05, 0.55)
+    room, upper_half = places(sketch, 1)
+    assert [[box.y for box in place.boxes] for place in (room, upper_half)] == [[0.05], [0.55]]
     # The ladder's way joins the loft where the two are side by side.
     assert ((1.0, 0.65), (0.9867, 0.65)) in ways(sketch)
+
+
+def test_a_room_made_of_boxes_that_touch_is_one_place(package: Path) -> None:
+    change_the_mill(package, an_l_shaped_grain_store)
+
+    (store,) = places(AtTheMill(package).enter(GRAIN_STORE), 1)
+
+    assert [(b.x, b.y, b.w, b.h) for b in store.boxes] == [
+        (0.1333, 0.55, 0.24, 0.2),
+        (0.3733, 0.65, 0.1334, 0.1),
+    ]
+    assert len(store.walls) == 6
+    seam = [w for w in store.walls if w.start.x == w.end.x == 0.3733]
+    assert [(w.start.y, w.end.y) for w in seam] == [(0.55, 0.65)]
+    assert store.leads_away == [None]
+
+
+def test_a_way_can_end_at_the_second_box_of_a_room(package: Path) -> None:
+    change_the_mill(package, an_l_shaped_grain_store)
+    mill = AtTheMill(package)
+    mill.enter(GRAIN_STORE)
+
+    mill.tools.call("reveal", {"path": TRAPDOOR})
+
+    assert ways(mill.enter(CELLAR)) == [((0.4533, 0.75), (0.4533, 0.78))]
+
+
+def test_an_area_whose_only_box_has_no_width_is_nowhere_on_the_map(package: Path) -> None:
+    def no_width(areas: dict) -> None:
+        areas["a1"]["region"][0]["w"] = 0
+
+    change_the_mill(package, no_width)
+
+    assert AtTheMill(package).enter(YARD) is None
 
 
 def test_a_way_that_does_not_end_nearby_says_only_where_it_leads() -> None:
@@ -138,9 +181,9 @@ def test_a_way_that_does_not_end_nearby_says_only_where_it_leads() -> None:
     before = mill.enter(MILL_ROOM)
     after = mill.enter(GRAIN_STORE)
 
-    assert [box.leads_away for box in boxes(before, 1)] == [[None], []]
-    assert [box.leads_away for box in boxes(after, 1)] == [[2], []]
-    assert [box.leads_away for box in boxes(after, 2)] == [[1]]
+    assert [place.leads_away for place in places(before, 1)] == [[None], []]
+    assert [place.leads_away for place in places(after, 1)] == [[2], []]
+    assert [place.leads_away for place in places(after, 2)] == [[1]]
 
 
 def test_a_way_into_a_house_ends_at_the_wall_nearest_to_the_edge_of_its_yard(
@@ -163,7 +206,8 @@ def test_the_proportions_are_the_ones_of_the_map(package: Path) -> None:
     (maps / "old-mill-map.json").write_text(json.dumps({**entry, "file": "old-mill-map.png"}))
     (maps / "old-mill-map.svg").unlink()
 
-    (box,) = boxes(AtTheMill(package).enter(YARD), 1)
+    (place,) = places(AtTheMill(package).enter(YARD), 1)
+    (box,) = place.boxes
 
     assert (box.w, box.h) == (0.4, 0.4)  # the generated image is a square
 

@@ -349,7 +349,8 @@ class Area(_Content):
         default=(),
         description=(
             "The boxes the area occupies, one for each place a map shows it, on one map "
-            "or on several. A list since 1.2; 1.0 and 1.1 write one box as an object."
+            "or on several. Boxes that touch are one place, such as an L-shaped room. "
+            "A list since 1.2; 1.0 and 1.1 write one box as an object."
         ),
     )
     connections: tuple[Connection, ...] = ()

@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "JournalContract",
-  "description": "The session journal's records, version 4. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.",
+  "description": "The session journal's records, version 5. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.",
   "type": "object",
   "properties": {
     "journal_version": {
-      "const": 4
+      "const": 5
     },
     "record": {
       "$ref": "#/$defs/JournalRecord"
@@ -190,7 +190,7 @@
           "type": "string"
         },
         "version": {
-          "default": 4,
+          "default": 5,
           "type": "integer"
         },
         "type": {
@@ -443,7 +443,7 @@
           "type": "string"
         },
         "version": {
-          "default": 4,
+          "default": 5,
           "type": "integer"
         },
         "type": {
@@ -797,7 +797,7 @@
           "type": "string"
         },
         "version": {
-          "default": 4,
+          "default": 5,
           "type": "integer"
         },
         "type": {
@@ -903,7 +903,7 @@
           "type": "string"
         },
         "version": {
-          "default": 4,
+          "default": 5,
           "type": "integer"
         },
         "type": {
@@ -1172,7 +1172,7 @@
           "type": "string"
         },
         "version": {
-          "default": 4,
+          "default": 5,
           "type": "integer"
         },
         "type": {
@@ -1233,7 +1233,7 @@
           "type": "string"
         },
         "version": {
-          "default": 4,
+          "default": 5,
           "type": "integer"
         },
         "type": {
@@ -1403,12 +1403,7 @@
     },
     "SketchBox": {
       "additionalProperties": false,
-      "description": "One place where a map shows an area. An area can have several.",
       "properties": {
-        "area": {
-          "description": "The area's number.",
-          "type": "integer"
-        },
         "x": {
           "type": "number"
         },
@@ -1420,6 +1415,62 @@
         },
         "h": {
           "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "SketchBox",
+      "type": "object"
+    },
+    "SketchMap": {
+      "additionalProperties": false,
+      "description": "What the party has seen of one map. The unit is the map's height, in both directions.",
+      "properties": {
+        "places": {
+          "items": {
+            "$ref": "#/$defs/SketchPlace"
+          },
+          "type": "array"
+        },
+        "ways": {
+          "items": {
+            "$ref": "#/$defs/SketchWay"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "places",
+        "ways"
+      ],
+      "title": "SketchMap",
+      "type": "object"
+    },
+    "SketchPlace": {
+      "additionalProperties": false,
+      "description": "One place where a map shows an area. An area can have several.",
+      "properties": {
+        "area": {
+          "description": "The area's number.",
+          "type": "integer"
+        },
+        "boxes": {
+          "description": "What it covers. A place that is not a rectangle has several, which touch.",
+          "items": {
+            "$ref": "#/$defs/SketchBox"
+          },
+          "type": "array"
+        },
+        "walls": {
+          "description": "Its outline, without the edges where its boxes meet.",
+          "items": {
+            "$ref": "#/$defs/SketchWall"
+          },
+          "type": "array"
         },
         "leads_away": {
           "description": "The ways from here that do not end nearby, such as a stairway: each the number of the area it leads to, or null while the party has not been there.",
@@ -1438,37 +1489,11 @@
       },
       "required": [
         "area",
-        "x",
-        "y",
-        "w",
-        "h",
+        "boxes",
+        "walls",
         "leads_away"
       ],
-      "title": "SketchBox",
-      "type": "object"
-    },
-    "SketchMap": {
-      "additionalProperties": false,
-      "description": "What the party has seen of one map. The unit is the map's height, in both directions.",
-      "properties": {
-        "boxes": {
-          "items": {
-            "$ref": "#/$defs/SketchBox"
-          },
-          "type": "array"
-        },
-        "ways": {
-          "items": {
-            "$ref": "#/$defs/SketchWay"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "boxes",
-        "ways"
-      ],
-      "title": "SketchMap",
+      "title": "SketchPlace",
       "type": "object"
     },
     "SketchSpot": {
@@ -1508,9 +1533,27 @@
       "title": "SketchUpdated",
       "type": "object"
     },
+    "SketchWall": {
+      "additionalProperties": false,
+      "description": "A straight piece of a place's outline.",
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/SketchSpot"
+        },
+        "end": {
+          "$ref": "#/$defs/SketchSpot"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "SketchWall",
+      "type": "object"
+    },
     "SketchWay": {
       "additionalProperties": false,
-      "description": "A way the party knows, from the edge of one box to the edge of the next.",
+      "description": "A way the party knows, from the outline of one place to the outline of the next.",
       "properties": {
         "start": {
           "$ref": "#/$defs/SketchSpot"
@@ -1552,7 +1595,7 @@
           "type": "string"
         },
         "version": {
-          "default": 4,
+          "default": 5,
           "type": "integer"
         },
         "type": {
@@ -1653,7 +1696,7 @@
           "type": "string"
         },
         "version": {
-          "default": 4,
+          "default": 5,
           "type": "integer"
         },
         "type": {

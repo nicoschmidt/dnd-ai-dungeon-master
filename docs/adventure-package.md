@@ -243,9 +243,11 @@ are both areas.
   the image: each box's top-left corner `x`, `y`, and its size `w`, `h`. Most
   areas have one box. An area the map shows in several places, such as a
   stairwell drawn on both floors or a hall split by a page edge, has one box
-  for each, on one map or on several. `region` is a list since 1.2; 1.0 and
-  1.1 write one box as an object, which the loader reads as a list of one. A
-  package with several boxes for an area declares 1.2.
+  for each, on one map or on several. A room that is not a rectangle, such as an
+  L-shaped one, has several boxes that touch: those that overlap or share a
+  stretch of an edge are one room on the players' map. `region` is a list since
+  1.2; 1.0 and 1.1 write one box as an object, which the loader reads as a list
+  of one. A package with several boxes for an area declares 1.2.
 - `exits` lead to other locations, `connections` to other areas of the same
   location. A connection with `secret` is unknown to the party until that
   secret is discovered. Its `direction` (since 1.3) is where the way leaves
