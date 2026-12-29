@@ -128,6 +128,10 @@ the same list as the start screen without leaving the game first. A saved game
 copied into `DM_SAVES_DIR` is in the list at once. What a saved game holds is in
 [docs/saved-games.md](docs/saved-games.md).
 
+**Edit the party** in the header changes the characters between two fights, once the
+dungeon master has finished answering: a new level, hit points after a rest, someone
+who joins or leaves. During a fight it is locked.
+
 A character can be given a portrait in the party form: a PNG, JPEG or WebP image
 of up to 10 MB. The images are in `DM_PORTRAITS_DIR` (default
 `~/.dungeon-master/portraits`). A party file and a saved game only name them, so

@@ -70,23 +70,24 @@ export function Narration({ turns, party, onOpen }: Props) {
       <div className="column">
         {turns.length === 0 && <p className="empty">{t.narration.empty}</p>}
         {turns.map((turn) => {
-          const { action } = turn
-          const speaker = party.find((c) => c.id === action?.character_id)
+          const { action, speaker } = turn
+          // Whoever has left the party since keeps their name, without colour and portrait.
+          const character = party.find((c) => c.id === action?.character_id)
           return (
             <article key={turn.id} className="turn">
               {action && (
                 <div className="declared">
                   {speaker && (
                     <Avatar
-                      name={speaker.name}
-                      colour={avatarColour(speaker.id, party)}
-                      portrait={speaker.portrait && portraitUrl(speaker.portrait)}
+                      name={speaker}
+                      colour={character && avatarColour(character.id, party)}
+                      portrait={character?.portrait && portraitUrl(character.portrait)}
                       small
                       onOpen={onOpen}
                     />
                   )}
                   <p>
-                    {speaker && <strong>{speaker.name}</strong>}
+                    {speaker && <strong>{speaker}</strong>}
                     {speaker && ' — '}
                     {action.text}
                   </p>

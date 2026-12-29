@@ -71,6 +71,12 @@ the total and the damage type; for a check or a saving throw, the total.
 - Every number that changes goes through your tools: hit points, conditions, \
 initiative, turns, the end of the fight. Describing a change is not making it. \
 The players' status panel shows only what your tools changed.
+- Between two fights the players may correct their characters themselves: a new level, \
+other hit points, someone who joins or is no longer played. The list "The party now" in \
+each turn is always right, whatever you remember or have told. Such a correction is \
+bookkeeping, not an event in the story: do not narrate it, ask about it or give a \
+reason for it. Whoever is no longer listed takes no further part, and what they did \
+before still happened.
 - The code rolls for the opponent and decides hits against armour class. Narrate \
 the results your tools return; never contradict them.
 - Numbers behind the screen stay there: an opponent's armour class, hit points and \
@@ -613,17 +619,17 @@ def recap(story: Sequence[StoryEvent], state: SessionState) -> str:
     if state.encounter is not None and state.encounter.outcome is None:
         hidden += ["The fight that is running:", *_fight(state, state.encounter)]
     return RECAP.format(
-        story="\n".join(_told(event, state.party) for event in story),
+        story="\n".join(_told(event) for event in story),
         hidden="\n".join(hidden),
     )
 
 
-def _told(event: StoryEvent, party: list[Character]) -> str:
+def _told(event: StoryEvent) -> str:
     match event:
         case TurnStarted(action=None):
             return "\n[You open the scene.]"
-        case TurnStarted(action=DeclaredAction() as action):
-            return f"\n{_declared(action, party)}"
+        case TurnStarted(action=DeclaredAction() as action, speaker=speaker):
+            return f"\n{_declared(action, speaker)}"
         case NarrationDelta(text=text):
             return f"You: {text}"
         case ReadAloudRevealed(path=path, text=text):
@@ -681,7 +687,8 @@ def turn_prompt(
 
     What the table sees, and the opponents' numbers, which it does not.
     """
-    lines = [_declared(action, party) if action else OPENING, "", "The party now:"]
+    speaker = next((c.name for c in party if action and c.id == action.character_id), None)
+    lines = [_declared(action, speaker) if action else OPENING, "", "The party now:"]
     for c in party:
         temporary = f" +{c.temporary_hit_points} temporary" if c.temporary_hit_points else ""
         conditions = f", {', '.join(c.conditions)}" if c.conditions else ""
@@ -762,6 +769,5 @@ def _whereabouts(area: str | None) -> str:
     )
 
 
-def _declared(action: DeclaredAction, party: list[Character]) -> str:
-    speaker = next((c.name for c in party if c.id == action.character_id), None)
+def _declared(action: DeclaredAction, speaker: str | None) -> str:
     return f"{speaker or 'The table'} declares: {action.text}"

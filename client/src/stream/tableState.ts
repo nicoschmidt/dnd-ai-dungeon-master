@@ -23,6 +23,8 @@ export interface Turn {
   id: string
   // Null for the opening: the dungeon master sets the scene, nobody has acted.
   action: DeclaredAction | null
+  // The name of the character who acted, also once they have left the party.
+  speaker: string | null
   passages: Passage[]
   finished: boolean
 }
@@ -69,7 +71,13 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
         notSaved: false,
         turns: [
           ...state.turns,
-          { id: event.turn_id, action: event.action, passages: [], finished: false },
+          {
+            id: event.turn_id,
+            action: event.action,
+            speaker: event.speaker,
+            passages: [],
+            finished: false,
+          },
         ],
       }
     case 'narration_delta':
@@ -142,6 +150,12 @@ function narrate(passages: Passage[], text: string): Passage[] {
 // Whether the last turn was an opening that failed: it can be started again.
 export function openingFailed({ busy, error, turns }: TableState): boolean {
   return !busy && error !== null && turns.at(-1)?.action === null
+}
+
+// The fight that is running: from the start of an encounter, before the turn
+// order is fixed, until its outcome.
+export function runningFight({ encounter }: TableState): Encounter | null {
+  return encounter && !encounter.outcome ? encounter : null
 }
 
 // Whose turn it is in a running encounter, character or opponent; null before

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App.tsx'
-import type { Character, TableEvent } from './contract/index.ts'
+import type { Character, Encounter, TableEvent } from './contract/index.ts'
 import { applyEvent, initialTableState } from './stream/tableState.ts'
 
 const stream = vi.hoisted(() => ({ events: [] as unknown[] }))
@@ -28,11 +28,12 @@ const brann: Character = {
   portrait: null,
 }
 const entered: TableEvent = { type: 'party_updated', party: [brann] }
-const opened: TableEvent = { type: 'turn_started', turn_id: 't0', action: null }
+const opened: TableEvent = { type: 'turn_started', turn_id: 't0', action: null, speaker: null }
 const declared: TableEvent = {
   type: 'turn_started',
   turn_id: 't1',
   action: { text: 'We go in', character_id: null },
+  speaker: null,
 }
 const failed: TableEvent = {
   type: 'error',
@@ -54,6 +55,10 @@ afterEach(() => vi.unstubAllGlobals())
 
 function button(name: string) {
   return screen.getByRole('button', { name })
+}
+
+function field(name: string) {
+  return screen.getByRole<HTMLInputElement>('textbox', { name })
 }
 
 describe('while no session is running', () => {
@@ -94,6 +99,65 @@ describe('a running session', () => {
       '/api/session/party',
       expect.objectContaining({ method: 'PUT' }),
     )
+  })
+
+  const fighting: Encounter = {
+    opponents: [{ id: 'ogre', name: 'Ogre', down: false, left: false, portrait: null }],
+    round: 0,
+    turn_order: [],
+    current_turn: null,
+    outcome: null,
+  }
+  const fight: TableEvent = { type: 'encounter_updated', encounter: fighting }
+  const over: TableEvent = {
+    type: 'encounter_updated',
+    encounter: { ...fighting, outcome: 'opponent_fled' },
+  }
+
+  it('locks the party while a fight is running, before the turn order is fixed too', () => {
+    show(entered, opened, fight, finished('t0'))
+
+    expect(button('The party is fixed for this encounter')).toHaveProperty('disabled', true)
+    expect(screen.queryByRole('button', { name: 'Edit the party' })).toBeNull()
+  })
+
+  it('lets the party be changed after a fight, from the values as they are now', async () => {
+    const fetch = vi.fn<typeof window.fetch>(async () => Response.json([]))
+    vi.stubGlobal('fetch', fetch)
+    const hurt: TableEvent = {
+      type: 'party_updated',
+      party: [{ ...brann, current_hit_points: 17 }],
+    }
+    show(entered, opened, fight, hurt, over, finished('t0'))
+
+    fireEvent.click(button('Edit the party'))
+    fireEvent.change(field('Level'), { target: { value: '4' } })
+    fireEvent.change(field('Maximum hit points'), { target: { value: '36' } })
+    fireEvent.click(button('Save the party'))
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
+    const [character] = JSON.parse(String(fetch.mock.calls[0][1]?.body)).characters
+    expect(character).toMatchObject({ level: 4, max_hit_points: 36, current_hit_points: 17 })
+  })
+
+  it.each([
+    ['the dungeon master is answering', [], /still answering/],
+    ['a fight has started meanwhile', [fight], /A fight is running/],
+  ])('keeps the form as typed when %s', async (_, meanwhile, message) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 409 })))
+    const page = (...events: TableEvent[]) => {
+      stream.events = events
+      return <App />
+    }
+    const { rerender } = render(page(entered, opened, finished('t0')))
+    fireEvent.click(button('Edit the party'))
+    fireEvent.change(field('Level'), { target: { value: '4' } })
+
+    rerender(page(entered, opened, finished('t0'), declared, ...meanwhile))
+    fireEvent.click(button('Save the party'))
+
+    expect((await screen.findByText(message)).getAttribute('role')).toBe('alert')
+    expect(field('Level').value).toBe('4')
   })
 
   it('is left with one click, since the game is kept', async () => {

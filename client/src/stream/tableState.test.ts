@@ -11,6 +11,7 @@ const started: TableEvent = {
   type: 'turn_started',
   turn_id: 't1',
   action: { text: 'I move the sacks', character_id: null },
+  speaker: null,
 }
 
 describe('a turn', () => {
@@ -44,7 +45,7 @@ describe('a turn', () => {
 })
 
 describe('the opening', () => {
-  const opened: TableEvent = { type: 'turn_started', turn_id: 't0', action: null }
+  const opened: TableEvent = { type: 'turn_started', turn_id: 't0', action: null, speaker: null }
   const failed: TableEvent = {
     type: 'error',
     code: 'agent_failed',
@@ -61,6 +62,7 @@ describe('the opening', () => {
       {
         id: 't0',
         action: null,
+        speaker: null,
         passages: [{ kind: 'narration', text: 'Rain.' }],
         finished: false,
       },

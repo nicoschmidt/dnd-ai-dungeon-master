@@ -24,7 +24,12 @@ it('follows from one session through none into the next, and keeps nothing', () 
         new MessageEvent('message', { data: JSON.stringify(event), lastEventId }),
       ),
     )
-  const opening = (turn_id: string): TableEvent => ({ type: 'turn_started', turn_id, action: null })
+  const opening = (turn_id: string): TableEvent => ({
+    type: 'turn_started',
+    turn_id,
+    action: null,
+    speaker: null,
+  })
 
   deliver('none:0', { type: 'no_session' })
   expect(result.current.state.noSession).toBe(true)

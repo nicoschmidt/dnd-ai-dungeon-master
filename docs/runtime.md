@@ -122,7 +122,8 @@ table's stream and the game master's then go on with the next session, so a
 second page and `/gm` follow without a reload.
 
 The session saves its game whenever a turn has finished, and when the party is
-entered or changed ([saved games](saved-games.md)). A turn that was stopped
+entered or changed ([saved games](saved-games.md)), which the group can do between two
+turns while no fight is running. A turn that was stopped
 leaves the file as it was. When saving fails, the terminal says why, the table
 gets `not_saved`, and the game goes on. The session also keeps what it saved last,
 and that is what `POST /api/session/save` writes under a name: during a turn, the

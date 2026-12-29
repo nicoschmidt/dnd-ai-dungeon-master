@@ -51,6 +51,10 @@ export interface TurnStarted {
    * The declared action as the player sent it; null when the turn is the opening.
    */
   action: DeclaredAction | null
+  /**
+   * The acting character's name when they acted, which the story keeps when they leave the party. Null when the action is the table's, and for the opening.
+   */
+  speaker: string | null
 }
 /**
  * What a player typed: the declared action and the dice they rolled.
@@ -487,7 +491,7 @@ export interface PartyEntry {
   characters: CharacterEntry[]
 }
 /**
- * One character as the group types it in before the encounter.
+ * One character as the group types it in, before the first fight or between two.
  *
  * This interface was referenced by `TableContract`'s JSON-Schema
  * via the `definition` "CharacterEntry".

@@ -68,14 +68,17 @@ class TurnRunner:
     def busy(self) -> bool:
         return self._task is not None and not self._task.done()
 
-    def start(self, action: DeclaredAction | None) -> str:
-        """Run a turn in the background, the opening without an action. Returns its id."""
+    def start(self, action: DeclaredAction | None, speaker: str | None = None) -> str:
+        """Run a turn in the background, the opening without an action. Returns its id.
+
+        `speaker` is the name of the character who acts, if the action is one's.
+        """
         if self.busy:
             raise TurnInProgress()
         turn_id = uuid4().hex[:12]
         began = time.perf_counter()
         so_far = story(self._events.events)
-        self._publish(TurnStarted(turn_id=turn_id, action=action))
+        self._publish(TurnStarted(turn_id=turn_id, action=action, speaker=speaker))
         self._task = asyncio.create_task(self._run(turn_id, action, so_far, began))
         return turn_id
 

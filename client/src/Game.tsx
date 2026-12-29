@@ -18,7 +18,7 @@ import type { Viewable } from './shown/presentation.ts'
 import { ShownDialog } from './shown/ShownDialog.tsx'
 import { Viewer } from './shown/Viewer.tsx'
 import { SketchViewer } from './sketch/SketchViewer.tsx'
-import { openingFailed, shownItems, type TableState } from './stream/tableState.ts'
+import { openingFailed, runningFight, shownItems, type TableState } from './stream/tableState.ts'
 import type { Connection } from './stream/useTableStream.ts'
 import { useKept } from './useKept.ts'
 
@@ -43,9 +43,7 @@ export function Game({ state, connection }: Props) {
   const shownTitle = state.sketch ? t.sketch.list : t.shown.list
   // Every session begins with the opening; before that, the page is loading.
   const running = state.turns.length > 0
-  const partyFixed = state.encounter !== null
-  // The fight is running from the start of an encounter until its outcome.
-  const fight = state.encounter && !state.encounter.outcome ? state.encounter : null
+  const fight = runningFight(state)
 
   // Both start a turn, whose narration and changes arrive on the stream.
   const declare = (action: DeclaredAction) =>
@@ -65,11 +63,12 @@ export function Game({ state, connection }: Props) {
   async function saveParty(party: PartyEntry): Promise<string | null> {
     const response = await sendJson('PUT', '/api/session/party', party)
     // The backend's own messages are English; the table reads its own. A
-    // refusal other than the started encounter means the form let through what
+    // refusal other than a running fight or turn means the form let through what
     // the backend does not accept, which its checks are there to prevent.
     if (!response) return t.party.unreachable
     if (response.ok) return null
-    return response.status === 409 ? t.party.locked : t.party.notSaved
+    if (response.status !== 409) return t.party.notSaved
+    return fight ? t.party.locked : t.party.answering
   }
 
   // The game is saved after every turn, so leaving loses nothing. The stream
@@ -108,11 +107,11 @@ export function Game({ state, connection }: Props) {
             <button
               type="button"
               className="party-button"
-              disabled={partyFixed}
+              disabled={fight !== null}
               onClick={() => setEditingParty(true)}
             >
-              {partyFixed && <LockIcon />}
-              {partyFixed ? t.header.partyFixed : t.header.editParty}
+              {fight && <LockIcon />}
+              {fight ? t.header.partyFixed : t.header.editParty}
             </button>
             <button type="button" className="party-button" onClick={() => setSaves('save')}>
               {t.header.saveAs}
@@ -169,7 +168,8 @@ export function Game({ state, connection }: Props) {
         onOpen={setViewed}
       />
 
-      {editingParty && !partyFixed && (
+      {/* A fight that starts meanwhile leaves it open, with what was typed. */}
+      {editingParty && (
         <PartyDialog
           party={state.party}
           confirm={t.party.save}

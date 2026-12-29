@@ -181,7 +181,8 @@ async def test_a_scripted_scene_sends_the_table_exactly_what_was_revealed() -> N
     sent = [event.model_dump(exclude={"turn_id"}) async for _, event in table.events.subscribe()]
 
     def turn(action: str, *between: dict) -> list[dict]:
-        started = {"type": "turn_started", "action": {"text": action, "character_id": None}}
+        declared = {"text": action, "character_id": None}
+        started = {"type": "turn_started", "action": declared, "speaker": None}
         return [started, *between, {"type": "turn_finished"}]
 
     def told(text: str) -> dict:
@@ -235,6 +236,13 @@ def test_every_way_says_what_it_is_and_where_it_lies() -> None:
     for area in location.areas:
         for connection in area.connections:
             assert f"Way to {connection.to}: {connection.via}, {connection.direction}" in prompt
+
+
+def test_a_change_of_the_party_between_fights_is_no_part_of_the_story() -> None:
+    prompt = scene_prompt("en", ADVENTURE, ADVENTURE.location("old-mill"))
+
+    assert 'The list "The party now" in each turn is always right' in prompt
+    assert "bookkeeping, not an event in the story: do not narrate it" in prompt
 
 
 def test_an_area_without_a_block_is_described_from_its_notes() -> None:

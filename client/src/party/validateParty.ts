@@ -49,6 +49,29 @@ export function rowFromCharacter(character: CharacterEntry): CharacterRow {
   }
 }
 
+const sameName = (name: string) => (character: CharacterEntry) =>
+  character.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase()
+
+// The rows of an open form after the dungeon master's tools changed the party:
+// what nobody has touched becomes the value as it is now, so that saving undoes
+// no change. What was typed stays.
+export function followParty(
+  rows: CharacterRow[],
+  before: CharacterEntry[],
+  now: CharacterEntry[],
+): CharacterRow[] {
+  return rows.map((row) => {
+    const was = before.find(sameName(row.name))
+    const is = now.find(sameName(row.name))
+    if (!was || !is) return row
+    const [old, current] = [rowFromCharacter(was), rowFromCharacter(is)]
+    const untouched = (Object.keys(old) as (keyof CharacterRow)[]).filter(
+      (key) => row[key] === old[key],
+    )
+    return { ...row, ...Object.fromEntries(untouched.map((key) => [key, current[key]])) }
+  })
+}
+
 function integer(text: string): number | null {
   const trimmed = text.trim()
   return /^-?\d+$/.test(trimmed) ? Number(trimmed) : null

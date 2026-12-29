@@ -103,8 +103,9 @@ class Evening:
         assert (await self.http.post("/api/session", json=START | choice)).status_code == 204
         await self.session.turns.wait()
 
-    async def declare(self, text: str) -> None:
-        response = await self.http.post("/api/session/actions", json={"text": text})
+    async def declare(self, text: str, character_id: str | None = None) -> None:
+        action = {"text": text, "character_id": character_id}
+        response = await self.http.post("/api/session/actions", json=action)
         assert response.status_code == 202
         await self.session.turns.wait()
 
@@ -339,6 +340,61 @@ async def test_a_changed_party_is_saved(adventures: Path) -> None:
     await first.http.put("/api/session/party", json=party)
 
     assert (await Evening(adventures).games())[0]["party"] == ["Brann", "Mira"]
+
+
+async def test_who_left_after_a_fight_stays_in_the_story_of_a_continued_game(
+    adventures: Path,
+) -> None:
+    mira = BRANN | {"name": "Mira"}
+    fight = (
+        Call("start_encounter", {"opponents": [{"monster": "mill-rat", "count": 1}]}),
+        Call("record_initiative", {"character_id": "brann", "total": 9, "dexterity_modifier": 2}),
+        Call("record_initiative", {"character_id": "mira", "total": 8, "dexterity_modifier": 2}),
+        Call("end_encounter", {"outcome": "opponent_fled"}),
+        Say("It is gone."),
+    )
+    first = Evening(adventures, OPENING, fight, (Say("You go on."),))
+    await first.start(party={"characters": [BRANN, mira]})
+    await first.declare("I chase it", "mira")
+    levelled = BRANN | {"level": 4, "max_hit_points": 36, "current_hit_points": 28}
+    changed = await first.http.put("/api/session/party", json={"characters": [levelled]})
+    await first.declare("On we go", "brann")
+
+    second = Evening(adventures, (Say("The mill is quiet."),))
+    resumed = await second.resume()
+    await second.declare("We listen")
+    state = second.session.state
+
+    assert (changed.status_code, resumed) == (200, 204)
+    [brann] = state.party
+    assert (brann.level, brann.current_hit_points, brann.max_hit_points) == (4, 28, 36)
+    assert state.encounter.outcome == "opponent_fled"
+    assert [c.name for c in state.encounter.turn_order if c.id == "mira"] == ["Mira"]
+    told_again = recap(told(second.session), state)
+    assert "Mira declares: I chase it" in told_again
+    assert "Brann declares: On we go" in told_again
+    assert "The fight that is running" not in told_again
+
+
+async def test_a_game_saved_before_the_story_had_names_gets_them_from_its_party(
+    adventures: Path,
+) -> None:
+    first = Evening(adventures, OPENING, (Say("It creaks."),))
+    await first.start()
+    await first.declare("I open the door", "brann")
+
+    def older(raw: dict) -> None:
+        for event in raw["story"]:
+            event.pop("speaker", None)
+
+    change(file_of(first, adventures), older)
+    second = Evening(adventures)
+    await second.resume()
+
+    assert told(second.session) == told(first.session)
+    await second.http.put("/api/session/party", json={"characters": [BRANN | {"name": "Mira"}]})
+    kept = SavedGame.model_validate_json(file_of(second, adventures).read_text())
+    assert [e.speaker for e in kept.story if e.type == "turn_started"] == [None, "Brann"]
 
 
 async def test_the_introduction_belongs_to_the_game(adventures: Path) -> None:

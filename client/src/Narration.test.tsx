@@ -10,6 +10,7 @@ function turn(narration: string, ...passages: Passage[]): Turn {
   return {
     id: 't1',
     action: { text: 'I open the door', character_id: null },
+    speaker: null,
     passages: [{ kind: 'narration', text: narration }, ...passages],
     finished: false,
   }
@@ -90,10 +91,21 @@ describe('Narration', () => {
   it('shows the portrait of the character who acts', () => {
     const brann = { id: 'brann', name: 'Brann', portrait: 'abc' } as Character
     const action = { text: 'I knock', character_id: 'brann' }
-    render(<Narration turns={[{ ...turn(''), action }]} party={[brann]} onOpen={() => {}} />)
+    const turns = [{ ...turn(''), action, speaker: 'Brann' }]
+    render(<Narration turns={turns} party={[brann]} onOpen={() => {}} />)
 
     const portrait = screen.getByRole('button', { name: 'Open large: Brann' })
     expect(portrait.querySelector('img')?.getAttribute('src')).toBe('/api/portraits/abc')
+  })
+
+  it('keeps the name of a character who has left the party', () => {
+    const mira = { id: 'mira', name: 'Mira', portrait: null } as Character
+    const action = { text: 'I knock', character_id: 'brann' }
+    const turns = [{ ...turn(''), action, speaker: 'Brann' }]
+    const { container } = render(<Narration turns={turns} party={[mira]} onOpen={() => {}} />)
+
+    expect(container.querySelector('.declared p')?.textContent).toBe('Brann — I knock')
+    expect(container.querySelector('.avatar')?.className).toBe('avatar small')
   })
 
   it('shows a handout with its name and text, and opens its picture large', () => {

@@ -173,7 +173,7 @@
     },
     "CharacterEntry": {
       "additionalProperties": false,
-      "description": "One character as the group types it in before the encounter.",
+      "description": "One character as the group types it in, before the first fight or between two.",
       "properties": {
         "name": {
           "minLength": 1,
@@ -1418,12 +1418,25 @@
             }
           ],
           "description": "The declared action as the player sent it; null when the turn is the opening."
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The acting character's name when they acted, which the story keeps when they leave the party. Null when the action is the table's, and for the opening."
         }
       },
       "required": [
         "type",
         "turn_id",
-        "action"
+        "action",
+        "speaker"
       ],
       "title": "TurnStarted",
       "type": "object"

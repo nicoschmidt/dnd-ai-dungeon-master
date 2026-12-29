@@ -229,7 +229,9 @@ export const en = {
     currentEmpty: 'Leave current HP empty for full hit points.',
     cancel: 'Cancel',
     save: 'Save the party',
-    locked: 'The encounter has started. Only the dungeon master’s tools change the party now.',
+    locked:
+      'A fight is running. Until it is over, only the dungeon master’s tools change the party.',
+    answering: 'The dungeon master is still answering. Save again when that is done.',
     notSaved: 'The party could not be saved.',
     unreachable: 'The backend could not be reached.',
     saveFile: 'Save party',

@@ -4,7 +4,7 @@ Three readers: the saved game keeps it, a new agent session is told it, and
 the session asks what became of its last turn.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Annotated
 
 from pydantic import Field
@@ -41,6 +41,19 @@ def story(events: Iterable[TableEvent]) -> list[StoryEvent]:
         if isinstance(event, TurnFinished):
             finished = len(told)
     return told[:finished]
+
+
+def with_speakers(told: Iterable[StoryEvent], names: Mapping[str, str]) -> list[StoryEvent]:
+    """The story with the names a game saved before `speaker` existed does not have.
+
+    `names` are the party's, by character id. Whoever has left the party by then stays unnamed.
+    """
+    return [
+        event.model_copy(update={"speaker": names.get(event.action.character_id or "")})
+        if isinstance(event, TurnStarted) and event.action and event.speaker is None
+        else event
+        for event in told
+    ]
 
 
 def begun(events: Iterable[TableEvent]) -> bool:
