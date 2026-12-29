@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from ..adventure.models import Location
+from ..adventure.models import Location, Quest
 from ..adventure.repository import AdventureRepository
 from ..rules.dice import RandomSource
 from ..session.state import SessionState
@@ -22,6 +22,8 @@ class ToolContext:
     dice: RandomSource
     places: tuple[Location, ...] = ()
     """The locations the game plays at (ADR-0011); none in the built-in fight."""
+    quests: tuple[Quest, ...] = ()
+    """The quests the game plays: one, or none in a game started as a scene or a fight."""
 
     @property
     def location(self) -> Location | None:

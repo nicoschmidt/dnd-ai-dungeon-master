@@ -4,6 +4,8 @@ import type {
   ModelTurn,
   Opponent,
   PlanUpdated,
+  QuestProgress,
+  QuestStarted,
   Rolled,
   RowsDrawn,
   SceneStarted,
@@ -19,6 +21,11 @@ export interface ToolCallEntry {
 export interface Discovery {
   at: string
   toolCall: number | null
+}
+
+// When the quest came to stand as it does, and by which tool call.
+export interface QuestStep extends Discovery {
+  state: QuestProgress['state']
 }
 
 export interface TurnEntry {
@@ -37,6 +44,10 @@ export interface GameMasterState {
   credentialMode: Configuration['credential_mode'] | null
   // The scene a package plays, as far as it can be discovered; null without one.
   scene: SceneStarted | null
+  // The quest the game plays; null without one.
+  quest: QuestStarted | null
+  // What the party has done of it, in that order.
+  questSteps: QuestStep[]
   // Every path the party has discovered.
   discovered: Record<string, Discovery>
   // What has come up on each table whose rows come up only once, by its id.
@@ -54,6 +65,8 @@ export const initialGameMasterState: GameMasterState = {
   configuration: null,
   credentialMode: null,
   scene: null,
+  quest: null,
+  questSteps: [],
   discovered: {},
   drawn: {},
   opponents: [],
@@ -73,6 +86,8 @@ export function applyRecord(state: GameMasterState, record: JournalRecord): Game
       }
     case 'scene_started':
       return { ...state, scene: record }
+    case 'quest_started':
+      return { ...state, quest: record }
     case 'credential_switch':
       return { ...state, credentialMode: record.credential_mode }
     case 'tool_call':
@@ -94,6 +109,12 @@ export function applyRecord(state: GameMasterState, record: JournalRecord): Game
           const discovery = { at: record.at, toolCall: record.tool_call }
           const added = Object.fromEntries(record.event.paths.map((path) => [path, discovery]))
           return { ...state, discovered: { ...state.discovered, ...added } }
+        }
+        case 'quests_updated': {
+          const stands = record.event.quests.find((q) => q.id === state.quest?.quest)?.state
+          if (!stands || stands === state.questSteps.at(-1)?.state) return state
+          const step = { state: stands, at: record.at, toolCall: record.tool_call }
+          return { ...state, questSteps: [...state.questSteps, step] }
         }
         case 'rows_drawn':
           return { ...state, drawn: { ...state.drawn, [record.event.table]: record.event } }

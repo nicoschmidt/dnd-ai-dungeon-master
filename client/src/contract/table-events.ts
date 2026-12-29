@@ -16,6 +16,7 @@ export type TableEvent =
   | PartyUpdated
   | EncounterUpdated
   | PeopleUpdated
+  | QuestsUpdated
   | SketchUpdated
   | ReadAloudRevealed
   | Shown
@@ -247,6 +248,32 @@ export interface Person {
    * The id to ask /api/session/assets for, if they have one.
    */
   portrait: string | null
+}
+/**
+ * Every quest the party has accepted, in that order, after one was accepted or completed.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "QuestsUpdated".
+ */
+export interface QuestsUpdated {
+  type: 'quests_updated'
+  quests: QuestProgress[]
+}
+/**
+ * A quest the party has accepted, as the table may know it: never what it is about.
+ *
+ * Its objective, reward and notes can hold secrets, and reach the table as narration.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "QuestProgress".
+ */
+export interface QuestProgress {
+  /**
+   * The quest's id in the adventure.
+   */
+  id: string
+  name: string
+  state: 'accepted' | 'completed'
 }
 /**
  * The players' map, after the party entered an area, found a way or travelled.
@@ -527,7 +554,15 @@ export interface GameChoice {
    * Why it cannot be continued.
    */
   problem:
-    | ('unreadable' | 'newer_version' | 'adventure_missing' | 'adventure_refused' | 'scene_missing' | 'monster_missing')
+    | (
+        | 'unreadable'
+        | 'newer_version'
+        | 'adventure_missing'
+        | 'adventure_refused'
+        | 'scene_missing'
+        | 'quest_missing'
+        | 'monster_missing'
+      )
     | null
 }
 /**
@@ -602,6 +637,10 @@ export interface SessionStart {
    * The path of an encounter of the scene, to begin with.
    */
   encounter: string | null
+  /**
+   * A quest of the adventure. The game begins where it is given, so it comes without a scene.
+   */
+  quest: string | null
   party: PartyEntry
 }
 /**

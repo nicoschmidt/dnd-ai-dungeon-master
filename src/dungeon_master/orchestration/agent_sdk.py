@@ -96,6 +96,7 @@ class AgentSdkDungeonMaster:
             tools.people(),
             *tools.whereabouts(),
             opponents=tools.state().opponents,
+            quests=tools.quests(),
         )
         if story and self.session_id is None:
             # No agent session holds these turns: the game was saved and

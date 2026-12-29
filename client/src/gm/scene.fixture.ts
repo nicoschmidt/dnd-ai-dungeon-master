@@ -120,3 +120,27 @@ export const rumoursHeard: JournalRecord[] = [2, 3].map((count) => ({
     left: 4 - count,
   },
 }))
+
+export const questStarted: JournalRecord = {
+  ...header(2),
+  type: 'quest_started',
+  quest: 'silence-the-mill',
+  name: 'Silence the Mill',
+  objective: ['Find out what is wrong at the mill, and stop the lights at night.'],
+  reward: ['Fifty gold pieces from the mayor.'],
+  gm_notes: ['The mayor pays for the lights stopping, not for the truth.'],
+}
+
+// The quest as it stands after the tool call before the record.
+export function questStep(state: 'accepted' | 'completed', seq: number): JournalRecord {
+  return {
+    ...header(seq),
+    type: 'state_event',
+    stream: 'table',
+    event: {
+      type: 'quests_updated',
+      quests: [{ id: 'silence-the-mill', name: 'Silence the Mill', state }],
+    },
+    tool_call: seq - 1,
+  }
+}

@@ -63,7 +63,10 @@ describe('the table’s language', () => {
     ['de', 'Runde 2', 'Stufe 3', 'liegend'],
     ['en', 'Round 2', 'level 3', 'prone'],
   ] as const)('shows the state and the conditions in %s', (language, round, level, condition) => {
-    renderIn(language, <StatusPanel party={[brann]} encounter={fight} people={[]} onOpen={() => {}} />)
+    renderIn(
+      language,
+      <StatusPanel party={[brann]} encounter={fight} people={[]} quests={[]} onOpen={() => {}} />,
+    )
 
     expect(screen.getByText(round)).toBeTruthy()
     expect(screen.getByText(`Fighter · ${level}`)).toBeTruthy()

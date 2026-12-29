@@ -84,14 +84,30 @@ session, and so a journal, for each: `game` ties them together.
 
 A session that continues a game restates its state before the first turn, so
 that the journal can be read on its own: the party, the encounter, the people
-met, the players' map, the opponents, what has been revealed and what has come up on
+met, the quest once it is accepted, the players' map, the opponents, what has been revealed and what has come up on
 tables as `state_event` records, and the plan as a `plan_update`. None of them has a `tool_call`. The story so far is not repeated;
 it is in the journals before.
 
+### `quest_started`
+
+The quest the game plays, with what the table is not sent of it. Written once, right after
+`session_started` and before the scene, whether or not the party has accepted it. A game
+without a quest has none.
+
+| Field | Meaning |
+| --- | --- |
+| `quest`, `name` | The quest's id and name. |
+| `objective`, `reward`, `gm_notes` | Its paragraphs, as the package has them. |
+
+How it stands is in the `quests_updated` events, which are `table` state events: the
+record's `at` and `tool_call` say when the party accepted or completed it. In a continued
+game the first one restates the last step, without a `tool_call`; when that was taken is in
+the journal of the evening before.
+
 ### `scene_started`
 
-The scene a package plays, as far as it can be discovered. Written right after
-`session_started`, when the session plays a location of a package, and again each
+The scene a package plays, as far as it can be discovered. Written at the start of
+the session, when the session plays a location of a package, and again each
 time the party travels to another one, after the `tool_call`. The last one says where
 the party is. The built-in fight has none.
 

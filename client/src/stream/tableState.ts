@@ -4,6 +4,7 @@ import type {
   DeclaredAction,
   Encounter,
   Person,
+  QuestProgress,
   Shown,
   Sketch,
   TableError,
@@ -35,6 +36,8 @@ export interface TableState {
   encounter: Encounter | null
   // Everyone the party has met, in the order they were introduced.
   people: Person[]
+  // Every quest the party has accepted, by name, and how it stands.
+  quests: QuestProgress[]
   // The players' map. Null until the party has entered an area that has a place on one.
   sketch: Sketch | null
   error: TableError | null
@@ -49,6 +52,7 @@ export const initialTableState: TableState = {
   party: [],
   encounter: null,
   people: [],
+  quests: [],
   sketch: null,
   error: null,
   busy: false,
@@ -95,6 +99,8 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
       return { ...state, encounter: event.encounter }
     case 'people_updated':
       return { ...state, people: event.people }
+    case 'quests_updated':
+      return { ...state, quests: event.quests }
     case 'sketch_updated':
       // Empty where the party has just arrived: nothing of the place is known yet.
       return { ...state, sketch: event.sketch.maps.length > 0 ? event.sketch : null }

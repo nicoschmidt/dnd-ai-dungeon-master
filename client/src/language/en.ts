@@ -1,4 +1,4 @@
-import type { Character, GameChoice, TableError } from '../contract/index.ts'
+import type { Character, GameChoice, QuestProgress, TableError } from '../contract/index.ts'
 
 type Condition = Character['conditions'][number]
 
@@ -82,6 +82,7 @@ export const en = {
       adventure_missing: 'Its adventure is not there any more.',
       adventure_refused: 'Its adventure has errors. The backend’s terminal lists them.',
       scene_missing: 'Its adventure no longer has the scene you were playing.',
+      quest_missing: 'Its adventure no longer has the quest you were playing.',
       monster_missing: 'Its adventure no longer has an opponent of the running fight.',
     } satisfies Record<NonNullable<GameChoice['problem']>, string>,
     open: 'Open a game',
@@ -156,6 +157,7 @@ export const en = {
     turnOrder: 'Turn order',
     opponents: 'Opponents',
     people: 'People you have met',
+    quest: 'Quest',
     largePortraits: 'Large portraits',
     onTurn: 'on turn',
     opponent: 'opponent',
@@ -173,6 +175,11 @@ export const en = {
       `${current} of ${maximum} hit points` + (temporary > 0 ? `, ${temporary} temporary` : ''),
     conditions: 'Conditions',
   },
+  // How a quest stands.
+  quest: {
+    accepted: 'accepted',
+    completed: 'completed',
+  } satisfies Record<QuestProgress['state'], string>,
   conditions: {
     blinded: 'blinded',
     charmed: 'charmed',
@@ -307,6 +314,13 @@ export const en = {
     foundWith: 'Found with',
     onDiscovery: 'On discovery',
     wayTo: (area: string) => `to ${area}`,
+    quest: (name: string) => `Quest: ${name}`,
+    objective: 'Objective',
+    reward: 'Reward',
+    notes: 'Notes',
+    questSteps: 'Steps of the quest',
+    notAccepted: 'not accepted yet',
+    byCall: (seq: number) => `by call ${seq}`,
     tables: 'Come up on tables',
     rowsLeft: (count: number) => (count === 0 ? 'none left' : `${count} left`),
     rumourTrue: 'true',

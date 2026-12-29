@@ -2,8 +2,8 @@
 
 Between Crow Creek and the Old Mill of the example package in
 `tests/fixtures/the-old-mill/` (original content), against scripted dungeon
-masters. Until a quest can be started (#156), the game that has both places is
-made here, by patching what the places of a game are.
+masters. At the table, the game with both places is the quest that is given in the
+village and done at the mill.
 """
 
 import json
@@ -55,19 +55,6 @@ def package(tmp_path: Path) -> Path:
     package = tmp_path / "adventures" / "mill"
     shutil.copytree(EXAMPLE, package)
     return package
-
-
-@pytest.fixture
-def both_places(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A game that begins at one place of the package has the other one too."""
-
-    def places_of(game, adventure):
-        others = sorted({"crow-creek", "old-mill"} - {game.location})
-        return tuple(
-            table_module.scene_to_play(adventure, id) for id in [game.location, *others]
-        )
-
-    monkeypatch.setattr(table_module, "places_of", places_of)
 
 
 def seat_brann(state: SessionState) -> None:
@@ -306,6 +293,7 @@ class Evening:
 
     def __init__(self, package: Path, *turns: tuple) -> None:
         written = package.parent.parent
+        self.choice = {"quest": "silence-the-mill"}
         self.prompts: list[str] = []
         scene = ScriptedScene(*turns)
 
@@ -330,7 +318,7 @@ class Evening:
         return self.app.state.table.session
 
     async def start(self) -> None:
-        body = {"adventure": "mill", "scene": "crow-creek", "party": {"characters": [BRANN]}}
+        body = {"adventure": "mill", **self.choice, "party": {"characters": [BRANN]}}
         assert (await self.http.post("/api/session", json=body)).status_code == 204
         await self.session.turns.wait()
 
@@ -359,7 +347,7 @@ AT_THE_MILL = (
 )
 
 
-async def test_a_saved_game_continues_where_the_party_is(package: Path, both_places) -> None:
+async def test_a_saved_game_continues_where_the_party_is(package: Path) -> None:
     evening = Evening(package, (Say("Crow Creek."),), AT_THE_MILL)
     await evening.start()
     began = await evening.played()
@@ -399,13 +387,12 @@ async def test_a_game_saved_before_is_where_it_began(package: Path) -> None:
     assert later.session.state.location == "crow-creek"
 
 
-async def test_a_game_at_a_place_that_is_gone_says_so(
-    package: Path, monkeypatch: pytest.MonkeyPatch, both_places
-) -> None:
+async def test_a_game_at_a_place_that_is_gone_says_so(package: Path) -> None:
     evening = Evening(package, (Say("Crow Creek."),), AT_THE_MILL)
     await evening.start()
     await evening.declare("We walk to the mill.")
-    monkeypatch.undo()  # From now on, the game has the place it began at and no other.
+    quest = package / "quests" / "silence-the-mill.json"
+    quest.write_text(json.dumps(json.loads(quest.read_text()) | {"targets": []}))
 
     (listed,) = await Evening(package).games()
 
@@ -413,7 +400,7 @@ async def test_a_game_at_a_place_that_is_gone_says_so(
 
 
 async def test_a_long_system_prompt_is_warned_about(
-    package: Path, both_places, monkeypatch: pytest.MonkeyPatch, caplog
+    package: Path, monkeypatch: pytest.MonkeyPatch, caplog
 ) -> None:
     with caplog.at_level(logging.WARNING):
         await Evening(package, (Say("Crow Creek."),)).start()

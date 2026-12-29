@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .filesystem import FileSystemAdventureRepository
-from .models import Location
+from .models import AreaGiver, Location, NpcGiver, Quest
 from .package import MANIFEST, PackageRefused
 from .repository import AdventureRepository, UnknownContent
 
@@ -35,6 +35,35 @@ class Offer:
 def playable(location: Location) -> bool:
     """Whether there is anything to play: an arrival or an area."""
     return location.arrival is not None or bool(location.areas)
+
+
+def to_play(adventure: AdventureRepository, location_id: str) -> Location:
+    """The location, or `UnknownContent` when it is not there or holds nothing to play."""
+    location = adventure.location(location_id)
+    if not playable(location):
+        raise UnknownContent(f"Location {location_id!r} has neither an arrival nor areas.")
+    return location
+
+
+def quest_places(adventure: AdventureRepository, quest: Quest) -> tuple[Location, ...]:
+    """The locations the quest plays at: the one where it is given, then its targets' (ADR-0011).
+
+    Raises `UnknownContent` when nothing says where it is given, or when one of them is not
+    there or holds nothing to play.
+    """
+    match quest.giver:
+        case AreaGiver(area=area):
+            given = area
+        case NpcGiver(npc=npc):
+            given = adventure.npc(npc).home
+        case None:
+            given = None
+    if given is None:
+        raise UnknownContent(
+            f"Quest {quest.id!r} has no place to begin: it needs a giver, and an NPC a home."
+        )
+    ids = dict.fromkeys(reference.split("/")[0] for reference in (given, *quest.targets))
+    return tuple(to_play(adventure, id) for id in ids)
 
 
 def title(id: str, opened: AdventureRepository | PackageRefused) -> str:

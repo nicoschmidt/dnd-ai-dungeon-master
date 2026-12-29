@@ -137,6 +137,14 @@ TOOLS: tuple[ToolSpec, ...] = (
         handlers.travel,
     ),
     ToolSpec(
+        "update_quest",
+        "Record that the party has accepted the quest of this game, or completed it. The "
+        "players' screen then shows the quest by its name, and how it stands. Refused for a step "
+        "back, and for completing a quest that was not accepted.",
+        schemas.UpdateQuest,
+        handlers.update_quest,
+    ),
+    ToolSpec(
         "roll_on_table",
         "Roll on one of the location's tables, anew for each person asked for news. The code "
         "rolls, and passes over rows that have already come up where each comes up only once. "

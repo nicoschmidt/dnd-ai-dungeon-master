@@ -18,6 +18,7 @@ from ..journal import (
     Configuration,
     CredentialSwitched,
     Journal,
+    QuestStarted,
     SceneStarted,
     SessionStarted,
     StateEvent,
@@ -60,8 +61,8 @@ class TableSession:
     thing the journal records. `adventure` is where opponents come from:
     iteration 001's built-in fight unless another is given. `places` are the
     locations of a package the game plays at, first the one it began at; there
-    are none for the built-in fight. The journal records next the one the party
-    is at.
+    are none for the built-in fight. The journal records next the quest of the
+    game, if it plays one, and the place the party is at.
 
     The journal goes to a file of its own in `journal_dir`, or, without one,
     stays in memory, as in tests. `configuration` is what the session runs
@@ -117,6 +118,7 @@ class TableSession:
             game=self.game.id,
             resumed=resumed is not None,
         )
+        quests = [adventure.quest(self.game.quest)] if self.game.quest else []
         self.tools = ToolBox(
             self.state,
             self.events.publish,
@@ -124,7 +126,17 @@ class TableSession:
             dice=random.Random(self.seed),
             journal=self.journal,
             places=places,
+            quests=quests,
         )
+        for quest in quests:
+            self.journal.write(
+                QuestStarted,
+                quest=quest.id,
+                name=quest.name,
+                objective=list(quest.objective),
+                reward=list(quest.reward),
+                gm_notes=list(quest.gm_notes),
+            )
         if (location := self.location) is not None:
             self.journal.write(SceneStarted, **scene_started(location))
         self.turns = TurnRunner(

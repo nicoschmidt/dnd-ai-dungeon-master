@@ -5,6 +5,7 @@ import {
   type Configuration,
   type Opponent,
   type PlanUpdated,
+  type QuestStarted,
   type RowsDrawn,
   type SceneBlock,
   type SceneCheck,
@@ -18,6 +19,7 @@ import {
   initialGameMasterState,
   tokens,
   type Discovery,
+  type QuestStep,
   type ToolCallEntry,
   type TurnEntry,
 } from './gmState.ts'
@@ -74,6 +76,7 @@ function LiveView() {
         <CredentialPanel mode={state.credentialMode} configuration={state.configuration} />
       </div>
       <div className="gm-log">
+        {state.quest && <QuestPanel quest={state.quest} steps={state.questSteps} />}
         {state.scene && <ScenePanel scene={state.scene} discovered={state.discovered} />}
         <TablesPanel tables={Object.values(state.drawn)} />
         <TurnsPanel turns={state.turns} />
@@ -133,6 +136,48 @@ function OpponentPanel({ opponents }: { opponents: Opponent[] }) {
           </div>
         ))
       )}
+    </section>
+  )
+}
+
+// The quest with what the table is not sent of it, and when it came to stand as it does.
+function QuestPanel({ quest, steps }: { quest: QuestStarted; steps: QuestStep[] }) {
+  const t = useStrings()
+  const parts: [string, string[]][] = [
+    [t.gm.objective, quest.objective],
+    [t.gm.reward, quest.reward],
+    [t.gm.notes, quest.gm_notes],
+  ]
+  return (
+    <section className="gm-panel" aria-labelledby="gm-quest">
+      <h2 id="gm-quest" className="eyebrow">
+        {t.gm.quest(quest.name)}
+      </h2>
+      {steps.length === 0 ? (
+        <p className="gm-empty">{t.gm.notAccepted}</p>
+      ) : (
+        <ol className="gm-entries" aria-label={t.gm.questSteps}>
+          {steps.map(({ state, at, toolCall }) => (
+            <li key={state} className="gm-entry">
+              <p className="gm-entry-head">
+                <strong>{t.quest[state]}</strong>
+                <span className="gm-discovered">
+                  {toolCall !== null && t.gm.byCall(toolCall)}{' '}
+                  <time dateTime={at}>{clock(at)}</time>
+                </span>
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+      {parts
+        .filter(([, text]) => text.length > 0)
+        .map(([heading, text]) => (
+          <p key={heading}>
+            <span className="gm-empty">{heading}: </span>
+            {text.join(' ')}
+          </p>
+        ))}
     </section>
   )
 }

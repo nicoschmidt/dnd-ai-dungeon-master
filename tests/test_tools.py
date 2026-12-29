@@ -38,6 +38,7 @@ NAMED_IN_THE_SPECIFICATION = {
     "roll_on_table",
     "enter_area",
     "travel",
+    "update_quest",
     "update_plan",
 }
 

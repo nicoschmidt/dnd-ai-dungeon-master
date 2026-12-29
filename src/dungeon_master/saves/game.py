@@ -24,7 +24,14 @@ from ..events.story import StoryEvent
 from ..rules.dice import RollRecord
 from ..rules.initiative import InitiativeEntry
 from ..session.party import Character, Condition
-from ..session.state import Acquaintance, DrawnRow, Encounter, OpponentState, SessionState
+from ..session.state import (
+    Acquaintance,
+    DrawnRow,
+    Encounter,
+    OpponentState,
+    QuestState,
+    SessionState,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +57,11 @@ class Game(BaseModel):
     location: str | None = Field(description="Where it began. None in the built-in fight.")
     from_beginning: bool = Field(description="Whether the adventure's introduction belongs to it.")
     encounter: str | None = Field(default=None, description="The path of the fight it began with.")
+    quest: str | None = Field(
+        default=None,
+        description="The id of the quest it plays, if the group chose one. None in a game saved "
+        "before a quest could be played.",
+    )
 
 
 class SavedOpponent(BaseModel):
@@ -98,6 +110,11 @@ class SavedState(BaseModel):
         "the party could travel: it is where the game began.",
     )
     area: str | None = None
+    quests: dict[str, QuestState] = Field(
+        default_factory=dict,
+        description="How the game's quest stands, by its id. Empty until it is accepted, and in "
+        "a game without one.",
+    )
     drawn: list[SavedRow] = Field(
         default_factory=list, description="None in a game saved before tables were rolled on."
     )
@@ -136,6 +153,7 @@ def snapshot(state: SessionState) -> SavedState:
         entered=state.entered,
         location=state.location,
         area=state.area,
+        quests=state.quests,
         drawn=[SavedRow(table=d.table.id, result=d.row.range[0]) for d in state.drawn],
     ).model_copy(deep=True)
 
@@ -186,6 +204,7 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
         entered=entered,
         location=saved.location,
         area=saved.area if saved.area in entered else None,
+        quests={id: s for id, s in saved.quests.items() if _is_there(adventure.quest, id)},
         drawn=[row for drawn in saved.drawn if (row := _drawn_row(adventure, drawn)) is not None],
     )
 

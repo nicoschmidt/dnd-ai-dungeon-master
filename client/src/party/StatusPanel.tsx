@@ -1,4 +1,4 @@
-import type { Character, Combatant, Encounter, Person } from '../contract/index.ts'
+import type { Character, Combatant, Encounter, Person, QuestProgress } from '../contract/index.ts'
 import { useStrings } from '../language/strings.ts'
 import { imageUrl, portraitUrl, type Viewable } from '../shown/presentation.ts'
 import { actingCharacterId, currentCombatant } from '../stream/tableState.ts'
@@ -11,14 +11,15 @@ interface Props {
   party: Character[]
   encounter: Encounter | null
   people: Person[]
+  quests: QuestProgress[]
   onOpen: (item: Viewable) => void
 }
 
-// The state pane: the fight, the party and the people it has met, as the
-// backend holds them. Rendered from `party_updated`, `encounter_updated` and
-// `people_updated` and from nothing else: what is here came through a tool,
+// The state pane: the fight, the party, its quest and the people it has met, as
+// the backend holds them. Rendered from `party_updated`, `encounter_updated`,
+// `quests_updated` and `people_updated` and from nothing else: what is here came through a tool,
 // never out of the narration (ADR-0005, commitment 2).
-export function StatusPanel({ party, encounter, people, onOpen }: Props) {
+export function StatusPanel({ party, encounter, people, quests, onOpen }: Props) {
   const t = useStrings()
   const acting = actingCharacterId(encounter)
   const [large, setLarge] = useKept('large-portraits-party', false)
@@ -52,8 +53,29 @@ export function StatusPanel({ party, encounter, people, onOpen }: Props) {
           </ul>
         )}
       </section>
+      {quests.length > 0 && <Quests quests={quests} />}
       {people.length > 0 && <People people={people} onOpen={onOpen} />}
     </aside>
+  )
+}
+
+// By name and how it stands: what a quest is about reaches the table in the story.
+function Quests({ quests }: Pick<Props, 'quests'>) {
+  const t = useStrings()
+  return (
+    <section aria-labelledby="quest-heading">
+      <h2 id="quest-heading" className="eyebrow">
+        {t.state.quest}
+      </h2>
+      <ul className="quests" aria-labelledby="quest-heading">
+        {quests.map(({ id, name, state }) => (
+          <li key={id}>
+            <span className="name">{name}</span>
+            <span className="tag">{t.quest[state]}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

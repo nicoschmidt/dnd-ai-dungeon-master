@@ -264,7 +264,9 @@ def test_starting_asks_for_a_passage_before_initiative(table: Table) -> None:
         "The players' screen now lists these opponents. Before you ask for initiative, tell the "
         "table in one or two sentences what turns on the party and why, as the characters see "
         "it, unless you have just told it. Keep an attack that was already declared, with its "
-        "roll, for that character's turn."
+        "roll, for that character's turn. What monsters says is for you alone, to play them by: "
+        "tell what they do, never a number, a trait or an action by its name. The code rolls and "
+        "counts their attacks, so take no number for one from there."
     )
 
 

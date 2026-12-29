@@ -4,8 +4,8 @@ Held in memory, and saved after every turn (`dungeon_master.saves`): a new
 field here needs its place in the saved game too. Only tools change what is
 held here.
 
-Some of it is public — the party and the `Encounter` — and reaches the table
-as events. The rest is hidden: the opponents' state, the initiative behind the
+Some of it is public — the party, the `Encounter` and how a quest stands — and
+reaches the table as events. The rest is hidden: the opponents' state, the initiative behind the
 turn order, the rows that have come up on a table and the dungeon master's plan.
 Nothing sends that to the table's stream; the game master view shows it, from
 the journal.
@@ -70,6 +70,10 @@ class Encounter(BaseModel):
         default=None, ge=0, description="Index into turn_order of whoever acts now."
     )
     outcome: Outcome | None = Field(default=None, description="Set when the encounter has ended.")
+
+
+QuestState = Literal["accepted", "completed"]
+"""How a quest stands that the party has heard of and taken on. An untouched one has no state."""
 
 
 class Acquaintance(BaseModel):
@@ -140,6 +144,8 @@ class SessionState:
     """The paths of the areas the party has been in, in the order it first entered them."""
     area: str | None = None
     """The path of the area it is in now, as far as the dungeon master has said. In `location`."""
+    quests: dict[str, QuestState] = field(default_factory=dict)
+    """How the game's quests stand, by id, in the order they were accepted."""
     drawn: list[DrawnRow] = field(default_factory=list)
     """The rows that have come up, in that order, of the tables whose rows come up only once."""
 
