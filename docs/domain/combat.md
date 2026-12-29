@@ -337,7 +337,7 @@ follows the table above.
 
 | Tool | Changes | Notes |
 | --- | --- | --- |
-| `start_encounter` | encounter, opponents | rolls each opponent's initiative |
+| `start_encounter` | encounter, opponents | rolls each opponent's initiative; returns what their stat blocks say in words |
 | `record_initiative` | turn order | one call per character, with the Dexterity modifier |
 | `resolve_player_attack` | nothing | returns hit, miss or critical hit |
 | `opponent_saving_throw` | nothing | returns success or failure |

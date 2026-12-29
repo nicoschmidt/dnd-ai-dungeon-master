@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from ..adventure.models import Handout, Location
+from ..adventure.models import Handout, Location, Quest
 from ..adventure.repository import AdventureRepository
 from ..adventure.paths import Nested
 from ..adventure.showing import image_of, portrait_of, revealed_item
@@ -17,6 +17,8 @@ from ..events.contract import (
     PartyUpdated,
     PeopleUpdated,
     Person,
+    QuestProgress,
+    QuestsUpdated,
     ReadAloudRevealed,
     Shown,
     SketchUpdated,
@@ -39,13 +41,13 @@ from ..journal import (
 from ..rules.dice import RandomSource
 from ..session.party import Character
 from ..session.sketch import NO_SKETCH, Sketch, draw
-from ..session.state import Acquaintance, DrawnRow, Encounter, SessionState
+from ..session.state import Acquaintance, DrawnRow, Encounter, QuestState, SessionState
 from .context import ToolContext
 from .registry import TOOLS, ToolSpec
 from .result import ToolResult
 
 
-PublicEvent = PartyUpdated | EncounterUpdated | PeopleUpdated | SketchUpdated
+PublicEvent = PartyUpdated | EncounterUpdated | PeopleUpdated | QuestsUpdated | SketchUpdated
 RevealEvent = ReadAloudRevealed | Shown
 HiddenEvent = OpponentUpdated | Revealed | RowsDrawn
 
@@ -80,10 +82,11 @@ class ToolBox:
         dice: RandomSource,
         journal: Journal,
         places: Sequence[Location] = (),
+        quests: Sequence[Quest] = (),
         tools: Iterable[ToolSpec] = TOOLS,
     ) -> None:
         self._state = state
-        self._context = ToolContext(state, adventure, dice, tuple(places))
+        self._context = ToolContext(state, adventure, dice, tuple(places), tuple(quests))
         self._publish = publish
         self._journal = journal
         self._tools = {tool.name: tool for tool in tools}
@@ -108,6 +111,10 @@ class ToolBox:
     def whereabouts(self) -> tuple[Location | None, str | None]:
         """The location the party is at, and the path of its area there, if it is recorded."""
         return self._context.location, self._state.area
+
+    def quests(self) -> list[tuple[Quest, QuestState | None]]:
+        """The game's quests, and how each stands: None while the party has not accepted it."""
+        return [(quest, self._state.quests.get(quest.id)) for quest in self._context.quests]
 
     def state(self) -> SessionState:
         """All of the state, hidden parts included, to read. A copy: changes go through `call`."""
@@ -208,6 +215,7 @@ class ToolBox:
             location=self._state.location,
             entered=tuple(self._state.entered),
             area=self._state.area,
+            quests=tuple(self._state.quests.items()),
             drawn=tuple(self._state.drawn),
         )
 
@@ -222,6 +230,16 @@ class ToolBox:
             )
         if after.people != before.people:
             events.append(PeopleUpdated(people=[self._person(p) for p in after.people]))
+        if after.quests != before.quests:
+            quest = self._context.adventure.quest
+            events.append(
+                QuestsUpdated(
+                    quests=[
+                        QuestProgress(id=id, name=quest(id).name, state=state)
+                        for id, state in after.quests
+                    ]
+                )
+            )
         sketch = self._sketch(after)
         if sketch != self._sketch(before):
             events.append(SketchUpdated(sketch=sketch or NO_SKETCH))
@@ -275,6 +293,7 @@ class _Snapshot:
     location: str | None
     entered: tuple[str, ...]
     area: str | None
+    quests: tuple[tuple[str, QuestState], ...]
     drawn: tuple[DrawnRow, ...]
 
 
@@ -288,6 +307,7 @@ _NOTHING = _Snapshot(
     location=None,
     entered=(),
     area=None,
+    quests=(),
     drawn=(),
 )
 

@@ -13,6 +13,7 @@ from ..rules.dice import Mode
 from ..rules.encounter import Outcome
 from ..rules.saving_throws import Ability
 from ..session.party import Condition
+from ..session.state import QuestState
 
 OPPONENT = "opponent"
 OPPONENT_DESCRIPTION = (
@@ -161,6 +162,14 @@ class IntroducePerson(Arguments):
 
 class Travel(Arguments):
     location_id: str = Field(description="The id of the place the party sets out for: old-mill.")
+
+
+class UpdateQuest(Arguments):
+    quest_id: str = Field(description="The quest's id, as the adventure names it: old-mill-lights.")
+    state: QuestState = Field(
+        description="accepted, when the party takes the quest on. completed, when its objective "
+        "is met and its reward is settled."
+    )
 
 
 class EnterArea(Arguments):

@@ -5,7 +5,7 @@ import type { JournalRecord, Opponent, Rolled } from '../contract/journal.ts'
 import { en } from '../language/en.ts'
 import { applyRecord, describeRoll, initialGameMasterState, tokens } from './gmState.ts'
 import { ogre, session } from './records.fixture.ts'
-import { sceneStarted, trapdoorRevealed } from './scene.fixture.ts'
+import { questStarted, questStep, sceneStarted, trapdoorRevealed } from './scene.fixture.ts'
 
 const state = session.reduce(applyRecord, initialGameMasterState)
 
@@ -39,6 +39,19 @@ describe('the game master state', () => {
     expect(left.scene).toEqual(village)
     expect(back.scene).toEqual(sceneStarted)
     expect(Object.keys(back.discovered)).toContain('old-mill/a3/trapdoor')
+  })
+
+  it('holds each step of the quest once, with when it was taken', () => {
+    const steps = [questStarted, questStep('accepted', 20), questStep('accepted', 21)]
+    const state = [...steps, questStep('completed', 30)].reduce(
+      applyRecord,
+      initialGameMasterState,
+    )
+
+    expect(state.questSteps.map(({ state, toolCall }) => [state, toolCall])).toEqual([
+      ['accepted', 19],
+      ['completed', 29],
+    ])
   })
 
   it('holds the opponent as its last update left it', () => {

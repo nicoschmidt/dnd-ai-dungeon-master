@@ -35,6 +35,8 @@ __all__ = [
     "PartyUpdated",
     "PeopleUpdated",
     "Person",
+    "QuestProgress",
+    "QuestsUpdated",
     "ReadAloudRevealed",
     "SceneChoice",
     "SessionResume",
@@ -57,7 +59,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from ..session.party import Character, CharacterEntry, PartyEntry
 from ..session.sketch import Sketch
-from ..session.state import Encounter
+from ..session.state import Encounter, QuestState
 
 CONTRACT_VERSION = 4
 
@@ -135,6 +137,24 @@ class PeopleUpdated(_Model):
 
     type: Literal["people_updated"] = "people_updated"
     people: list[Person]
+
+
+class QuestProgress(_Model):
+    """A quest the party has accepted, as the table may know it: never what it is about.
+
+    Its objective, reward and notes can hold secrets, and reach the table as narration.
+    """
+
+    id: str = Field(description="The quest's id in the adventure.")
+    name: str
+    state: QuestState
+
+
+class QuestsUpdated(_Model):
+    """Every quest the party has accepted, in that order, after one was accepted or completed."""
+
+    type: Literal["quests_updated"] = "quests_updated"
+    quests: list[QuestProgress]
 
 
 class SketchUpdated(_Model):
@@ -220,6 +240,7 @@ TableEvent = Annotated[
     | PartyUpdated
     | EncounterUpdated
     | PeopleUpdated
+    | QuestsUpdated
     | SketchUpdated
     | ReadAloudRevealed
     | Shown
@@ -268,6 +289,7 @@ GameProblem = Literal[
     "adventure_missing",
     "adventure_refused",
     "scene_missing",
+    "quest_missing",
     "monster_missing",
 ]
 
@@ -309,6 +331,11 @@ class SessionStart(_Model):
     encounter: str | None = Field(
         default=None, description="The path of an encounter of the scene, to begin with."
     )
+    quest: str | None = Field(
+        default=None,
+        description="A quest of the adventure. The game begins where it is given, so it comes "
+        "without a scene.",
+    )
     party: PartyEntry
 
     @model_validator(mode="after")
@@ -321,6 +348,14 @@ class SessionStart(_Model):
     def _a_fight_is_in_a_scene(self) -> "SessionStart":
         if self.encounter is not None and self.scene is None:
             raise ValueError("an encounter needs its scene")
+        return self
+
+    @model_validator(mode="after")
+    def _a_quest_says_where_it_begins(self) -> "SessionStart":
+        if self.quest is not None and self.adventure is None:
+            raise ValueError("a quest needs its adventure")
+        if self.quest is not None and self.scene is not None:
+            raise ValueError("a quest begins where it is given, not in a chosen scene")
         return self
 
 

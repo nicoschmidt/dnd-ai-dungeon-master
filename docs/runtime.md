@@ -140,18 +140,21 @@ or, from the beginning, at the manifest's `start`. Without
 The dungeon master's system prompt holds the places of the game
 ([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). They follow from how the game was
 started, and are worked out from the package each time (`places_of` in
-`orchestration/table.py`): a game started as a scene has that one location. Of each place
+`orchestration/table.py`): a game that plays a quest has the location where the quest is
+given and those of its targets, one started as a scene has that one location. Of each place
 the prompt has its overview, features, arrival, exits, what happens when the party leaves,
 and areas; each area's notes, features, secrets, encounters and people; and the people's
 roles, manner and knowledge. With several places it also has the way to each, with the
-encounters there. It never has a stat block, nor a location that is no place of the game.
+encounters there. With a quest it also has the quest itself, how to play it, and the
+adventure's background. It never has a stat block, nor a location that is no place of the game.
 All of it is put together by `system_prompt` in `orchestration/prompt.py` and nowhere else.
 When it is longer than 100,000 characters, the backend warns in its terminal: the places of
 that game are too large to tell all of them at once.
 
 From the beginning, the prompt also holds the manifest's introduction; when the group
-chose a fight to begin with, that encounter and where it happens. After the places come the handouts and pictures
-that can be shown, by id and name or caption, and the tables that are rolled on there,
+chose a fight to begin with, that encounter and where it happens. A quest that is given
+where the adventure starts has the introduction too. After the places come the handouts and
+pictures that can be shown, by id and name or caption, and the tables that are rolled on there,
 by id, name and notes, without their rows. A read-aloud block reaches the table
 only when the dungeon master reveals it, as a `read_aloud` event, and a handout or
 a picture in the same way, as `shown`
@@ -169,6 +172,10 @@ Leaving, the way and the arrival are told in one turn. Every turn's prompt says 
 party is, and the tools refuse the read-aloud blocks, secrets, areas and encounters of the
 other places ([the tools](event-contract.md#the-dungeon-masters-tools)).
 
+When the party takes the quest on, and when it is done, the dungeon master calls
+`update_quest`, and the table gets the quest's name and state as `quests_updated`. Every
+turn's prompt says how the quest stands.
+
 ## Continuing a game
 
 `POST /api/session/resume` starts a session with a saved game in it. The `Table`
@@ -182,8 +189,8 @@ A game saved under a name gets a new game id first, so it saves itself into a fi
 of its own ([saved games](saved-games.md#continuing-a-game)). Then, before anything
 else happens:
 
-1. The story goes into the event log, then the party, the encounter, the people met
-   and the players' map. The page
+1. The story goes into the event log, then the party, the encounter, the people met,
+   the quest and the players' map. The page
    builds itself from them as after a reload.
 2. The journal names the game and restates its state, the hidden part included,
    so the game master view is right from the first moment. Its turns and tool
@@ -193,7 +200,8 @@ The dungeon master does not open the scene again. Its agent session is a new one
 too: the old transcript is never looked for, so it does not matter whether
 Claude Code still has it. The first turn's prompt instead begins with a recap:
 the story word for word, the plan, what has been revealed, who has been introduced,
-where the party has been, and the order of a running fight. The opponents and their
+where the party has been, and of a running fight the order and what the stat blocks say in
+words. The opponents and their
 numbers follow in the turn's own prompt, [as in every turn](#one-declared-action).
 From the second turn on, the agent session has the recap, as in any game. What the
 dungeon master thought, but neither said nor wrote into its plan, is gone; the
@@ -322,8 +330,8 @@ What the steps mean:
   turn is journaled with its narration, its error and what the SDK reported
   it cost.
 
-The status panel renders from `party_updated`, `encounter_updated` and
-`people_updated` and from nothing else, so a number on it always came through step 22.
+The status panel renders from `party_updated`, `encounter_updated`,
+`people_updated` and `quests_updated` and from nothing else, so a number on it always came through step 22.
 
 ## Where to look
 
@@ -365,9 +373,9 @@ and errors get through.
 ### The game master view
 
 `/gm`, in the same client: the opponents' armour class, hit points and
-conditions; in a scene from a package, the place the party is at with its
-read-aloud blocks, secrets and secret ways by area, each marked undiscovered until it is revealed and then
-with when and by which call; the dungeon master's plan and its history, every tool call with its
+conditions; the quest with its objective, and when it was accepted and completed; in a
+scene from a package, the place the party is at with its read-aloud blocks, secrets and
+secret ways by area, each marked undiscovered until it is revealed and then with when and by which call; the dungeon master's plan and its history, every tool call with its
 arguments, its rolls and its result or refusal, each turn's tokens and cost,
 and the credential mode with the switch. It renders from the game master's
 stream, which is the session journal as it is written

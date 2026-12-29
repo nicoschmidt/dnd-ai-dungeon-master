@@ -25,6 +25,7 @@ from ..adventure.models import (
 from ..adventure.paths import Nested, nested, with_article
 from ..adventure.repository import AdventureRepository, UnknownContent
 from ..adventure.showing import Showable, image_of, portrait_of, revealed_item, shown_images
+from ..adventure.stat_block import in_words
 from ..rules import attacks, damage, healing, saving_throws
 from ..rules.dice import RollRecord, roll_d20, roll_expression
 from ..rules.encounter import (
@@ -188,6 +189,34 @@ ON_THE_WAY_NOTE = (
     "place: reveal its arrival's block, or, when the party knows the place, say in your own "
     "words how it finds it now. The party is in none of its areas yet."
 )
+
+
+def update_quest(context: ToolContext, args: schemas.UpdateQuest) -> ToolResult:
+    """Record a step of a quest: accepted, then completed (ADR-0011, point 7)."""
+    quest = next((quest for quest in context.quests if quest.id == args.quest_id), None)
+    if quest is None:
+        known = ", ".join(repr(quest.id) for quest in context.quests)
+        plays = f"It plays {known}." if known else "It was started without one."
+        return ToolResult.refused(f"No quest {args.quest_id!r} in this game. {plays}")
+    stands = context.state.quests.get(quest.id)
+    if stands == args.state:
+        return ToolResult.refused(f"{quest.name!r} is already {stands}.")
+    if stands == "completed":
+        return ToolResult.refused(f"{quest.name!r} is completed. There is no step back from that.")
+    if stands is None and args.state == "completed":
+        return ToolResult.refused(
+            f"The party has not accepted {quest.name!r}. If it has taken it on in the fiction, "
+            "record that first."
+        )
+    context.state.quests[quest.id] = args.state
+    return ToolResult.done(quest=quest.id, state=args.state, note=QUEST_NOTES[args.state])
+
+
+QUEST_NOTES = {
+    "accepted": "The players' screen now shows the quest by its name, and nothing else of it.",
+    "completed": "The players' screen now shows the quest as completed. The game is not over: go "
+    "on for as long as the group wants to.",
+}
 
 
 def introduce_person(context: ToolContext, args: schemas.IntroducePerson) -> ToolResult:
@@ -566,6 +595,7 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
             }
             for o in opponents
         ],
+        monsters={monster.id: in_words(monster) for monster, _ in groups},
         waiting_for_initiative=[c.name for c in state.party],
         rolls=_rolls(*rolls),
         note=FIGHT_BEGINS_NOTE,
@@ -576,7 +606,9 @@ FIGHT_BEGINS_NOTE = (
     "The players' screen now lists these opponents. Before you ask for initiative, tell the "
     "table in one or two sentences what turns on the party and why, as the characters see it, "
     "unless you have just told it. Keep an attack that was already declared, with its roll, for "
-    "that character's turn."
+    "that character's turn. What monsters says is for you alone, to play them by: tell what they "
+    "do, never a number, a trait or an action by its name. The code rolls and counts their "
+    "attacks, so take no number for one from there."
 )
 
 

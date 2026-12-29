@@ -824,6 +824,20 @@ button.avatar {
   gap: var(--space-10);
 }
 
+.quests {
+  gap: var(--space-8);
+}
+
+.quests li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-10);
+}
+
+.quests .name {
+  flex: 1;
+}
+
 .cards {
   gap: var(--space-12);
 }

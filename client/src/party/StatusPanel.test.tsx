@@ -45,8 +45,9 @@ const ogre: Encounter = {
   outcome: null,
 }
 
-function renderPanel({ party, encounter, people }: TableState, onOpen = vi.fn()) {
-  render(<StatusPanel party={party} encounter={encounter} people={people} onOpen={onOpen} />)
+function renderPanel(state: TableState, onOpen = vi.fn()) {
+  const { party, encounter, people, quests } = state
+  render(<StatusPanel {...{ party, encounter, people, quests, onOpen }} />)
   return onOpen
 }
 
@@ -349,6 +350,31 @@ describe('StatusPanel', () => {
 
     expect(list.textContent).toBe('TOTobin')
     expect(within(list).queryByRole('button')).toBeNull()
+  })
+
+  it('shows a quest by its name and how it stands', () => {
+    const quest = { id: 'silence-the-mill', name: 'Silence the Mill' }
+    const accepted: TableEvent = {
+      type: 'quests_updated',
+      quests: [{ ...quest, state: 'accepted' }],
+    }
+    const completed: TableEvent = {
+      type: 'quests_updated',
+      quests: [{ ...quest, state: 'completed' }],
+    }
+    renderPanel(stateFrom(accepted))
+    const shown = () => screen.getByRole('list', { name: 'Quest' }).textContent
+    expect(shown()).toBe('Silence the Millaccepted')
+    cleanup()
+
+    renderPanel(stateFrom(accepted, completed))
+    expect(shown()).toBe('Silence the Millcompleted')
+  })
+
+  it('says nothing of a quest without one', () => {
+    renderPanel(initialTableState)
+
+    expect(screen.queryByText('Quest')).toBeNull()
   })
 
   it('has no heading for people before the party has met anyone', () => {

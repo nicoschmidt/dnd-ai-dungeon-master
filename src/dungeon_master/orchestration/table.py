@@ -15,7 +15,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from ..adventure.builtin import iteration_001_repository
-from ..adventure.library import AdventureLibrary, playable, title
+from ..adventure.library import AdventureLibrary, quest_places, title, to_play
 from ..adventure.models import Location
 from ..adventure.package import PackageRefused
 from ..adventure.paths import fights
@@ -60,9 +60,7 @@ def scene_to_play(
 
     So it is when the game begins with an `encounter` that is not one of the location's.
     """
-    location = adventure.location(location_id)
-    if not playable(location):
-        raise UnknownContent(f"Location {location_id!r} has neither an arrival nor areas.")
+    location = to_play(adventure, location_id)
     if encounter is not None and encounter not in [fight.path for fight in fights(location)]:
         raise UnknownContent(f"Location {location_id!r} has no encounter {encounter!r}.")
     return location
@@ -72,9 +70,11 @@ def places_of(game: Game, adventure: AdventureRepository) -> tuple[Location, ...
     """The locations the game plays at, first the one it began at (ADR-0011, point 1).
 
     They follow from how it was started, and are worked out from the package each time: a
-    scene has one, the built-in fight none. Raises `UnknownContent` for one that is not
-    there, or holds nothing to play.
+    quest has where it is given and its targets, a scene has one, the built-in fight none.
+    Raises `UnknownContent` for one that is not there, or holds nothing to play.
     """
+    if game.quest is not None:
+        return quest_places(adventure, adventure.quest(game.quest))
     if game.location is None:
         return ()
     return (scene_to_play(adventure, game.location),)
@@ -101,6 +101,11 @@ def continuable(
         raise CannotContinue("adventure_missing", f"No adventure {id!r}.")
     if isinstance(adventure, PackageRefused):
         raise CannotContinue("adventure_refused", str(adventure))
+    if saved.game.quest is not None:
+        try:
+            adventure.quest(saved.game.quest)
+        except UnknownContent as error:
+            raise CannotContinue("quest_missing", str(error)) from None
     try:
         places = places_of(saved.game, adventure)
     except UnknownContent as error:
@@ -191,7 +196,7 @@ class Table:
 
     def start(self, choice: SessionStart) -> None:
         """Start a new game with what the group chose; its party starts the opening."""
-        self.open(choice.adventure, choice.scene, choice.encounter)
+        self.open(choice.adventure, choice.scene, choice.encounter, choice.quest)
         self.enter_party(choice.party)
 
     def open(
@@ -199,25 +204,33 @@ class Table:
         adventure_id: str | None = None,
         scene: str | None = None,
         encounter: str | None = None,
+        quest: str | None = None,
     ) -> TableSession:
         """A new game with nobody in it yet.
 
-        Raises `UnknownContent` for an adventure, a scene or an encounter that is
+        Raises `UnknownContent` for an adventure, a scene, an encounter or a quest that is
         not there to play, and `PackageRefused` for a package that does not validate.
         """
         if self.session is not None:
             raise SessionRunning()
         adventure, location = iteration_001_repository(), None
+        from_beginning = scene is None
         if adventure_id is not None:
             adventure = self.library.open(adventure_id)
-            location = scene_to_play(adventure, scene or adventure.manifest().start, encounter)
+            start = adventure.manifest().start
+            if quest is not None:
+                location = quest_places(adventure, adventure.quest(quest))[0]
+                from_beginning = location.id == start
+            else:
+                location = scene_to_play(adventure, scene or start, encounter)
         game = Game(
             id=uuid4().hex[:12],
             started=utc_now(),
             adventure=adventure_id,
             location=location.id if location else None,
-            from_beginning=scene is None,
+            from_beginning=from_beginning,
             encounter=encounter,
+            quest=quest,
         )
         return self._open(own_save(game.id), game, adventure, places_of(game, adventure))
 

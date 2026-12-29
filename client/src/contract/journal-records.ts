@@ -10,7 +10,15 @@
  * via the `definition` "JournalRecord".
  */
 export type JournalRecord =
-  SessionStarted | SceneStarted | ToolCalled | Rolled | StateEvent | PlanUpdated | CredentialSwitched | ModelTurn
+  | SessionStarted
+  | QuestStarted
+  | SceneStarted
+  | ToolCalled
+  | Rolled
+  | StateEvent
+  | PlanUpdated
+  | CredentialSwitched
+  | ModelTurn
 
 /**
  * The session journal's records, version 5. Generated from dungeon_master.journal.records by `python -m dungeon_master.journal.schema`; do not edit by hand.
@@ -64,6 +72,36 @@ export interface Configuration {
   language: string
   credential_mode: 'subscription' | 'api_key'
   api_key_configured: boolean
+}
+/**
+ * The quest the game plays, with what the table is not sent of it.
+ *
+ * Written at the start of the session, before the scene, whether or not the party has
+ * accepted the quest: how it stands is in the `quests_updated` events.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "QuestStarted".
+ */
+export interface QuestStarted {
+  /**
+   * The record's place in the session, from 1.
+   */
+  seq: number
+  /**
+   * When it was written, in UTC.
+   */
+  at: string
+  session_id: string
+  version: number
+  type: 'quest_started'
+  /**
+   * The quest's id.
+   */
+  quest: string
+  name: string
+  objective: string[]
+  reward: string[]
+  gm_notes: string[]
 }
 /**
  * The scene a package plays, as far as it can be discovered (#119).
@@ -276,6 +314,7 @@ export interface StateEvent {
     | PartyUpdated
     | EncounterUpdated
     | PeopleUpdated
+    | QuestsUpdated
     | SketchUpdated
     | ReadAloudRevealed
     | Shown
@@ -449,6 +488,32 @@ export interface Person {
    * The id to ask /api/session/assets for, if they have one.
    */
   portrait: string | null
+}
+/**
+ * Every quest the party has accepted, in that order, after one was accepted or completed.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "QuestsUpdated".
+ */
+export interface QuestsUpdated {
+  type: 'quests_updated'
+  quests: QuestProgress[]
+}
+/**
+ * A quest the party has accepted, as the table may know it: never what it is about.
+ *
+ * Its objective, reward and notes can hold secrets, and reach the table as narration.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "QuestProgress".
+ */
+export interface QuestProgress {
+  /**
+   * The quest's id in the adventure.
+   */
+  id: string
+  name: string
+  state: 'accepted' | 'completed'
 }
 /**
  * The players' map, after the party entered an area, found a way or travelled.

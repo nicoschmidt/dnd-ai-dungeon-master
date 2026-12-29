@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JournalRecord } from '../contract/journal.ts'
 import { GameMasterView } from './GameMasterView.tsx'
 import { ogre, session } from './records.fixture.ts'
-import { rumoursHeard, sceneStarted, trapdoorRevealed } from './scene.fixture.ts'
+import {
+  questStarted,
+  questStep,
+  rumoursHeard,
+  sceneStarted,
+  trapdoorRevealed,
+} from './scene.fixture.ts'
 
 // jsdom has no EventSource. This one records what was opened and lets a test
 // deliver records as the backend would.
@@ -178,6 +184,25 @@ describe('the game master view', () => {
         body: JSON.stringify({ mode: 'subscription' }),
       }),
     )
+  })
+
+  it('shows the quest with its objective, and when it was accepted', async () => {
+    const source = await live()
+    expect(screen.queryByRole('region', { name: /^Quest/ })).toBeNull()
+
+    act(() => source.deliver(questStarted))
+    const quest = within(screen.getByRole('region', { name: 'Quest: Silence the Mill' }))
+    expect(quest.getByText(/stop the lights at night/)).toBeTruthy()
+    expect(quest.getByText(/Fifty gold pieces/)).toBeTruthy()
+    expect(quest.getByText(/not for the truth/)).toBeTruthy()
+    expect(quest.getByText('not accepted yet')).toBeTruthy()
+
+    act(() => source.deliver(questStep('accepted', 20)))
+    const steps = quest.getByRole('list', { name: 'Steps of the quest' })
+    expect(steps.textContent).toContain('accepted')
+    expect(steps.textContent).toContain('by call 19')
+    expect(steps.querySelector('time')?.dateTime).toBe('2026-12-22T20:00:20Z')
+    expect(quest.queryByText('not accepted yet')).toBeNull()
   })
 
   it('has no scene section without a scene', async () => {

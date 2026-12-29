@@ -21,6 +21,7 @@ from ..events.contract import (
     EncounterUpdated,
     PartyUpdated,
     PeopleUpdated,
+    QuestsUpdated,
     ReadAloudRevealed,
     Shown,
     SketchUpdated,
@@ -175,6 +176,7 @@ StateChange = Annotated[
     PartyUpdated
     | EncounterUpdated
     | PeopleUpdated
+    | QuestsUpdated
     | SketchUpdated
     | ReadAloudRevealed
     | Shown
@@ -273,6 +275,21 @@ class SceneStarted(Record):
     areas: list[SceneArea] = Field(description="In the package's order.")
 
 
+class QuestStarted(Record):
+    """The quest the game plays, with what the table is not sent of it.
+
+    Written at the start of the session, before the scene, whether or not the party has
+    accepted the quest: how it stands is in the `quests_updated` events.
+    """
+
+    type: Literal["quest_started"] = "quest_started"
+    quest: str = Field(description="The quest's id.")
+    name: str
+    objective: list[str]
+    reward: list[str]
+    gm_notes: list[str]
+
+
 class PlanUpdated(Record):
     """The dungeon master's plan, as it wrote it through a tool."""
 
@@ -323,6 +340,7 @@ class ModelTurn(Record):
 
 JournalRecord = Annotated[
     SessionStarted
+    | QuestStarted
     | SceneStarted
     | ToolCalled
     | Rolled

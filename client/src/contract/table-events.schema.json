@@ -538,6 +538,7 @@
                 "adventure_missing",
                 "adventure_refused",
                 "scene_missing",
+                "quest_missing",
                 "monster_missing"
               ],
               "type": "string"
@@ -741,6 +742,56 @@
       "title": "Person",
       "type": "object"
     },
+    "QuestProgress": {
+      "additionalProperties": false,
+      "description": "A quest the party has accepted, as the table may know it: never what it is about.\n\nIts objective, reward and notes can hold secrets, and reach the table as narration.",
+      "properties": {
+        "id": {
+          "description": "The quest's id in the adventure.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "accepted",
+            "completed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "state"
+      ],
+      "title": "QuestProgress",
+      "type": "object"
+    },
+    "QuestsUpdated": {
+      "additionalProperties": false,
+      "description": "Every quest the party has accepted, in that order, after one was accepted or completed.",
+      "properties": {
+        "type": {
+          "const": "quests_updated",
+          "default": "quests_updated",
+          "type": "string"
+        },
+        "quests": {
+          "items": {
+            "$ref": "#/$defs/QuestProgress"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "quests"
+      ],
+      "title": "QuestsUpdated",
+      "type": "object"
+    },
     "ReadAloudRevealed": {
       "additionalProperties": false,
       "description": "A read-aloud block the dungeon master revealed, word for word.\n\nThe table shows it as boxed text, set apart from the narration. Only a\nrevealed block is ever sent: its text is the adventure's own, and reaches\nthe table no other way.",
@@ -870,6 +921,18 @@
           "default": null,
           "description": "The path of an encounter of the scene, to begin with."
         },
+        "quest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A quest of the adventure. The game begins where it is given, so it comes without a scene."
+        },
         "party": {
           "$ref": "#/$defs/PartyEntry"
         }
@@ -878,6 +941,7 @@
         "adventure",
         "scene",
         "encounter",
+        "quest",
         "party"
       ],
       "title": "SessionStart",
@@ -1272,6 +1336,9 @@
           "$ref": "#/$defs/PeopleUpdated"
         },
         {
+          "$ref": "#/$defs/QuestsUpdated"
+        },
+        {
           "$ref": "#/$defs/SketchUpdated"
         },
         {
@@ -1299,6 +1366,7 @@
           "party_updated": "#/$defs/PartyUpdated",
           "encounter_updated": "#/$defs/EncounterUpdated",
           "people_updated": "#/$defs/PeopleUpdated",
+          "quests_updated": "#/$defs/QuestsUpdated",
           "sketch_updated": "#/$defs/SketchUpdated",
           "read_aloud": "#/$defs/ReadAloudRevealed",
           "shown": "#/$defs/Shown",

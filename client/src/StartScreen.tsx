@@ -15,7 +15,8 @@ import { SavedGames } from './saves/SavedGames.tsx'
 import { sendJson } from './sendJson.ts'
 import type { Connection } from './stream/useTableStream.ts'
 
-type Choice = Omit<SessionStart, 'party'>
+// A quest cannot be chosen here yet.
+type Choice = Omit<SessionStart, 'party' | 'quest'>
 
 const BUILT_IN: Choice = { adventure: null, scene: null, encounter: null }
 

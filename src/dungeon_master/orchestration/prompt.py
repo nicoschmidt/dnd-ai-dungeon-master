@@ -18,12 +18,17 @@ from ..adventure.models import (
     Encounter as EncounterContent,
     Handout,
     Location,
+    Monster,
+    Npc,
+    NpcGiver,
     Opponent,
+    Quest,
     ReadAloud,
 )
 from ..adventure.paths import Nested, fight_place, fights, secret_path
 from ..adventure.repository import AdventureRepository
 from ..adventure.showing import showable
+from ..adventure.stat_block import in_words
 from ..events.contract import (
     DeclaredAction,
     NarrationDelta,
@@ -36,7 +41,13 @@ from ..events.contract import (
 from ..events.story import StoryEvent
 from ..saves import Game
 from ..session.party import Character
-from ..session.state import Acquaintance, Encounter, OpponentState, SessionState
+from ..session.state import (
+    Acquaintance,
+    Encounter,
+    OpponentState,
+    QuestState,
+    SessionState,
+)
 from ..settings import Language
 
 # The prompt stays English; only the narration it asks for changes.
@@ -185,6 +196,13 @@ monsters: the code counts its opponents for this party, so the number listed her
 may not be the number that comes. A fight that breaks out before that has only the \
 creatures that take part, by their monster ids; the encounter stays as it is until its \
 "starts when" comes true.
+- When the text says that an opponent can be talked to, bribed, scared off or made to give \
+up, let the party notice that chance in the fiction before it is too late: when the creature \
+appears, or in the first round. One that can speak says something: a demand, an offer, a \
+threat, a complaint. One that cannot shows it in what it does: it holds back, gives ground, \
+has eyes only for the food. What a creature says or shows itself, the characters perceive. \
+Still never explain what it wants, nor tell the players that it could be talked to. When \
+words end the fight, call end_encounter with parley.
 - Everything else below — notes, features, encounters, what people know — is for \
 you. Use it to narrate and to voice the people the party meets, in your own words.
 - When the party first sees a person listed below, call introduce_person with the \
@@ -203,7 +221,7 @@ the larger part.
 
 {places}
 
-{beginning}{locations}{to_show}
+{quest}{beginning}{locations}{to_show}
 """
 
 ONE_PLACE = "The scene in this session plays at one location. The party stays there."
@@ -224,6 +242,31 @@ adventure says it is. An encounter on the way comes now, if it has come true. Th
 let the party arrive, and open the place as you would a scene.
 - A place the party comes back to is as it was left: what was revealed and read stays so, \
 and no block is read a second time. Say in your own words how the party finds it now."""
+
+QUEST = """\
+# The quest of this game: {name} (quest id {id})
+{told}
+
+How to play it:
+- All of the above is for you. The group chose this quest by its name; the characters have \
+not heard of it. They learn of it from whoever or whatever gives it, and only what is said \
+or written there, with the pay that is offered. Your notes stay with you.
+- Open the place first. Then let the quest cross their way early, without pushing: they are \
+to meet it, not to be told that they have it.
+- When they take it on, call update_quest with accepted. When its objective is met and the \
+reward is settled, or nobody is left to give one, call it with completed. The players' screen \
+shows the quest by its name from the first call on. Coins and things they get, the players \
+write down on their own paper: say clearly what it is and how much.
+- This quest is what the group came to play. When it wants to go to a place you do not have, \
+or asks for other work, lead it back within the fiction: the ford is under water, nobody is \
+hiring, the matter at hand will not wait. Never say that something is not part of the \
+adventure, the game or the application, and never that there is no other quest.
+- When it turns the quest down, let what the quest is about come to it in another way.
+- A completed quest does not end the game. Go on for as long as the group wants to: people to \
+talk to, a way home, an evening at the inn.
+
+
+"""
 
 TO_SHOW = """
 
@@ -297,7 +340,8 @@ def system_prompt(
         return fight_prompt(language, adventure)
     introduction = adventure.manifest().introduction if game.from_beginning else ()
     first, *others = places
-    return scene_prompt(language, adventure, first, introduction, game.encounter, others)
+    quest = adventure.quest(game.quest) if game.quest else None
+    return scene_prompt(language, adventure, first, introduction, game.encounter, others, quest)
 
 
 def fight_prompt(language: Language, adventure: AdventureRepository) -> str:
@@ -319,12 +363,14 @@ def scene_prompt(
     introduction: tuple[ReadAloud, ...] = (),
     encounter: str | None = None,
     others: Sequence[Location] = (),
+    quest: Quest | None = None,
 ) -> str:
     """The system prompt for a game that begins with a scene at `location` of a package.
 
     `introduction` is the manifest's, when the session begins the adventure.
     `encounter` is the path of the fight the group chose to begin with. `others`
-    are the places the party can travel to.
+    are the places the party can travel to. `quest` is the one the group chose; only with one is
+    the adventure's background told.
     """
     places = [location, *others]
     beginning = ""
@@ -337,12 +383,42 @@ def scene_prompt(
     listed = ", ".join(f"{place.name} (id {place.id})" for place in places)
     return GAME.format(language=LANGUAGE_NAMES[language]) + SCENE.format(
         places=SEVERAL_PLACES.format(listed=listed) if others else ONE_PLACE,
+        quest=describe_quest(adventure, quest, places) if quest else "",
         beginning=beginning,
         locations="\n\n\n".join(
             describe_location(adventure, place, reached=bool(others)) for place in places
         ),
         to_show=_to_show(adventure, places) + _tables(adventure, places),
     )
+
+
+def describe_quest(
+    adventure: AdventureRepository, quest: Quest, places: Sequence[Location]
+) -> str:
+    """The quest as the dungeon master reads it, with the adventure's background.
+
+    Whoever gives it is described here only if no area of the `places` has them: a package may
+    give an NPC a location as home, without an area.
+    """
+    lines = []
+    if isinstance(quest.giver, NpcGiver):
+        giver = adventure.npc(quest.giver.npc)
+        lines.append(f"Given by: {giver.name} (id {giver.id}), at {giver.home}.")
+        if giver.id not in [id for place in places for area in place.areas for id in area.npcs]:
+            lines += _person("About", giver)
+    elif quest.giver is not None:
+        lines.append(f"Given at: {quest.giver.area}.")
+    if quest.handout is not None:
+        handout = adventure.handout(quest.handout)
+        lines.append(
+            f"Handout {handout.id}, {handout.name}: «{_text(handout.text)}» Call reveal with its "
+            "id when the characters read or receive it, before you narrate what it says."
+        )
+    lines += _prose("Objective", quest.objective)
+    lines += _prose("Reward", quest.reward)
+    lines += _prose("Notes", quest.gm_notes)
+    lines += _prose("Background of the adventure", adventure.manifest().background)
+    return QUEST.format(name=quest.name, id=quest.id, told="\n".join(lines))
 
 
 def describe_location(
@@ -400,15 +476,20 @@ def describe_location(
         for encounter in area.encounters:
             lines.append(_encounter(adventure, f"{prefix}/{encounter.id}", encounter))
         for npc_id in area.npcs:
-            npc = adventure.npc(npc_id)
-            role = f", {npc.role}" if npc.role else ""
-            lines.append(f"Person here: {npc.name}{role} (id {npc.id}).")
-            lines += _prose("  Appearance", npc.appearance)
-            lines += _prose("  Manner", npc.roleplaying)
-            lines += _prose("  Knows", npc.knows)
+            lines += _person("Person here", adventure.npc(npc_id))
         for treasure in area.treasure:
             lines += _prose("Treasure", treasure.text)
     return "\n".join(lines)
+
+
+def _person(heading: str, npc: Npc) -> list[str]:
+    role = f", {npc.role}" if npc.role else ""
+    return [
+        f"{heading}: {npc.name}{role} (id {npc.id}).",
+        *_prose("  Appearance", npc.appearance),
+        *_prose("  Manner", npc.roleplaying),
+        *_prose("  Knows", npc.knows),
+    ]
 
 
 def _to_show(adventure: AdventureRepository, places: Sequence[Location]) -> str:
@@ -556,7 +637,26 @@ def _told(event: StoryEvent, party: list[Character]) -> str:
 
 
 def _fight(state: SessionState, encounter: Encounter) -> list[str]:
-    """What a turn's prompt does not say of a running fight: the order, and the initiative."""
+    """What a turn's prompt does not say of a running fight.
+
+    The order, the initiative, and what `start_encounter` told of the monsters.
+    """
+    monsters = {o.monster.id: o.monster for o in state.opponents}.values()
+    return [*_order(state, encounter), *(_in_words(monster) for monster in monsters)]
+
+
+def _in_words(monster: Monster) -> str:
+    told = in_words(monster)
+    lines = _prose("Description", tuple(told.pop("description", ())))
+    if languages := told.pop("languages", None):
+        lines.append(f"Languages: {', '.join(languages)}.")
+    lines += [f"{name}: {text}" for part in told.values() for name, text in part.items()]
+    attacks = ", ".join(attack.name for attack in monster.attacks) or "none"
+    lines.append(f"Attacks for opponent_attack: {attacks}; {monster.attacks_per_turn} per turn.")
+    return f"{monster.name}, for you alone: {' '.join(lines)}"
+
+
+def _order(state: SessionState, encounter: Encounter) -> list[str]:
     if encounter.turn_order:
         return [f"Turn order: {', '.join(c.name for c in encounter.turn_order)}."]
     rolled = ", ".join(f"{o.name} {o.initiative.total}" for o in state.opponents)
@@ -575,6 +675,7 @@ def turn_prompt(
     location: Location | None = None,
     area: str | None = None,
     opponents: Sequence[OpponentState] = (),
+    quests: Sequence[tuple[Quest, QuestState | None]] = (),
 ) -> str:
     """The declared action, or the opening, with how things stand right now.
 
@@ -610,7 +711,18 @@ def turn_prompt(
         lines.append(f"\nThe party is at {location.name} (id {location.id}).")
     if location is not None and location.areas:
         lines.append(f"\n{_whereabouts(area)}")
+    for quest, stands in quests:
+        lines.append(f"\nThe quest {quest.name} (id {quest.id}): {QUEST_STANDS[stands]}")
     return "\n".join(lines)
+
+
+QUEST_STANDS: dict[QuestState | None, str] = {
+    None: "the party has not accepted it yet. If it does in this turn, call update_quest with "
+    "accepted.",
+    "accepted": "accepted. If in this turn its objective is met and its reward settled, call "
+    "update_quest with completed.",
+    "completed": "completed. The game goes on for as long as the group wants to.",
+}
 
 
 UNTIL_END_TURN = (

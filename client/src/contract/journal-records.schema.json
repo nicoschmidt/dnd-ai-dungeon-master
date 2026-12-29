@@ -429,6 +429,9 @@
           "$ref": "#/$defs/SessionStarted"
         },
         {
+          "$ref": "#/$defs/QuestStarted"
+        },
+        {
           "$ref": "#/$defs/SceneStarted"
         },
         {
@@ -454,6 +457,7 @@
         "propertyName": "type",
         "mapping": {
           "session_started": "#/$defs/SessionStarted",
+          "quest_started": "#/$defs/QuestStarted",
           "scene_started": "#/$defs/SceneStarted",
           "tool_call": "#/$defs/ToolCalled",
           "roll": "#/$defs/Rolled",
@@ -869,6 +873,123 @@
         "plan"
       ],
       "title": "PlanUpdated",
+      "type": "object"
+    },
+    "QuestProgress": {
+      "additionalProperties": false,
+      "description": "A quest the party has accepted, as the table may know it: never what it is about.\n\nIts objective, reward and notes can hold secrets, and reach the table as narration.",
+      "properties": {
+        "id": {
+          "description": "The quest's id in the adventure.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "accepted",
+            "completed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "state"
+      ],
+      "title": "QuestProgress",
+      "type": "object"
+    },
+    "QuestStarted": {
+      "additionalProperties": false,
+      "description": "The quest the game plays, with what the table is not sent of it.\n\nWritten at the start of the session, before the scene, whether or not the party has\naccepted the quest: how it stands is in the `quests_updated` events.",
+      "properties": {
+        "seq": {
+          "description": "The record's place in the session, from 1.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "at": {
+          "description": "When it was written, in UTC.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "version": {
+          "default": 5,
+          "type": "integer"
+        },
+        "type": {
+          "const": "quest_started",
+          "default": "quest_started",
+          "type": "string"
+        },
+        "quest": {
+          "description": "The quest's id.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "objective": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reward": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "gm_notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "seq",
+        "at",
+        "session_id",
+        "version",
+        "type",
+        "quest",
+        "name",
+        "objective",
+        "reward",
+        "gm_notes"
+      ],
+      "title": "QuestStarted",
+      "type": "object"
+    },
+    "QuestsUpdated": {
+      "additionalProperties": false,
+      "description": "Every quest the party has accepted, in that order, after one was accepted or completed.",
+      "properties": {
+        "type": {
+          "const": "quests_updated",
+          "default": "quests_updated",
+          "type": "string"
+        },
+        "quests": {
+          "items": {
+            "$ref": "#/$defs/QuestProgress"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "quests"
+      ],
+      "title": "QuestsUpdated",
       "type": "object"
     },
     "ReadAloudRevealed": {
@@ -1695,6 +1816,7 @@
               "opponent_updated": "#/$defs/OpponentUpdated",
               "party_updated": "#/$defs/PartyUpdated",
               "people_updated": "#/$defs/PeopleUpdated",
+              "quests_updated": "#/$defs/QuestsUpdated",
               "read_aloud": "#/$defs/ReadAloudRevealed",
               "revealed": "#/$defs/Revealed",
               "rows_drawn": "#/$defs/RowsDrawn",
@@ -1712,6 +1834,9 @@
             },
             {
               "$ref": "#/$defs/PeopleUpdated"
+            },
+            {
+              "$ref": "#/$defs/QuestsUpdated"
             },
             {
               "$ref": "#/$defs/SketchUpdated"

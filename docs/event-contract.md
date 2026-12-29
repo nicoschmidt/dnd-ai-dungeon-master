@@ -78,9 +78,9 @@ event ids, and rebuilds its state instead of appending to it.
 
 The status panel (`client/src/party/StatusPanel.tsx`) is the table screen's
 state pane, beside the narration. It renders the party, the encounter and the
-people the party has met from that state, which is to say from `party_updated`,
-`encounter_updated` and `people_updated` and nothing else: one card per
-character; the opponents by name and portrait, in the turn order once it is
+people the party has met, and the quest it has accepted, from that state, which is to
+say from `party_updated`, `encounter_updated`, `people_updated` and `quests_updated`
+and nothing else: one card per character; the quest by name, accepted or completed; the opponents by name and portrait, in the turn order once it is
 fixed, those that are down or have left marked, whoever acts now marked; and the people by
 name and portrait. A portrait, a character's own included, opens large, and where there is none, or it does
 not load, the initials stand in its place. The fight, the party and the people each
@@ -115,6 +115,7 @@ has a type off it, or when the stream sends one during a fight.
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
 | `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, whether it has `left` a fight that goes on, and its `portrait`: the id to fetch it by, or `null` if there is none for the players. |
 | `people_updated` | `people` | Everyone the party has met, in that order, after the dungeon master introduced or named someone: each with a `portrait`, as for an opponent, and a `name`, which is a description such as "thin man" until the party learns the name. The person's id is not in it, since it tells the name. |
+| `quests_updated` | `quests` | Every quest the party has accepted, in that order, after the dungeon master recorded a step: each with its `id`, its `name` and its `state`, `accepted` or `completed`. Its objective, reward and notes can hold secrets and are in no event: the table learns of them in the story. Not sent before a quest is accepted, nor in a game without one. |
 | `sketch_updated` | `sketch` | [The players' map](#the-players-map), after the party entered an area, found a way or travelled. Always the whole sketch of the place the party is at. Without areas and maps when the party has left a place with a sketch for one without: the page then has no map. Not sent while the package gives none of the areas entered a place on a map. |
 | `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
 | `shown` | `id`, `name`, `text`, `image`, `caption` | A handout or a picture the dungeon master gave the party. A handout has its `name` and its `text`, word for word, and an `image` if it has one for the players; a picture alone has only the `image` and its `caption`. `image` is the id to fetch it by. The page shows it in the current turn, opens it large, and lists everything shown so far. |
@@ -190,8 +191,14 @@ the party form with it. The backend forgets it when it stops.
 
 `SessionStart` is the choice: `adventure`, or `null` for the built-in fight;
 `scene`, or `null` for from the beginning; `encounter`, the path of one of the
-scene's fights to begin with, or `null`; and the `party` that plays, with at
-least one character. From the beginning, the dungeon master also reads the
+scene's fights to begin with, or `null`; `quest`, the id of a quest to play, or `null`;
+and the `party` that plays, with at least one character. A game with a quest begins
+where the quest is given: at the location of its giver's `area`, or of the giving NPC's
+`home`. It therefore comes without a `scene`. That location and the quest's `targets` are
+the places of the game ([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). A quest is
+refused when nothing says where it is given, or when one of these places has nothing to
+play. The page does not offer quests yet. From the beginning, and with a quest that is
+given where the adventure starts, the dungeon master also reads the
 adventure's introduction before the arrival; a scene does without it.
 
 The packages are read anew for every list and every start, so a corrected one
@@ -329,6 +336,7 @@ does not name.
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
 | `enter_area` | `path`, the area's, such as `old-mill/a3` |
 | `travel` | `location_id`, a place of the game, such as `old-mill` |
+| `update_quest` | `quest_id`, the quest of the game, such as `silence-the-mill`, and its `state`: `accepted` or `completed` |
 | `introduce_person` | `person_id`, as the adventure names the person, such as `miller-tobin`, and `known_as` while the party does not know their name |
 | `roll_on_table` | `table_id`, one of the location's tables, such as `crow-creek-rumours` |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
@@ -339,6 +347,12 @@ an encounter's `scaling` and counts. A dice count is rolled, and the roll is in
 the result. A path that names no encounter is refused, naming it. The result's
 `note` asks for a passage that tells the table what turns on the party and why,
 before initiative, and to keep an attack that was already declared.
+
+Its result also says under `monsters` what the stat block of each kind of opponent says
+in words: the `description`, `languages`, `traits`, `actions` and `reactions`, as far as it
+has them. It is for the dungeon master, to play the creature by, and the `note` says so: the
+printed texts name numbers that the table is not told. A fight that is continued from a saved
+game has the same in the recap.
 
 **A tool that needs a running encounter refuses without one**, before the first
 and after one has ended. The reason says what to check before starting one:
@@ -413,6 +427,14 @@ map becomes that of the new place, and on the way back the earlier one returns.
 `start_encounter` by its path take only what is at the party's location, and name `travel`
 when they refuse. The introduction, handouts, images and people are bound to no place.
 
+**`update_quest` records a step of the game's quest**: accepted, then completed
+([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). Whether the party has taken it on, or
+met its objective, the dungeon master judges; the code holds the state and refuses a quest
+the game does not play, a step back, a step taken already, and completing what was not
+accepted. The table learns of each step from `quests_updated`. Every turn's prompt says how
+the quest stands, so that the call is not forgotten. Completing it ends nothing: the group
+plays on, saves or leaves as before.
+
 **`roll_on_table` rolls on a table of the adventure**, one the party's location
 names; it refuses any other. The code rolls, and returns the row's `text`, whether
 a rumour `is_true` and what it `refers_to`, where the adventure says so. All of it
@@ -431,9 +453,10 @@ it has now, under the monster's name. A name given during the fight changes both
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or
 arguments that do not fit the schema before any handler runs, and it compares
-the party, the encounter, the people met and the players' map before and after
-the handler. When one differs, it publishes `party_updated`, `encounter_updated`,
-`people_updated` or `sketch_updated` with the new state. No
+the party, the encounter, the people met, the quest's state and the players' map before
+and after the handler. When one differs, it publishes `party_updated`,
+`encounter_updated`, `people_updated`, `quests_updated` or `sketch_updated` with the new
+state. No
 tool declares what it changes, so none can forget to say so.
 
 **The opponents' state is hidden.** Their hit points, conditions, initiative

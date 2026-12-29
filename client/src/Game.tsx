@@ -165,6 +165,7 @@ export function Game({ state, connection }: Props) {
         party={state.party}
         encounter={state.encounter}
         people={state.people}
+        quests={state.quests}
         onOpen={setViewed}
       />
 
