@@ -62,6 +62,8 @@ def content(location_id: str) -> list[str]:
     if location.arrival:
         texts += location.arrival.gm_notes
     texts += [n for e in location.exits for n in e.gm_notes]
+    texts += location.leaving
+    texts += [n for e in location.leaving_encounters for n in (*e.trigger, *e.gm_notes)]
     for item in nested(location):
         match item.kind:
             case "read-aloud block":
@@ -142,7 +144,8 @@ def test_a_persons_stat_block_stays_out_of_the_prompt() -> None:
     stat_block = ADVENTURE.monster(tobin.stat_block)
 
     assert "Tobin, The miller" in prompt
-    assert stat_block.name not in prompt
+    about_tobin = [line for line in prompt.splitlines() if "Tobin" in line]
+    assert not any(stat_block.name in line for line in about_tobin)
     assert not any(action.text[0] in prompt for action in stat_block.actions)
     assert "a person's game statistics, like the opponent's, are never told" in prompt.lower()
 

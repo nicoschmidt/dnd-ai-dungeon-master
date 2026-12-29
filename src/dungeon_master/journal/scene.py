@@ -1,4 +1,4 @@
-"""The `scene_started` record's fields, from the location a session plays."""
+"""The `scene_started` record's fields, from the location the party is at."""
 
 from typing import Any
 

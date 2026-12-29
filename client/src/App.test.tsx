@@ -202,15 +202,16 @@ describe('what the party has been shown', () => {
     expect(screen.getByRole('dialog', { name: 'The valley' })).toBeTruthy()
   })
 
+  const place = { area: 1, boxes: [{ x: 0, y: 0, w: 1, h: 1 }], walls: [], leads_away: [] }
+  const sketch: TableEvent = {
+    type: 'sketch_updated',
+    sketch: {
+      areas: [{ number: 1, name: 'Yard', here: true }],
+      maps: [{ places: [place], ways: [] }],
+    },
+  }
+
   it('has the players’ map beside it, which opens large', () => {
-    const place = { area: 1, boxes: [{ x: 0, y: 0, w: 1, h: 1 }], walls: [], leads_away: [] }
-    const sketch: TableEvent = {
-      type: 'sketch_updated',
-      sketch: {
-        areas: [{ number: 1, name: 'Yard', here: true }],
-        maps: [{ places: [place], ways: [] }],
-      },
-    }
     show(entered, opened, sketch, finished('t0'))
 
     fireEvent.click(button('Map and handouts'))
@@ -219,5 +220,26 @@ describe('what the party has been shown', () => {
 
     expect(screen.queryByRole('dialog', { name: 'Map and handouts' })).toBeNull()
     expect(screen.getByRole('dialog', { name: 'Where you have been' })).toBeTruthy()
+  })
+
+  it('has no map at a place nothing is known of, and an open one does not come back', () => {
+    const page = () => {
+      stream.events = events
+      return <App />
+    }
+    let events: TableEvent[] = [entered, opened, sketch, finished('t0')]
+    const { rerender } = render(page())
+    fireEvent.click(button('Map and handouts'))
+    fireEvent.click(button('Open large: Where you have been'))
+
+    events = [...events, { type: 'sketch_updated', sketch: { areas: [], maps: [] } }]
+    rerender(page())
+    expect(screen.queryByRole('dialog', { name: 'Where you have been' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Map and handouts' })).toBeNull()
+
+    events = [...events, sketch]
+    rerender(page())
+    expect(screen.queryByRole('dialog', { name: 'Where you have been' })).toBeNull()
+    expect(button('Map and handouts')).toBeTruthy()
   })
 })

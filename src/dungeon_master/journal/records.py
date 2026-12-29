@@ -260,9 +260,10 @@ class SceneArea(BaseModel):
 class SceneStarted(Record):
     """The scene a package plays, as far as it can be discovered (#119).
 
-    Written once, right after `session_started`, when the session plays a
-    location of a package. It carries adventure text: the journal stays out of
-    the repository for that reason (ADR-0003).
+    Written right after `session_started`, when the session plays a location of
+    a package, and again each time the party comes to another one: the last
+    record says where it is. It carries adventure text: the journal stays out
+    of the repository for that reason (ADR-0003).
     """
 
     type: Literal["scene_started"] = "scene_started"

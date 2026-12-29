@@ -138,7 +138,10 @@ class PeopleUpdated(_Model):
 
 
 class SketchUpdated(_Model):
-    """The players' map, after the party entered an area or found a way."""
+    """The players' map, after the party entered an area, found a way or travelled.
+
+    It shows the location the party is at, and is empty while there is nothing to draw of it.
+    """
 
     type: Literal["sketch_updated"] = "sketch_updated"
     sketch: Sketch
@@ -280,7 +283,7 @@ class GameChoice(_Model):
         description="Its title, or its id when it is not there. None is the built-in fight, "
         "or a file that cannot be read."
     )
-    scene: str | None = Field(description="The name of the location it plays at.")
+    scene: str | None = Field(description="The name of the location the party is at.")
     party: list[str] = Field(description="The characters' names.")
     last_played: datetime
     problem: GameProblem | None = Field(description="Why it cannot be continued.")
@@ -340,4 +343,4 @@ class GamePlayed(_Model):
     """What the running session plays, to suggest a name for it."""
 
     adventure: str | None = Field(description="Its title. None is the built-in fight.")
-    scene: str | None = Field(description="The name of the location it plays at.")
+    scene: str | None = Field(description="The name of the location the party is at.")

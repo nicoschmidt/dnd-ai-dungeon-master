@@ -137,12 +137,20 @@ terminal has every finding. The scene plays at the location the group chose,
 or, from the beginning, at the manifest's `start`. Without
 `DM_ADVENTURES_DIR`, there is only iteration 001's built-in fight.
 
-The dungeon master's system prompt holds that one location: its overview,
-features, arrival, exits and areas; each area's notes, features, secrets,
-encounters and people; and the people's roles, manner and knowledge — never
-a stat block, never another location. From the beginning, it also holds the
-manifest's introduction; when the group chose a fight to begin with, that
-encounter and where it happens. After the location come the handouts and pictures
+The dungeon master's system prompt holds the places of the game
+([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). They follow from how the game was
+started, and are worked out from the package each time (`places_of` in
+`orchestration/table.py`): a game started as a scene has that one location. Of each place
+the prompt has its overview, features, arrival, exits, what happens when the party leaves,
+and areas; each area's notes, features, secrets, encounters and people; and the people's
+roles, manner and knowledge. With several places it also has the way to each, with the
+encounters there. It never has a stat block, nor a location that is no place of the game.
+All of it is put together by `system_prompt` in `orchestration/prompt.py` and nowhere else.
+When it is longer than 100,000 characters, the backend warns in its terminal: the places of
+that game are too large to tell all of them at once.
+
+From the beginning, the prompt also holds the manifest's introduction; when the group
+chose a fight to begin with, that encounter and where it happens. After the places come the handouts and pictures
 that can be shown, by id and name or caption, and the tables that are rolled on there,
 by id, name and notes, without their rows. A read-aloud block reaches the table
 only when the dungeon master reveals it, as a `read_aloud` event, and a handout or
@@ -155,6 +163,11 @@ the table learns from `people_updated`.
 
 When the party goes into an area, the dungeon master calls `enter_area`, and the table
 gets [the players' map](event-contract.md#the-players-map) as `sketch_updated`.
+
+When the party sets out for another place of the game, the dungeon master calls `travel`.
+Leaving, the way and the arrival are told in one turn. Every turn's prompt says where the
+party is, and the tools refuse the read-aloud blocks, secrets, areas and encounters of the
+other places ([the tools](event-contract.md#the-dungeon-masters-tools)).
 
 ## Continuing a game
 
@@ -352,8 +365,8 @@ and errors get through.
 ### The game master view
 
 `/gm`, in the same client: the opponents' armour class, hit points and
-conditions; in a scene from a package, its read-aloud blocks, secrets and
-secret ways by area, each marked undiscovered until it is revealed and then
+conditions; in a scene from a package, the place the party is at with its
+read-aloud blocks, secrets and secret ways by area, each marked undiscovered until it is revealed and then
 with when and by which call; the dungeon master's plan and its history, every tool call with its
 arguments, its rolls and its result or refusal, each turn's tokens and cost,
 and the credential mode with the switch. It renders from the game master's

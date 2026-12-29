@@ -68,9 +68,10 @@ export interface Configuration {
 /**
  * The scene a package plays, as far as it can be discovered (#119).
  *
- * Written once, right after `session_started`, when the session plays a
- * location of a package. It carries adventure text: the journal stays out of
- * the repository for that reason (ADR-0003).
+ * Written right after `session_started`, when the session plays a location of
+ * a package, and again each time the party comes to another one: the last
+ * record says where it is. It carries adventure text: the journal stays out
+ * of the repository for that reason (ADR-0003).
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
  * via the `definition` "SceneStarted".
@@ -450,7 +451,9 @@ export interface Person {
   portrait: string | null
 }
 /**
- * The players' map, after the party entered an area or found a way.
+ * The players' map, after the party entered an area, found a way or travelled.
+ *
+ * It shows the location the party is at, and is empty while there is nothing to draw of it.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
  * via the `definition` "SketchUpdated".

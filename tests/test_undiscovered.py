@@ -35,7 +35,7 @@ def scene_of(table: TableSession) -> SceneStarted:
 
 
 def test_the_scene_record_holds_every_block_secret_and_secret_way_of_the_location() -> None:
-    table = TableSession(ScriptedDungeonMaster(), adventure=ADVENTURE, location=MILL)
+    table = TableSession(ScriptedDungeonMaster(), adventure=ADVENTURE, places=[MILL])
 
     scene = scene_of(table)
 
@@ -58,7 +58,7 @@ def test_the_scene_record_holds_every_block_secret_and_secret_way_of_the_locatio
 
 
 def test_the_scene_record_carries_the_texts_notes_and_checks() -> None:
-    scene = scene_of(TableSession(ScriptedDungeonMaster(), adventure=ADVENTURE, location=MILL))
+    scene = scene_of(TableSession(ScriptedDungeonMaster(), adventure=ADVENTURE, places=[MILL]))
 
     (grain_store,) = [a for a in scene.areas if a.path == "old-mill/a3"]
     (trapdoor,) = grain_store.secrets
@@ -77,7 +77,7 @@ def test_the_scene_record_carries_the_texts_notes_and_checks() -> None:
 
 
 def test_the_scene_record_holds_no_other_locations_content() -> None:
-    scene = scene_of(TableSession(ScriptedDungeonMaster(), adventure=ADVENTURE, location=MILL))
+    scene = scene_of(TableSession(ScriptedDungeonMaster(), adventure=ADVENTURE, places=[MILL]))
 
     wire = scene.model_dump_json()
     other = ADVENTURE.location("crow-creek")
@@ -116,7 +116,7 @@ async def test_revealing_the_trapdoor_journals_one_hidden_event_with_its_paths()
             Say("Something is under the sacks."),
         ),
         adventure=ADVENTURE,
-        location=MILL,
+        places=[MILL],
     )
 
     seat(table)

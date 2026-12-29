@@ -134,10 +134,12 @@ class SessionState:
     """The paths of the secrets and read-aloud blocks the party has discovered, in that order."""
     people: list[Acquaintance] = field(default_factory=list)
     """The people the party has met, in that order."""
+    location: str | None = None
+    """The id of the location the party is at, or on its way to. None in the built-in fight."""
     entered: list[str] = field(default_factory=list)
     """The paths of the areas the party has been in, in the order it first entered them."""
     area: str | None = None
-    """The path of the area it is in now, as far as the dungeon master has said."""
+    """The path of the area it is in now, as far as the dungeon master has said. In `location`."""
     drawn: list[DrawnRow] = field(default_factory=list)
     """The rows that have come up, in that order, of the tables whose rows come up only once."""
 

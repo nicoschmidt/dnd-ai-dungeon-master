@@ -20,5 +20,10 @@ class ToolContext:
     state: SessionState
     adventure: AdventureRepository
     dice: RandomSource
-    location: Location | None = None
-    """The scene's; none in the built-in fight."""
+    places: tuple[Location, ...] = ()
+    """The locations the game plays at (ADR-0011); none in the built-in fight."""
+
+    @property
+    def location(self) -> Location | None:
+        """The one the party is at."""
+        return next((p for p in self.places if p.id == self.state.location), None)

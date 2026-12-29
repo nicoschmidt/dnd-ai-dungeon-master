@@ -28,6 +28,19 @@ describe('the game master state', () => {
     })
   })
 
+  it('shows the place the party has travelled to, and keeps what was discovered', () => {
+    const village = { ...sceneStarted, location: 'crow-creek', name: 'Crow Creek' } as JournalRecord
+    const left = [sceneStarted, ...trapdoorRevealed, village].reduce(
+      applyRecord,
+      initialGameMasterState,
+    )
+    const back = applyRecord(left, sceneStarted)
+
+    expect(left.scene).toEqual(village)
+    expect(back.scene).toEqual(sceneStarted)
+    expect(Object.keys(back.discovered)).toContain('old-mill/a3/trapdoor')
+  })
+
   it('holds the opponent as its last update left it', () => {
     expect(state.opponents).toEqual([ogre])
   })

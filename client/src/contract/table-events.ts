@@ -249,7 +249,9 @@ export interface Person {
   portrait: string | null
 }
 /**
- * The players' map, after the party entered an area or found a way.
+ * The players' map, after the party entered an area, found a way or travelled.
+ *
+ * It shows the location the party is at, and is empty while there is nothing to draw of it.
  *
  * This interface was referenced by `TableContract`'s JSON-Schema
  * via the `definition` "SketchUpdated".
@@ -513,7 +515,7 @@ export interface GameChoice {
    */
   adventure: string | null
   /**
-   * The name of the location it plays at.
+   * The name of the location the party is at.
    */
   scene: string | null
   /**
@@ -639,7 +641,7 @@ export interface GamePlayed {
    */
   adventure: string | null
   /**
-   * The name of the location it plays at.
+   * The name of the location the party is at.
    */
   scene: string | null
 }

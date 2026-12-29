@@ -13,6 +13,7 @@ table sees.
 from collections.abc import Set
 from dataclasses import asdict
 
+from ..adventure.library import playable
 from ..adventure.models import (
     AssetEntry,
     Encounter as EncounterContent,
@@ -74,6 +75,8 @@ def reveal(context: ToolContext, args: schemas.Reveal) -> ToolResult:
         if found.kind == "area":
             reason += " " + _what_an_area_holds(found)
         return ToolResult.refused(reason)
+    if elsewhere := _elsewhere(context, found):
+        return elsewhere
     if args.path in context.state.revealed:
         return ToolResult.refused(f"{args.path!r} is already revealed.")
     if isinstance(found.item, Secret):
@@ -130,6 +133,63 @@ def _what_an_area_holds(area: Nested) -> str:
     return f"To reveal in it: {', '.join(paths)}."
 
 
+def _elsewhere(context: ToolContext, found: Nested) -> ToolResult | None:
+    """The refusal of what belongs to another location than the party's (ADR-0011, point 5)."""
+    here, there = context.location, found.location
+    if here is None or there is None or here.id == there.id:
+        return None
+    reason = f"{found.path!r} belongs to {there.name}, and the party is at {here.name}."
+    if there.id in [place.id for place in context.places]:
+        return ToolResult.refused(f"{reason} It can come only after travel to {there.id!r}.")
+    return ToolResult.refused(f"{reason} {there.name} is not part of this game.")
+
+
+def travel(context: ToolContext, args: schemas.Travel) -> ToolResult:
+    """Move the party to another location of the game. It is then in no area."""
+    state, here = context.state, context.location
+    try:
+        there = context.adventure.location(args.location_id)
+    except UnknownContent as error:
+        return ToolResult.refused(str(error))
+    if here is not None and there.id == here.id:
+        return ToolResult.refused(f"The party is at {there.name} already.")
+    if not playable(there):
+        return ToolResult.refused(f"{there.name} has nothing to play: no arrival and no areas.")
+    if there.id not in [place.id for place in context.places]:
+        others = ", ".join(place.id for place in context.places if place is not here)
+        ways = f"The party can go to: {others}." if others else "The party stays where it is."
+        return ToolResult.refused(f"{there.name} is not part of this game. {ways}")
+    if state.encounter is not None and state.encounter.outcome is None:
+        return ToolResult.refused(
+            "A fight is running. It has to be over first: end it with end_encounter."
+        )
+    state.location, state.area = there.id, None
+    inside = f"{there.id}/"
+    exits = here.exits if here else ()
+    told = {
+        "the_way": [
+            *(note for exit in exits if exit.to == there.id for note in exit.gm_notes),
+            *(there.travel.gm_notes if there.travel else ()),
+        ],
+        "already_revealed": [path for path in state.revealed if path.startswith(inside)],
+        "areas_known": [path for path in state.entered if path.startswith(inside)],
+    }
+    return ToolResult.done(
+        location=there.id,
+        **{key: value for key, value in told.items() if value},
+        note=ON_THE_WAY_NOTE.format(name=there.name),
+    )
+
+
+ON_THE_WAY_NOTE = (
+    "The party has set out, and counts as being at {name}. Tell the way there first, in this same "
+    "answer: how long it is and what it is like is under the_way, if the adventure says so. "
+    "If a fight on the way starts, start it before the party arrives. Then open the "
+    "place: reveal its arrival's block, or, when the party knows the place, say in your own "
+    "words how it finds it now. The party is in none of its areas yet."
+)
+
+
 def introduce_person(context: ToolContext, args: schemas.IntroducePerson) -> ToolResult:
     """Add someone to the people the party has met, or name someone it knew only by sight."""
     try:
@@ -171,6 +231,10 @@ def enter_area(context: ToolContext, args: schemas.EnterArea) -> ToolResult:
     location = context.location
     areas = [n.path for n in nested(location) if n.kind == "area"] if location else []
     if args.path not in areas:
+        for place in context.places:
+            for found in nested(place):
+                if found.path == args.path and (elsewhere := _elsewhere(context, found)):
+                    return elsewhere
         known = ", ".join(areas) or "none"
         return ToolResult.refused(f"No area {args.path!r} at this location. Areas: {known}.")
     state = context.state
@@ -447,6 +511,8 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
             return ToolResult.refused(
                 f"{args.encounter!r} names {with_article(kind)}, not an encounter."
             )
+        if elsewhere := _elsewhere(context, found):
+            return elsewhere
         counts = _counted(context, found.item, len(state.party), rolls)
         here = [context.adventure.npc(id) for id in found.area.npcs] if found.area else []
     else:

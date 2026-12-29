@@ -31,12 +31,14 @@ from ..journal import (
     Revealed,
     Rolled,
     RowsDrawn,
+    SceneStarted,
     StateEvent,
     ToolCalled,
+    scene_started,
 )
 from ..rules.dice import RandomSource
 from ..session.party import Character
-from ..session.sketch import Sketch, draw
+from ..session.sketch import NO_SKETCH, Sketch, draw
 from ..session.state import Acquaintance, DrawnRow, Encounter, SessionState
 from .context import ToolContext
 from .registry import TOOLS, ToolSpec
@@ -65,8 +67,8 @@ class ToolBox:
     to the journal only, which the game master's stream carries.
 
     Every call is journaled (ADR-0006), refusals included: the call itself,
-    then each roll it made, then each state event it caused, then the plan it
-    wrote.
+    then each roll it made, then the scene the party has come to, then each
+    state event it caused, then the plan it wrote.
     """
 
     def __init__(
@@ -77,11 +79,11 @@ class ToolBox:
         adventure: AdventureRepository,
         dice: RandomSource,
         journal: Journal,
-        location: Location | None = None,
+        places: Sequence[Location] = (),
         tools: Iterable[ToolSpec] = TOOLS,
     ) -> None:
         self._state = state
-        self._context = ToolContext(state, adventure, dice, location)
+        self._context = ToolContext(state, adventure, dice, tuple(places))
         self._publish = publish
         self._journal = journal
         self._tools = {tool.name: tool for tool in tools}
@@ -104,7 +106,7 @@ class ToolBox:
         return [p.model_copy() for p in self._state.people]
 
     def whereabouts(self) -> tuple[Location | None, str | None]:
-        """The scene's location, and the path of the area the party is in, if it is recorded."""
+        """The location the party is at, and the path of its area there, if it is recorded."""
         return self._context.location, self._state.area
 
     def state(self) -> SessionState:
@@ -143,6 +145,9 @@ class ToolBox:
         )
         for roll in data.get("rolls", []):
             self._journal.write(Rolled, tool_call=call.seq, **roll)
+        location = self._context.location
+        if location is not None and after.location != before.location:
+            self._journal.write(SceneStarted, **scene_started(location))
         self._record(table, hidden, before, after, call.seq)
         return result
 
@@ -200,6 +205,7 @@ class ToolBox:
             plan=self._state.plan,
             revealed=tuple(self._state.revealed),
             people=tuple(p.model_copy() for p in self._state.people),
+            location=self._state.location,
             entered=tuple(self._state.entered),
             area=self._state.area,
             drawn=tuple(self._state.drawn),
@@ -217,15 +223,17 @@ class ToolBox:
         if after.people != before.people:
             events.append(PeopleUpdated(people=[self._person(p) for p in after.people]))
         sketch = self._sketch(after)
-        if sketch is not None and sketch != self._sketch(before):
-            events.append(SketchUpdated(sketch=sketch))
+        if sketch != self._sketch(before):
+            events.append(SketchUpdated(sketch=sketch or NO_SKETCH))
         return events
 
     def _sketch(self, at: "_Snapshot") -> Sketch | None:
-        adventure, location = self._context.adventure, self._context.location
-        if location is None or not at.entered:
+        """The players' map of the place the party is at. None while there is nothing on it."""
+        location = next((p for p in self._context.places if p.id == at.location), None)
+        if location is None:
             return None
-        return draw(adventure, location, at.entered, at.area, at.revealed)
+        entered = [path for path in at.entered if path.startswith(f"{location.id}/")]
+        return draw(self._context.adventure, location, entered, at.area, at.revealed)
 
     def _person(self, met: Acquaintance) -> Person:
         adventure = self._context.adventure
@@ -264,6 +272,7 @@ class _Snapshot:
     plan: str | None
     revealed: tuple[str, ...]
     people: tuple[Acquaintance, ...]
+    location: str | None
     entered: tuple[str, ...]
     area: str | None
     drawn: tuple[DrawnRow, ...]
@@ -276,6 +285,7 @@ _NOTHING = _Snapshot(
     plan=None,
     revealed=(),
     people=(),
+    location=None,
     entered=(),
     area=None,
     drawn=(),

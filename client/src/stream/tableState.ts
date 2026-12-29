@@ -96,7 +96,8 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
     case 'people_updated':
       return { ...state, people: event.people }
     case 'sketch_updated':
-      return { ...state, sketch: event.sketch }
+      // Empty where the party has just arrived: nothing of the place is known yet.
+      return { ...state, sketch: event.sketch.maps.length > 0 ? event.sketch : null }
     case 'error':
       return { ...state, error: event }
     case 'not_saved':

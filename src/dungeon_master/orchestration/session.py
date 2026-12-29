@@ -3,7 +3,7 @@
 import logging
 import random
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from uuid import uuid4
 
@@ -58,9 +58,10 @@ class TableSession:
     `seed` seeds the dice the code rolls for the opponent, so a session's rolls
     can be reproduced; it is drawn at random unless given, and is the first
     thing the journal records. `adventure` is where opponents come from:
-    iteration 001's built-in fight unless another is given. `location` is the
-    scene a package plays, which the journal records next; there is none for
-    the built-in fight.
+    iteration 001's built-in fight unless another is given. `places` are the
+    locations of a package the game plays at, first the one it began at; there
+    are none for the built-in fight. The journal records next the one the party
+    is at.
 
     The journal goes to a file of its own in `journal_dir`, or, without one,
     stays in memory, as in tests. `configuration` is what the session runs
@@ -79,7 +80,7 @@ class TableSession:
         dungeon_master: DungeonMaster,
         *,
         adventure: AdventureRepository | None = None,
-        location: Location | None = None,
+        places: Sequence[Location] = (),
         seed: int | None = None,
         redact: Callable[[str], str] = lambda text: text,
         journal_dir: Path | None = None,
@@ -94,10 +95,12 @@ class TableSession:
             id=uuid4().hex[:12],
             started=utc_now(),
             adventure=None,
-            location=location.id if location else None,
+            location=places[0].id if places else None,
             from_beginning=False,
         )
         self.state = restore(resumed.state, adventure) if resumed else SessionState()
+        # A new game, or one saved before the party could travel, is where it began.
+        self.state.location = self.state.location or self.game.location
         self.events: EventLog[TableEvent] = EventLog()
         self._save = save
         self.kept: SavedGame | None = resumed
@@ -114,16 +117,16 @@ class TableSession:
             game=self.game.id,
             resumed=resumed is not None,
         )
-        if location is not None:
-            self.journal.write(SceneStarted, **scene_started(location))
         self.tools = ToolBox(
             self.state,
             self.events.publish,
             adventure=adventure,
             dice=random.Random(self.seed),
             journal=self.journal,
-            location=location,
+            places=places,
         )
+        if (location := self.location) is not None:
+            self.journal.write(SceneStarted, **scene_started(location))
         self.turns = TurnRunner(
             dungeon_master, self.tools, self.events, self.journal, redact, finished=self.save
         )
@@ -131,6 +134,12 @@ class TableSession:
             for event in resumed.story:
                 self.events.publish(event)
             self.tools.restate()
+
+    @property
+    def location(self) -> Location | None:
+        """Where the party is. None in the built-in fight."""
+        location, _ = self.tools.whereabouts()
+        return location
 
     def enter_party(self, entry: PartyEntry) -> list[Character]:
         """Replace the party with what the group typed in, until the encounter starts.

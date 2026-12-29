@@ -45,7 +45,7 @@ MAX_AGENT_TURNS_PER_ACTION = 30
 
 
 class AgentSdkDungeonMaster:
-    """`system_prompt` is what is played: `prompt.fight_prompt` or `prompt.scene_prompt`."""
+    """`system_prompt` is what is played, from `prompt.system_prompt`."""
 
     def __init__(
         self,

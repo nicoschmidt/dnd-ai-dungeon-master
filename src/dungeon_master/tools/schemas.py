@@ -159,6 +159,10 @@ class IntroducePerson(Arguments):
     )
 
 
+class Travel(Arguments):
+    location_id: str = Field(description="The id of the place the party sets out for: old-mill.")
+
+
 class EnterArea(Arguments):
     path: str = Field(description="The area's path, as the adventure names it: old-mill/a3.")
 

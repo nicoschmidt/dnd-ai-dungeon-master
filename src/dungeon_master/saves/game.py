@@ -47,7 +47,7 @@ class Game(BaseModel):
     id: str
     started: datetime
     adventure: str | None = Field(description="None is the built-in fight.")
-    location: str | None = Field(description="None in the built-in fight.")
+    location: str | None = Field(description="Where it began. None in the built-in fight.")
     from_beginning: bool = Field(description="Whether the adventure's introduction belongs to it.")
     encounter: str | None = Field(default=None, description="The path of the fight it began with.")
 
@@ -92,6 +92,11 @@ class SavedState(BaseModel):
     entered: list[str] = Field(
         default_factory=list, description="None in a game saved before areas were recorded."
     )
+    location: str | None = Field(
+        default=None,
+        description="Where the party is. None in the built-in fight, and in a game saved before "
+        "the party could travel: it is where the game began.",
+    )
     area: str | None = None
     drawn: list[SavedRow] = Field(
         default_factory=list, description="None in a game saved before tables were rolled on."
@@ -129,6 +134,7 @@ def snapshot(state: SessionState) -> SavedState:
         revealed=state.revealed,
         people=state.people,
         entered=state.entered,
+        location=state.location,
         area=state.area,
         drawn=[SavedRow(table=d.table.id, result=d.row.range[0]) for d in state.drawn],
     ).model_copy(deep=True)
@@ -178,6 +184,7 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
         revealed=[p for p in saved.revealed if _is_there(partial(revealed_item, adventure), p)],
         people=[p for p in saved.people if _is_there(adventure.npc, p.id)],
         entered=entered,
+        location=saved.location,
         area=saved.area if saved.area in entered else None,
         drawn=[row for drawn in saved.drawn if (row := _drawn_row(adventure, drawn)) is not None],
     )
