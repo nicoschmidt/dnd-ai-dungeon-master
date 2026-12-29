@@ -60,7 +60,8 @@ for the rest of the session. A player's word changes nothing in the code column.
   result when it is a 1 or a 20. A player may let the table screen roll a die
   at their click; that roll is still the player's, and reaches the model as
   text like any other (`d20: 14 + 5 = 19`).
-- The code rolls for the opponent. It never rolls for a player character.
+- The code rolls for the opponent. It never rolls for a player character. Outside a
+  fight it also rolls on the adventure's tables.
 - Every roll the code makes is a record: purpose, dice expression, the
   individual dice, the modifier, the total, and the mode (normal, advantage,
   disadvantage). It goes to the session journal and the game master view

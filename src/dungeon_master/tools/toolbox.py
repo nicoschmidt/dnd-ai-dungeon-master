@@ -23,19 +23,21 @@ from ..events.contract import (
     TableEvent,
 )
 from ..journal import (
+    DrawnTableRow,
     Journal,
     Opponent,
     OpponentUpdated,
     PlanUpdated,
     Revealed,
     Rolled,
+    RowsDrawn,
     StateEvent,
     ToolCalled,
 )
 from ..rules.dice import RandomSource
 from ..session.party import Character
 from ..session.sketch import Sketch, draw
-from ..session.state import Acquaintance, Encounter, SessionState
+from ..session.state import Acquaintance, DrawnRow, Encounter, SessionState
 from .context import ToolContext
 from .registry import TOOLS, ToolSpec
 from .result import ToolResult
@@ -43,7 +45,7 @@ from .result import ToolResult
 
 PublicEvent = PartyUpdated | EncounterUpdated | PeopleUpdated | SketchUpdated
 RevealEvent = ReadAloudRevealed | Shown
-HiddenEvent = OpponentUpdated | Revealed
+HiddenEvent = OpponentUpdated | Revealed | RowsDrawn
 
 
 class ToolBox:
@@ -58,9 +60,9 @@ class ToolBox:
     `read_aloud`, and a handout or an image as `shown`, so nothing of the
     adventure reaches the table unrevealed.
 
-    The opponents' state, the revealed paths and the plan are compared too,
-    but never published: they are hidden. Their changes go to the journal only, which the game
-    master's stream carries.
+    The opponents' state, the revealed paths, the rows drawn from tables and the
+    plan are compared too, but never published: they are hidden. Their changes go
+    to the journal only, which the game master's stream carries.
 
     Every call is journaled (ADR-0006), refusals included: the call itself,
     then each roll it made, then each state event it caused, then the plan it
@@ -200,6 +202,7 @@ class ToolBox:
             people=tuple(p.model_copy() for p in self._state.people),
             entered=tuple(self._state.entered),
             area=self._state.area,
+            drawn=tuple(self._state.drawn),
         )
 
     def _public_events(self, before: "_Snapshot", after: "_Snapshot") -> list[PublicEvent]:
@@ -263,6 +266,7 @@ class _Snapshot:
     people: tuple[Acquaintance, ...]
     entered: tuple[str, ...]
     area: str | None
+    drawn: tuple[DrawnRow, ...]
 
 
 _NOTHING = _Snapshot(
@@ -274,6 +278,7 @@ _NOTHING = _Snapshot(
     people=(),
     entered=(),
     area=None,
+    drawn=(),
 )
 
 
@@ -285,4 +290,20 @@ def _hidden_events(before: _Snapshot, after: _Snapshot) -> list[HiddenEvent]:
     ]
     if discovered := after.revealed[len(before.revealed) :]:
         events.append(Revealed(paths=list(discovered)))
+    changed = {d.table.id: d.table for d in after.drawn[len(before.drawn) :]}
+    for id, table in changed.items():
+        rows = [d.row for d in after.drawn if d.table.id == id]
+        events.append(
+            RowsDrawn(
+                table=id,
+                name=table.name,
+                rows=[
+                    DrawnTableRow(
+                        first=row.range[0], last=row.range[1], text=list(row.text), true=row.true
+                    )
+                    for row in rows
+                ],
+                left=len(table.rows) - len(rows),
+            )
+        )
     return events

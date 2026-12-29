@@ -208,6 +208,19 @@ or finds it, not before, and once: the players can open it again themselves.
 {listed}\
 """
 
+TABLES = """
+
+# Tables the code rolls on
+When something comes from one of these, such as a rumour somebody tells, call roll_on_table \
+with the table's id before you narrate it, once for each time: whoever is asked for news or \
+gossip is a new roll, also the second and the third person asked. Do not answer from what you \
+know of the adventure instead, and do not make a row up; you see a row only once it has come \
+up. What the tool returns is for you: tell it in the fiction, in the words of whoever speaks. \
+Where each row comes up once, the tool passes over what the party has heard, whoever told it. \
+When it says that no row is left, whoever is asked has heard nothing new.
+{listed}\
+"""
+
 INTRODUCTION = """\
 The adventure begins with its introduction, before the arrival:
 {blocks}
@@ -282,7 +295,7 @@ def scene_prompt(
     return GAME.format(language=LANGUAGE_NAMES[language]) + SCENE.format(
         beginning=beginning,
         location=describe_location(adventure, location),
-        to_show=_to_show(adventure, location),
+        to_show=_to_show(adventure, location) + _tables(adventure, location),
     )
 
 
@@ -347,6 +360,15 @@ def _to_show(adventure: AdventureRepository, location: Location) -> str:
         for item in showable(adventure, location)
     ]
     return TO_SHOW.format(listed="\n".join(listed)) if listed else ""
+
+
+def _tables(adventure: AdventureRepository, location: Location) -> str:
+    """The tables of the location, without their rows."""
+    listed = []
+    for table in map(adventure.table, location.tables):
+        once = " Each row comes up once in the game." if table.each_row_once else ""
+        listed.append(f"- {table.id}: {table.name}.{once} {_text(table.gm_notes)}".rstrip())
+    return TABLES.format(listed="\n".join(listed)) if listed else ""
 
 
 def _text(prose: tuple[str, ...]) -> str:
@@ -442,6 +464,9 @@ def recap(story: Sequence[StoryEvent], state: SessionState) -> str:
         hidden.append(f"Already introduced: {', '.join(people)}.")
     if state.entered:
         hidden.append(f"Areas the party has been in: {', '.join(state.entered)}.")
+    for name in dict.fromkeys(d.table.name for d in state.drawn):
+        rows = " ".join(f"«{_text(d.row.text)}»" for d in state.drawn if d.table.name == name)
+        hidden.append(f"Already come up on the table {name}: {rows}")
     if state.encounter is not None and state.encounter.outcome is None:
         hidden += ["The fight that is running:", *_fight(state, state.encounter)]
     return RECAP.format(

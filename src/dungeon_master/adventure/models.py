@@ -29,7 +29,7 @@ from ..rules.attacks import AttackProfile
 from ..rules.damage import DamageType, Defences
 from ..rules.saving_throws import Ability
 
-SCHEMA_VERSION = "1.3"
+SCHEMA_VERSION = "1.4"
 
 ID_PATTERN = r"^[a-z0-9][a-z0-9-]*$"
 REFERENCE_PATTERN = r"^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$"
@@ -376,6 +376,9 @@ class Location(_Content):
     map_position: Point | None = None
     overview: Prose = ()
     features: tuple[Feature, ...] = ()
+    tables: tuple[Id, ...] = Field(
+        default=(), description="The tables that are rolled on here (since 1.4)."
+    )
     travel: Travel | None = None
     arrival: Arrival | None = None
     exits: tuple[Exit, ...] = ()
@@ -615,6 +618,10 @@ class RandomTable(_Content):
     name: Name
     source: Source | None = None
     dice: DiceExpression
+    each_row_once: bool = Field(
+        default=False,
+        description="Whether a row comes up only once in a game, as a rumour does (since 1.4).",
+    )
     rows: tuple[TableRow, ...] = Field(min_length=1)
     gm_notes: Prose = ()
 

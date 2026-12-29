@@ -35,10 +35,12 @@ from ..rules.encounter import (
 )
 from ..rules.initiative import InitiativeEntry, turn_order
 from ..rules.results import Refused
+from ..rules.tables import roll_on_table as roll_among
 from ..session.party import Character
 from ..session.state import (
     Acquaintance,
     Combatant,
+    DrawnRow,
     Encounter,
     EncounterOpponent,
     OpponentState,
@@ -176,6 +178,46 @@ def enter_area(context: ToolContext, args: schemas.EnterArea) -> ToolResult:
     if args.path not in state.entered:
         state.entered.append(args.path)
     return ToolResult.done(area=args.path)
+
+
+def roll_on_table(context: ToolContext, args: schemas.RollOnTable) -> ToolResult:
+    """Roll on a table of the location, and remember the row if it comes up only once.
+
+    What has come up counts for the whole game, wherever and by whomever it was told.
+    """
+    here = context.location.tables if context.location else ()
+    if args.table_id not in here:
+        known = ", ".join(here) or "none"
+        return ToolResult.refused(f"No table {args.table_id!r} at this location. Tables: {known}.")
+    table = context.adventure.table(args.table_id)
+    drawn = context.state.drawn
+    gone = {d.row.range for d in drawn if d.table.id == table.id} if table.each_row_once else set()
+    left = [row for row in table.rows if row.range not in gone]
+    if not left:
+        return ToolResult.refused(f"Every row of {table.id!r} has come up. {NO_ROW_LEFT}")
+    roll = roll_among(context.dice, table.name, table.dice, [row.range for row in left])
+    row = next(r for r in left if r.range[0] <= roll.total <= r.range[1])
+    if table.each_row_once:
+        drawn.append(DrawnRow(table, row))
+    known = {"is_true": row.true, "refers_to": row.ref}
+    return ToolResult.done(
+        table=table.id,
+        text=list(row.text),
+        **{key: value for key, value in known.items() if value is not None},
+        note=ROW_NOTE,
+        rolls=_rolls(roll),
+    )
+
+
+ROW_NOTE = (
+    "This is for you alone. Tell it in the fiction, a rumour in the words of whoever speaks. "
+    "Never say whether it is true, and keep to yourself what it says to the dungeon master, "
+    "such as where to read on."
+)
+NO_ROW_LEFT = (
+    "There is nothing new: whoever is asked knows only what the party has heard already. "
+    "Do not make up another row."
+)
 
 
 def update_plan(context: ToolContext, args: schemas.UpdatePlan) -> ToolResult:

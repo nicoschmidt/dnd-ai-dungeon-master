@@ -329,6 +329,7 @@ does not name.
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
 | `enter_area` | `path`, the area's, such as `old-mill/a3` |
 | `introduce_person` | `person_id`, as the adventure names the person, such as `miller-tobin`, and `known_as` while the party does not know their name |
+| `roll_on_table` | `table_id`, one of the location's tables, such as `crow-creek-rumours` |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
 
 `start_encounter` with an `encounter` path works out its opponents for the
@@ -396,6 +397,16 @@ time the party goes into an area, a known one included. The session holds the
 areas entered, in that order, and the current one. It refuses an area the scene's
 location does not have. Every turn's prompt says which area the party is in as far
 as the session knows, so that the next call is not forgotten.
+
+**`roll_on_table` rolls on a table of the adventure**, one the scene's location
+names; it refuses any other. The code rolls, and returns the row's `text`, whether
+a rumour `is_true` and what it `refers_to`, where the adventure says so. All of it
+is for the dungeon master, who tells it in the fiction: nothing of a table is in an
+event on the table's stream. Where each row comes up only once
+([`each_row_once`](adventure-package.md#table--tablesidjson)), the session holds the
+rows that have come up, for the whole game and whoever told them. The code rolls
+again until one comes that has not, so every row left keeps its share of the die.
+When none is left, the tool refuses and says that there is nothing new to tell.
 
 **A person can be an opponent.** When an area's encounter starts, a person of that
 area whose `stat_block` is one of its monsters is one of the opponents. They have

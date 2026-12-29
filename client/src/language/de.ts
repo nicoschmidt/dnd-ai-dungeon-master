@@ -299,5 +299,9 @@ export const de: Strings = {
     foundWith: 'Gefunden mit',
     onDiscovery: 'Beim Entdecken',
     wayTo: (area) => `nach ${area}`,
+    tables: 'Auf Tabellen gewürfelt',
+    rowsLeft: (count) => (count === 0 ? 'keine übrig' : `noch ${count} übrig`),
+    rumourTrue: 'wahr',
+    rumourFalse: 'nicht wahr',
   },
 }

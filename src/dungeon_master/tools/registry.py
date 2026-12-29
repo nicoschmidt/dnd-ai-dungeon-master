@@ -129,6 +129,14 @@ TOOLS: tuple[ToolSpec, ...] = (
         handlers.enter_area,
     ),
     ToolSpec(
+        "roll_on_table",
+        "Roll on one of the location's tables, anew for each person asked for news. The code "
+        "rolls, and passes over rows that have already come up where each comes up only once. "
+        "Returns the row, for you alone. Refused when no row is left.",
+        schemas.RollOnTable,
+        handlers.roll_on_table,
+    ),
+    ToolSpec(
         "update_plan",
         "Write down your current plan. It is shown only in the game master view, never to the table.",
         schemas.UpdatePlan,

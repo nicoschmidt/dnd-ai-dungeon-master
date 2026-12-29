@@ -84,8 +84,8 @@ session, and so a journal, for each: `game` ties them together.
 
 A session that continues a game restates its state before the first turn, so
 that the journal can be read on its own: the party, the encounter, the people
-met, the players' map, the opponents and what has been revealed as `state_event` records, and the plan as a
-`plan_update`. None of them has a `tool_call`. The story so far is not repeated;
+met, the players' map, the opponents, what has been revealed and what has come up on
+tables as `state_event` records, and the plan as a `plan_update`. None of them has a `tool_call`. The story so far is not repeated;
 it is in the journals before.
 
 ### `scene_started`
@@ -129,7 +129,8 @@ records.
 
 Every roll the code made, complete enough to check by hand: `tool_call` (the
 `seq` of the call that rolled), `purpose`, `expression`, `dice` (every die as
-it fell), `kept` (the dice that counted, after advantage or disadvantage),
+it fell), `kept` (the dice that counted, after advantage or disadvantage, or on
+a table the last roll, when earlier ones showed a row that had come up),
 `modifier`, `mode` and `total`.
 
 ### `state_event`
@@ -154,6 +155,11 @@ The hidden events:
   path, then its `on_discovery` blocks', or the id of a handout or an image. Each
   path appears once in a session. The table receives only the blocks' text, as
   `read_aloud`, and what it was shown, as `shown`. The journal never holds an image.
+
+- `rows_drawn`, one per roll on a table whose rows come up only once: the `table`'s
+  id and `name`, all `rows` that have come up so far in that order, each with the
+  `first` and `last` result it covers, its `text` and whether it is `true`, and how
+  many are `left`. The table's stream has nothing of it.
 
 Together with `scene_started`, `revealed` tells the game master view what the
 party has not discovered yet.

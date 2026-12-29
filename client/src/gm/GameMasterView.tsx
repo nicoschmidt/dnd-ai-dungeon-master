@@ -5,6 +5,7 @@ import {
   type Configuration,
   type Opponent,
   type PlanUpdated,
+  type RowsDrawn,
   type SceneBlock,
   type SceneCheck,
   type SceneStarted,
@@ -74,6 +75,7 @@ function LiveView() {
       </div>
       <div className="gm-log">
         {state.scene && <ScenePanel scene={state.scene} discovered={state.discovered} />}
+        <TablesPanel tables={Object.values(state.drawn)} />
         <TurnsPanel turns={state.turns} />
         <CallsPanel calls={state.calls} />
       </div>
@@ -268,6 +270,35 @@ function SceneEntry({
       </p>
       {children}
     </li>
+  )
+}
+
+// What has come up on the tables whose rows come up only once: what the party
+// has heard, and whether it is true.
+function TablesPanel({ tables }: { tables: RowsDrawn[] }) {
+  const t = useStrings()
+  if (tables.length === 0) return null
+  return (
+    <section className="gm-panel" aria-labelledby="gm-tables">
+      <h2 id="gm-tables" className="eyebrow">
+        {t.gm.tables}
+      </h2>
+      {tables.map(({ table, name, rows, left }) => (
+        <SceneGroup key={table} title={`${name} (${t.gm.rowsLeft(left)})`}>
+          {rows.map(({ first, last, text, true: isTrue }) => (
+            <li key={first} className="gm-entry">
+              <p className="gm-entry-head">
+                <strong>{first === last ? first : `${first}–${last}`}</strong>
+                {isTrue !== null && (
+                  <span className="tag">{isTrue ? t.gm.rumourTrue : t.gm.rumourFalse}</span>
+                )}
+              </p>
+              <p>{text.join(' ')}</p>
+            </li>
+          ))}
+        </SceneGroup>
+      ))}
+    </section>
   )
 }
 

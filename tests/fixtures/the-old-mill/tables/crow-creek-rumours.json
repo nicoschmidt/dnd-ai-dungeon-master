@@ -2,6 +2,7 @@
   "id": "crow-creek-rumours",
   "name": "Rumours in Crow Creek",
   "dice": "1d6",
+  "each_row_once": true,
   "rows": [
     {
       "range": [
@@ -48,6 +49,6 @@
     }
   ],
   "gm_notes": [
-    "Roll once per evening at the Kettle; see the rule."
+    "Roll for each villager who is asked for news; see the rule."
   ]
 }
