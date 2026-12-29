@@ -249,8 +249,8 @@ export interface Rolled {
  * A change of state, on whichever stream carries it.
  *
  * `table` events are the ones the table's stream sent. `game_master` events
- * carry hidden state, such as the opponents' or what the party discovered,
- * which only the game master view shows.
+ * carry hidden state, such as the opponents', what the party discovered or
+ * which rows of a table have come up, which only the game master view shows.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
  * via the `definition` "StateEvent".
@@ -280,6 +280,7 @@ export interface StateEvent {
     | Shown
     | OpponentUpdated
     | Revealed
+    | RowsDrawn
   /**
    * The `seq` of the tool call that caused it; None for the players' own, and for the state a resumed game starts with.
    */
@@ -685,6 +686,48 @@ export interface Revealed {
    * @minItems 1
    */
   paths: [string, ...string[]]
+}
+/**
+ * What has come up on a table whose rows come up only once. Hidden: the table gets narration.
+ *
+ * Always all rows so far, in the order they came up.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "RowsDrawn".
+ */
+export interface RowsDrawn {
+  type: 'rows_drawn'
+  /**
+   * The random table's id.
+   */
+  table: string
+  name: string
+  rows: DrawnTableRow[]
+  /**
+   * How many rows have not come up yet.
+   */
+  left: number
+}
+/**
+ * A row of a random table that has come up.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "DrawnTableRow".
+ */
+export interface DrawnTableRow {
+  /**
+   * The lowest result it covers.
+   */
+  first: number
+  /**
+   * The highest result it covers.
+   */
+  last: number
+  text: string[]
+  /**
+   * Whether a rumour is true, where the adventure says so.
+   */
+  true: boolean | null
 }
 /**
  * The dungeon master's plan, as it wrote it through a tool.

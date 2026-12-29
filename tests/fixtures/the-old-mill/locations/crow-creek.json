@@ -10,6 +10,9 @@
   "overview": [
     "A village of forty houses where the creek leaves the hills. Everyone knows everyone, and everyone has an opinion about the miller."
   ],
+  "tables": [
+    "crow-creek-rumours"
+  ],
   "arrival": {
     "read_aloud": [
       {

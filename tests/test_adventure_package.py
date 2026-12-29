@@ -47,7 +47,7 @@ def findings(package: Path) -> list[str]:
 
 def test_the_example_package_is_valid(capsys) -> None:
     assert main([str(EXAMPLE)]) == 0
-    assert "a valid adventure package (schema 1.3)" in capsys.readouterr().out
+    assert "a valid adventure package (schema 1.4)" in capsys.readouterr().out
 
 
 def test_the_example_package_holds_every_kind_of_entity() -> None:
@@ -154,7 +154,7 @@ def test_only_read_aloud_and_handout_text_may_reach_the_table() -> None:
     [
         ("2.0", "schema_version 2.0 has major version 2; this loader reads 1.x only"),
         ("0.9", "schema_version 0.9 has major version 0; this loader reads 1.x only"),
-        ("1.4", "schema_version 1.4 is newer than this loader's 1.3; update the engine"),
+        ("1.5", "schema_version 1.5 is newer than this loader's 1.4; update the engine"),
         ("one", "schema_version is missing or not MAJOR.MINOR"),
     ],
 )
@@ -593,6 +593,13 @@ def test_the_example_package_has_a_count_per_character(package: Path) -> None:
     assert PerCharacter(per_character=1, plus=1, max=5) in counts
 
 
+def declare(package: Path, version: str) -> None:
+    """Declare an earlier minor, and take the additions of 1.4 out: they are in other files."""
+    edit(package, "adventure.json", lambda d: d.update(schema_version=version))
+    edit(package, "locations/crow-creek.json", lambda d: d.pop("tables"))
+    edit(package, "tables/crow-creek-rumours.json", lambda d: d.pop("each_row_once"))
+
+
 def without_additions_since(version: str) -> Callable[[dict], None]:
     """Take out of old-mill.json what the minors after ``version`` added."""
 
@@ -612,14 +619,14 @@ def without_additions_since(version: str) -> Callable[[dict], None]:
 
 
 def test_a_1_0_package_loads_and_validates_unchanged(package: Path) -> None:
-    edit(package, "adventure.json", lambda d: d.update(schema_version="1.0"))
+    declare(package, "1.0")
     edit(package, "locations/old-mill.json", without_additions_since("1.0"))
 
     assert findings(package) == []
 
 
 def test_a_count_per_character_in_a_1_0_package_is_a_finding(package: Path) -> None:
-    edit(package, "adventure.json", lambda d: d.update(schema_version="1.0"))
+    declare(package, "1.0")
     edit(package, "locations/old-mill.json", without_additions_since("1.1"))
 
     assert findings(package) == [
@@ -700,14 +707,14 @@ def test_every_region_of_an_area_must_lie_on_a_map(package: Path) -> None:
 
 
 def test_a_1_1_package_loads_and_validates_unchanged(package: Path) -> None:
-    edit(package, "adventure.json", lambda d: d.update(schema_version="1.1"))
+    declare(package, "1.1")
     edit(package, "locations/old-mill.json", without_additions_since("1.1"))
 
     assert findings(package) == []
 
 
 def test_several_regions_in_a_1_1_package_are_a_finding(package: Path) -> None:
-    edit(package, "adventure.json", lambda d: d.update(schema_version="1.1"))
+    declare(package, "1.1")
     edit(package, "locations/old-mill.json", without_additions_since("1.2"))
     edit(package, "locations/old-mill.json", lambda d: d.pop("leaving_encounters"))
 
@@ -735,7 +742,7 @@ def test_an_encounter_when_leaving_in_a_1_1_package_is_a_finding(package: Path) 
         for area in data["areas"]:
             area["region"] = area["region"][:1]
 
-    edit(package, "adventure.json", lambda d: d.update(schema_version="1.1"))
+    declare(package, "1.1")
     edit(package, "locations/old-mill.json", without_additions_since("1.2"))
     edit(package, "locations/old-mill.json", one_region_each)
 
@@ -749,16 +756,43 @@ def test_an_encounter_when_leaving_in_a_1_1_package_is_a_finding(package: Path) 
 
 
 def test_a_1_2_package_loads_and_validates_unchanged(package: Path) -> None:
-    edit(package, "adventure.json", lambda d: d.update(schema_version="1.2"))
+    declare(package, "1.2")
     edit(package, "locations/old-mill.json", without_additions_since("1.2"))
 
     assert findings(package) == []
 
 
 def test_a_connections_direction_in_a_1_2_package_is_a_finding(package: Path) -> None:
-    edit(package, "adventure.json", lambda d: d.update(schema_version="1.2"))
+    declare(package, "1.2")
 
     assert findings(package)[0] == (
         "locations/old-mill.json: areas[0].connections[0].direction: "
         "a connection's direction needs schema_version 1.3"
     )
+
+
+# The tables of a location, and rows that come up once (schema 1.4, #177).
+
+
+def test_a_1_3_package_loads_and_validates_unchanged(package: Path) -> None:
+    declare(package, "1.3")
+
+    assert findings(package) == []
+
+
+def test_the_tables_of_a_1_3_package_are_findings(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.3"))
+
+    assert findings(package) == [
+        "locations/crow-creek.json: tables: a location's tables need schema_version 1.4",
+        "tables/crow-creek-rumours.json: each_row_once: rows that come up once need "
+        "schema_version 1.4",
+    ]
+
+
+def test_a_location_names_only_tables_that_exist(package: Path) -> None:
+    edit(package, "locations/crow-creek.json", lambda d: d.update(tables=["weather"]))
+
+    (finding,) = findings(package)
+    assert finding.startswith("locations/crow-creek.json: tables[0]: ")
+    assert "'weather'" in finding

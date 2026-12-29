@@ -6,8 +6,9 @@ held here.
 
 Some of it is public — the party and the `Encounter` — and reaches the table
 as events. The rest is hidden: the opponents' state, the initiative behind the
-turn order and the dungeon master's plan. Nothing sends that to the table's
-stream; the game master view shows it, from the journal.
+turn order, the rows that have come up on a table and the dungeon master's plan.
+Nothing sends that to the table's stream; the game master view shows it, from
+the journal.
 """
 
 from dataclasses import dataclass, field
@@ -15,7 +16,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..adventure.models import Monster
+from ..adventure.models import Monster, RandomTable, TableRow
 from ..rules.dice import RollRecord
 from ..rules.encounter import Outcome
 from ..rules.initiative import InitiativeEntry
@@ -109,6 +110,14 @@ class OpponentState:
         return not self.down and not self.left
 
 
+@dataclass(frozen=True)
+class DrawnRow:
+    """A row that has come up, of a table whose rows come up only once."""
+
+    table: RandomTable
+    row: TableRow
+
+
 @dataclass
 class SessionState:
     """Everything durable about the session."""
@@ -129,6 +138,8 @@ class SessionState:
     """The paths of the areas the party has been in, in the order it first entered them."""
     area: str | None = None
     """The path of the area it is in now, as far as the dungeon master has said."""
+    drawn: list[DrawnRow] = field(default_factory=list)
+    """The rows that have come up, in that order, of the tables whose rows come up only once."""
 
     def character(self, character_id: str) -> Character | None:
         return next((c for c in self.party if c.id == character_id), None)

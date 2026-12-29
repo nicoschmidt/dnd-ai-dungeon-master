@@ -75,7 +75,13 @@ as the format describes them:
    grid, `ingest-regions <map image> --grid`, and where areas are small off a
    part of it, with `--box X Y W H`. The labels are fractions of the whole map
    there too.
-9. **Formatting** as the format says: two-space indentation, keys in schema
+9. **Tables**: a random table becomes a file in `tables/`, and each location where
+   it is rolled on names it in `tables`. Set `each_row_once` when several people or
+   places use it and the page says to pick something new to the party. If the page
+   does not say, leave it out and list the table in your report. What the page says
+   about when to roll goes into the table's `gm_notes`, if it holds for the whole
+   table. Do not copy the rows into a location's notes.
+10. **Formatting** as the format says: two-space indentation, keys in schema
    order, a newline at the end.
 
 **Then check:**

@@ -307,6 +307,10 @@ export const en = {
     foundWith: 'Found with',
     onDiscovery: 'On discovery',
     wayTo: (area: string) => `to ${area}`,
+    tables: 'Come up on tables',
+    rowsLeft: (count: number) => (count === 0 ? 'none left' : `${count} left`),
+    rumourTrue: 'true',
+    rumourFalse: 'not true',
   },
 }
 

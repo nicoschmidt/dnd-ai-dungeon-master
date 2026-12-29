@@ -24,7 +24,7 @@ from ..events.story import StoryEvent
 from ..rules.dice import RollRecord
 from ..rules.initiative import InitiativeEntry
 from ..session.party import Character, Condition
-from ..session.state import Acquaintance, Encounter, OpponentState, SessionState
+from ..session.state import Acquaintance, DrawnRow, Encounter, OpponentState, SessionState
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +70,13 @@ class SavedOpponent(BaseModel):
     )
 
 
+class SavedRow(BaseModel):
+    """A row of a table that has come up, by the table's id and the first result it covers."""
+
+    table: str
+    result: int
+
+
 class SavedState(BaseModel):
     """`SessionState`, field by field."""
 
@@ -86,6 +93,9 @@ class SavedState(BaseModel):
         default_factory=list, description="None in a game saved before areas were recorded."
     )
     area: str | None = None
+    drawn: list[SavedRow] = Field(
+        default_factory=list, description="None in a game saved before tables were rolled on."
+    )
 
 
 class SavedGame(BaseModel):
@@ -120,6 +130,7 @@ def snapshot(state: SessionState) -> SavedState:
         people=state.people,
         entered=state.entered,
         area=state.area,
+        drawn=[SavedRow(table=d.table.id, result=d.row.range[0]) for d in state.drawn],
     ).model_copy(deep=True)
 
 
@@ -168,7 +179,19 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
         people=[p for p in saved.people if _is_there(adventure.npc, p.id)],
         entered=entered,
         area=saved.area if saved.area in entered else None,
+        drawn=[row for drawn in saved.drawn if (row := _drawn_row(adventure, drawn)) is not None],
     )
+
+
+def _drawn_row(adventure: AdventureRepository, saved: SavedRow) -> DrawnRow | None:
+    if not _is_there(adventure.table, saved.table):
+        return None
+    table = adventure.table(saved.table)
+    for row in table.rows:
+        if row.range[0] == saved.result:
+            return DrawnRow(table, row)
+    logger.warning("Dropped a row %r no longer has: %d", saved.table, saved.result)
+    return None
 
 
 def _is_there(look_up: Callable[[str], object], name: str) -> bool:

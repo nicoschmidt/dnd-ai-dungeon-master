@@ -143,7 +143,8 @@ encounters and people; and the people's roles, manner and knowledge — never
 a stat block, never another location. From the beginning, it also holds the
 manifest's introduction; when the group chose a fight to begin with, that
 encounter and where it happens. After the location come the handouts and pictures
-that can be shown, by id and name or caption. A read-aloud block reaches the table
+that can be shown, by id and name or caption, and the tables that are rolled on there,
+by id, name and notes, without their rows. A read-aloud block reaches the table
 only when the dungeon master reveals it, as a `read_aloud` event, and a handout or
 a picture in the same way, as `shown`
 ([the event contract](event-contract.md#the-dungeon-masters-tools)). The page then

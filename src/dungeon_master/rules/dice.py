@@ -1,7 +1,7 @@
 """The dice the code rolls, and the record of every roll.
 
-The code rolls only for the opponents, never for a player character
-(docs/domain/combat.md). The random source is injected: seeded per session at
+The code rolls for the opponents and on the adventure's tables, never for a player
+character (docs/domain/combat.md). The random source is injected: seeded per session at
 the table, a fixed sequence in tests.
 """
 
@@ -27,7 +27,7 @@ class RollRecord:
     dice: tuple[int, ...]
     """Every die as it fell."""
     kept: tuple[int, ...]
-    """The dice that count: with advantage or disadvantage, one of two."""
+    """The dice that count: with advantage or disadvantage, one of two; on a table, the last."""
     modifier: int
     mode: Mode
     total: int

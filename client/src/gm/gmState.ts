@@ -5,6 +5,7 @@ import type {
   Opponent,
   PlanUpdated,
   Rolled,
+  RowsDrawn,
   SceneStarted,
   ToolCalled,
 } from '../contract/journal.ts'
@@ -38,6 +39,8 @@ export interface GameMasterState {
   scene: SceneStarted | null
   // Every path the party has discovered.
   discovered: Record<string, Discovery>
+  // What has come up on each table whose rows come up only once, by its id.
+  drawn: Record<string, RowsDrawn>
   // The current encounter's opponents, each as its last update left it.
   opponents: Opponent[]
   // Every plan the dungeon master wrote, the current one last.
@@ -52,6 +55,7 @@ export const initialGameMasterState: GameMasterState = {
   credentialMode: null,
   scene: null,
   discovered: {},
+  drawn: {},
   opponents: [],
   plans: [],
   calls: [],
@@ -91,6 +95,8 @@ export function applyRecord(state: GameMasterState, record: JournalRecord): Game
           const added = Object.fromEntries(record.event.paths.map((path) => [path, discovery]))
           return { ...state, discovered: { ...state.discovered, ...added } }
         }
+        case 'rows_drawn':
+          return { ...state, drawn: { ...state.drawn, [record.event.table]: record.event } }
         case 'encounter_updated': {
           // A new encounter's opponents replace the last one's.
           const ids = new Set(record.event.encounter?.opponents.map((o) => o.id))

@@ -145,6 +145,32 @@ class Revealed(BaseModel):
     paths: list[str] = Field(min_length=1)
 
 
+class DrawnTableRow(BaseModel):
+    """A row of a random table that has come up."""
+
+    model_config = _CONFIG
+
+    first: int = Field(description="The lowest result it covers.")
+    last: int = Field(description="The highest result it covers.")
+    text: list[str]
+    true: bool | None = Field(description="Whether a rumour is true, where the adventure says so.")
+
+
+class RowsDrawn(BaseModel):
+    """What has come up on a table whose rows come up only once. Hidden: the table gets narration.
+
+    Always all rows so far, in the order they came up.
+    """
+
+    model_config = _CONFIG
+
+    type: Literal["rows_drawn"] = "rows_drawn"
+    table: str = Field(description="The random table's id.")
+    name: str
+    rows: list[DrawnTableRow]
+    left: int = Field(ge=0, description="How many rows have not come up yet.")
+
+
 StateChange = Annotated[
     PartyUpdated
     | EncounterUpdated
@@ -153,7 +179,8 @@ StateChange = Annotated[
     | ReadAloudRevealed
     | Shown
     | OpponentUpdated
-    | Revealed,
+    | Revealed
+    | RowsDrawn,
     Field(discriminator="type"),
 ]
 
@@ -162,8 +189,8 @@ class StateEvent(Record):
     """A change of state, on whichever stream carries it.
 
     `table` events are the ones the table's stream sent. `game_master` events
-    carry hidden state, such as the opponents' or what the party discovered,
-    which only the game master view shows.
+    carry hidden state, such as the opponents', what the party discovered or
+    which rows of a table have come up, which only the game master view shows.
     """
 
     type: Literal["state_event"] = "state_event"

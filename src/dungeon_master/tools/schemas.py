@@ -163,6 +163,10 @@ class EnterArea(Arguments):
     path: str = Field(description="The area's path, as the adventure names it: old-mill/a3.")
 
 
+class RollOnTable(Arguments):
+    table_id: str = Field(description="The table's id, as the adventure names it: mill-rumours.")
+
+
 class UpdatePlan(Arguments):
     plan: str = Field(
         min_length=1,

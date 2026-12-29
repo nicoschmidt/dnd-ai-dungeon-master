@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JournalRecord } from '../contract/journal.ts'
 import { GameMasterView } from './GameMasterView.tsx'
 import { ogre, session } from './records.fixture.ts'
-import { sceneStarted, trapdoorRevealed } from './scene.fixture.ts'
+import { rumoursHeard, sceneStarted, trapdoorRevealed } from './scene.fixture.ts'
 
 // jsdom has no EventSource. This one records what was opened and lets a test
 // deliver records as the backend would.
@@ -213,6 +213,21 @@ describe('the game master view', () => {
     expect(within(way()).getByText(/revealed by call 3/)).toBeTruthy()
     const enter = scene.getByRole('listitem', { name: 'Read-aloud old-mill/a3/enter' })
     expect(enter.className).toContain('undiscovered')
+  })
+
+  it('lists what has come up on a table, and how much is left', async () => {
+    const source = await live()
+    expect(screen.queryByRole('region', { name: 'Come up on tables' })).toBeNull()
+
+    act(() => source.deliver(...rumoursHeard))
+
+    const tables = within(screen.getByRole('region', { name: 'Come up on tables' }))
+    const heard = within(tables.getByRole('list', { name: 'Rumours in Crow Creek (1 left)' }))
+    expect(heard.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      '3–4trueThere are lights in the mill at night.',
+      '6not trueSomething big lives under the mill.',
+      '1–2The miller sold his soul.',
+    ])
   })
 
   it('says when no API key is configured', async () => {

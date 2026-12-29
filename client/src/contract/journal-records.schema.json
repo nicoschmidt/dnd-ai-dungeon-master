@@ -246,6 +246,45 @@
       "title": "DeclaredAction",
       "type": "object"
     },
+    "DrawnTableRow": {
+      "additionalProperties": false,
+      "description": "A row of a random table that has come up.",
+      "properties": {
+        "first": {
+          "description": "The lowest result it covers.",
+          "type": "integer"
+        },
+        "last": {
+          "description": "The highest result it covers.",
+          "type": "integer"
+        },
+        "text": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "true": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether a rumour is true, where the adventure says so."
+        }
+      },
+      "required": [
+        "first",
+        "last",
+        "text",
+        "true"
+      ],
+      "title": "DrawnTableRow",
+      "type": "object"
+    },
     "Encounter": {
       "additionalProperties": false,
       "description": "What the table may know about the encounter (docs/domain/combat.md).\n\nThe opponents' numbers are not here: they are hidden from the table and\nbelong to each opponent's own state.",
@@ -961,6 +1000,44 @@
       "title": "Rolled",
       "type": "object"
     },
+    "RowsDrawn": {
+      "additionalProperties": false,
+      "description": "What has come up on a table whose rows come up only once. Hidden: the table gets narration.\n\nAlways all rows so far, in the order they came up.",
+      "properties": {
+        "type": {
+          "const": "rows_drawn",
+          "default": "rows_drawn",
+          "type": "string"
+        },
+        "table": {
+          "description": "The random table's id.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/DrawnTableRow"
+          },
+          "type": "array"
+        },
+        "left": {
+          "description": "How many rows have not come up yet.",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "table",
+        "name",
+        "rows",
+        "left"
+      ],
+      "title": "RowsDrawn",
+      "type": "object"
+    },
     "SceneArea": {
       "additionalProperties": false,
       "properties": {
@@ -1579,7 +1656,7 @@
     },
     "StateEvent": {
       "additionalProperties": false,
-      "description": "A change of state, on whichever stream carries it.\n\n`table` events are the ones the table's stream sent. `game_master` events\ncarry hidden state, such as the opponents' or what the party discovered,\nwhich only the game master view shows.",
+      "description": "A change of state, on whichever stream carries it.\n\n`table` events are the ones the table's stream sent. `game_master` events\ncarry hidden state, such as the opponents', what the party discovered or\nwhich rows of a table have come up, which only the game master view shows.",
       "properties": {
         "seq": {
           "description": "The record's place in the session, from 1.",
@@ -1620,6 +1697,7 @@
               "people_updated": "#/$defs/PeopleUpdated",
               "read_aloud": "#/$defs/ReadAloudRevealed",
               "revealed": "#/$defs/Revealed",
+              "rows_drawn": "#/$defs/RowsDrawn",
               "shown": "#/$defs/Shown",
               "sketch_updated": "#/$defs/SketchUpdated"
             },
@@ -1649,6 +1727,9 @@
             },
             {
               "$ref": "#/$defs/Revealed"
+            },
+            {
+              "$ref": "#/$defs/RowsDrawn"
             }
           ]
         },

@@ -119,7 +119,7 @@ what changed.
 
 ```json
 {
-  "schema_version": "1.3",
+  "schema_version": "1.4",
   "id": "the-old-mill",
   "title": "The Old Mill",
   "language": "en",
@@ -135,7 +135,7 @@ what changed.
 }
 ```
 
-`schema_version` is `MAJOR.MINOR`, currently `1.3`. The loader refuses another
+`schema_version` is `MAJOR.MINOR`, currently `1.4`. The loader refuses another
 major and accepts any minor up to its own. A minor version only adds: optional
 fields, or a new shape of a field that files of an earlier minor version cannot
 contain. Either way a file of an earlier minor keeps its meaning. A package
@@ -148,6 +148,7 @@ that.
 | 1.1 | an opponent's `count` per character |
 | 1.2 | an area's `region` as a list of boxes; a location's `leaving_encounters` |
 | 1.3 | a connection's `direction` |
+| 1.4 | a location's `tables`; a table's `each_row_once` |
 
 ### Location — `locations/<id>.json`
 
@@ -170,6 +171,7 @@ are both areas.
       "checks": [ { "ability": "dexterity", "save": true, "dc": 12 } ]
     }
   ],
+  "tables": ["creek-weather"],
   "travel": {
     "gm_notes": ["Half a day along the creek."],
     "encounters": [
@@ -404,6 +406,7 @@ table because a row may cover a range of results.
   "id": "crow-creek-rumours",
   "name": "Rumours in Crow Creek",
   "dice": "1d6",
+  "each_row_once": true,
   "rows": [
     { "range": [1, 2], "text": ["The miller sold his soul."], "true": false },
     { "range": [3, 6], "text": ["There are lights in the mill at night."], "ref": "old-mill" }
@@ -414,6 +417,17 @@ table because a row may cover a range of results.
 
 `true` is optional and marks a rumour as true or false. `ref` is an optional
 reference.
+
+`each_row_once` (since 1.4, false by default) is for a table that is rolled on
+again and again and should say something new each time, such as rumours that
+several people tell. A row that has come up is passed over for the rest of the
+game, as if the die were rolled again. Leave it out where a result may come
+back, such as the whereabouts of a wandering monster.
+
+A table is rolled on where a location names it in `tables` (since 1.4). The
+dungeon master is told its name and `gm_notes` there, never its rows: it learns a
+row when that comes up ([the tool](event-contract.md#the-dungeon-masters-tools)).
+A rule's `tables` do not reach it yet.
 
 ### Rule — `rules/<id>.json`
 
@@ -486,7 +500,8 @@ content repository calls in its own CI:
    `after` lists have no cycle; `schema_version` has a major the loader reads,
    and is not older than the additions the package uses (a count per character
    needs 1.1, several regions for an area or encounters when leaving 1.2, a
-   connection's direction 1.3).
+   connection's direction 1.3, a location's tables or rows that come up once
+   1.4).
 
 `schema_version` is checked first. A package of a version the loader does not
 read gets that one finding and nothing else, because the rest would be noise.

@@ -35,6 +35,7 @@ NAMED_IN_THE_SPECIFICATION = {
     "end_encounter",
     "reveal",
     "introduce_person",
+    "roll_on_table",
     "enter_area",
     "update_plan",
 }

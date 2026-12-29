@@ -416,6 +416,10 @@ class _Checker:
             self._ref_place(entry, exit.to, f"exits[{i}].to")
         for i, ref in enumerate(location.maps):
             self._ref_asset(entry, ref, f"maps[{i}]", {"map"})
+        for i, table in enumerate(location.tables):
+            self._ref(entry, table, "table", f"tables[{i}]")
+        if location.tables and self._declares_before("1.4"):
+            self.add(entry.file, "tables: a location's tables need schema_version 1.4")
         if location.travel:
             self._encounters(entry, location.travel.encounters, "travel.encounters")
         for a, area in enumerate(location.areas):
@@ -528,6 +532,8 @@ class _Checker:
 
     def _table(self, entry: Entry[RandomTable]) -> None:
         table = entry.model
+        if table.each_row_once and self._declares_before("1.4"):
+            self.add(entry.file, "each_row_once: rows that come up once need schema_version 1.4")
         count, sides, modifier = parse_dice(table.dice)
         low, high = count + modifier, count * sides + modifier
         covered: dict[int, int] = {}

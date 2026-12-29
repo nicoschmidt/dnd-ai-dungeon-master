@@ -94,3 +94,29 @@ export const trapdoorRevealed: JournalRecord[] = [
     tool_call: 3,
   },
 ]
+
+// Two rumours of four have come up, then a third.
+const rumour = (first: number, last: number, text: string, isTrue: boolean | null) => ({
+  first,
+  last,
+  text: [text],
+  true: isTrue,
+})
+const rumours = [
+  rumour(3, 4, 'There are lights in the mill at night.', true),
+  rumour(6, 6, 'Something big lives under the mill.', false),
+  rumour(1, 2, 'The miller sold his soul.', null),
+]
+export const rumoursHeard: JournalRecord[] = [2, 3].map((count) => ({
+  ...header(4 + count),
+  type: 'state_event',
+  stream: 'game_master',
+  tool_call: 3,
+  event: {
+    type: 'rows_drawn',
+    table: 'crow-creek-rumours',
+    name: 'Rumours in Crow Creek',
+    rows: rumours.slice(0, count),
+    left: 4 - count,
+  },
+}))
