@@ -37,6 +37,8 @@ export function Game({ state, connection }: Props) {
   const [viewed, setViewed] = useState<Viewable | null>(null)
   const [viewingSketch, setViewingSketch] = useState(false)
   const [paneShare, setPaneShare] = useKept('state-pane-share', PANE_SHARE)
+  // The party has travelled: a map opened before does not come back by itself.
+  if (viewingSketch && !state.sketch) setViewingSketch(false)
   const shown = shownItems(state)
   const shownTitle = state.sketch ? t.sketch.list : t.shown.list
   // Every session begins with the opening; before that, the page is loading.

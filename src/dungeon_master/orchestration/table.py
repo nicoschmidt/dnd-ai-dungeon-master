@@ -35,11 +35,14 @@ from ..session.party import Character, PartyEntry
 from ..settings import CredentialMode, Settings
 from .agent import DungeonMaster
 from .credentials import CredentialSwitch
-from .prompt import fight_prompt, scene_prompt
+from .prompt import system_prompt
 from .session import PartyMissing, TableSession
 from .turn import TurnInProgress
 
 logger = logging.getLogger(__name__)
+
+LONG_PROMPT = 100_000
+"""The characters from which a system prompt with all places of a game is too long (ADR-0011)."""
 
 
 class NoSessionRunning(Exception):
@@ -65,13 +68,27 @@ def scene_to_play(
     return location
 
 
+def places_of(game: Game, adventure: AdventureRepository) -> tuple[Location, ...]:
+    """The locations the game plays at, first the one it began at (ADR-0011, point 1).
+
+    They follow from how it was started, and are worked out from the package each time: a
+    scene has one, the built-in fight none. Raises `UnknownContent` for one that is not
+    there, or holds nothing to play.
+    """
+    if game.location is None:
+        return ()
+    return (scene_to_play(adventure, game.location),)
+
+
 @dataclass(frozen=True)
 class Continuable:
-    """A saved game with what it needs: its adventure, and its scene if it plays one."""
+    """A saved game with what it needs: its adventure and its places."""
 
     saved: SavedGame
     adventure: AdventureRepository
+    places: tuple[Location, ...]
     location: Location | None
+    """The one of the places the party is at; none in the built-in fight."""
 
 
 def continuable(
@@ -84,14 +101,16 @@ def continuable(
         raise CannotContinue("adventure_missing", f"No adventure {id!r}.")
     if isinstance(adventure, PackageRefused):
         raise CannotContinue("adventure_refused", str(adventure))
-    location = None
-    if saved.game.location is not None:
-        try:
-            location = scene_to_play(adventure, saved.game.location)
-        except UnknownContent as error:
-            raise CannotContinue("scene_missing", str(error)) from None
+    try:
+        places = places_of(saved.game, adventure)
+    except UnknownContent as error:
+        raise CannotContinue("scene_missing", str(error)) from None
+    at = saved.state.location or saved.game.location
+    location = next((place for place in places if place.id == at), None)
+    if at is not None and location is None:
+        raise CannotContinue("scene_missing", f"Location {at!r} is not a place of this game.")
     restore(saved.state, adventure)
-    return Continuable(saved, adventure, location)
+    return Continuable(saved, adventure, places, location)
 
 
 class Table:
@@ -110,13 +129,24 @@ class Table:
         self.saves = SavedGames(saves_dir, credentials.redact)
         self.credentials = credentials
         self.session: TableSession | None = None
-        self.playing: GamePlayed | None = None
         self.last_party: PartyEntry | None = None
+        self._title: str | None = None
         self._settings = settings
         self._dungeon_master = dungeon_master
         self._journal_dir = journal_dir
         self._changed = asyncio.Event()
         self._closed = False
+
+    @property
+    def playing(self) -> GamePlayed | None:
+        """What the running session plays, and where the party is. None without one."""
+        if self.session is None:
+            return None
+        location = self.session.location
+        return GamePlayed(
+            adventure=self._title,
+            scene=location.name if location else None,
+        )
 
     def games(
         self, opened: Mapping[str, AdventureRepository | PackageRefused]
@@ -189,7 +219,7 @@ class Table:
             from_beginning=scene is None,
             encounter=encounter,
         )
-        return self._open(own_save(game.id), game, adventure, location)
+        return self._open(own_save(game.id), game, adventure, places_of(game, adventure))
 
     async def resume(self, id: str) -> None:
         """Open a saved game in a new session, in the place of the running one, if any.
@@ -208,7 +238,7 @@ class Table:
         left = self.session
         if left is not None and left.turns.busy:
             raise TurnInProgress()
-        session = self._open(id, saved.game, ready.adventure, ready.location, saved)
+        session = self._open(id, saved.game, ready.adventure, ready.places, saved)
         # A game saved before its opening was over still has it to come.
         session.open_unless_begun()
         if left is not None:
@@ -226,22 +256,23 @@ class Table:
         file: str,
         game: Game,
         adventure: AdventureRepository,
-        location: Location | None,
+        places: tuple[Location, ...],
         resumed: SavedGame | None = None,
     ) -> TableSession:
         """The session of `game`, which saves itself as `file`. Takes the running one's place."""
         language = self._settings.language
-        if location is None:
-            system_prompt = fight_prompt(language, adventure)
-        else:
-            introduction = adventure.manifest().introduction if game.from_beginning else ()
-            system_prompt = scene_prompt(
-                language, adventure, location, introduction, game.encounter
+        prompt = system_prompt(language, adventure, game, places)
+        if len(prompt) > LONG_PROMPT:
+            logger.warning(
+                "The system prompt has %d characters, more than %d: the places of this game are "
+                "too large to tell the dungeon master all of them at once (ADR-0011).",
+                len(prompt),
+                LONG_PROMPT,
             )
         self.session = TableSession(
-            self._dungeon_master(system_prompt),
+            self._dungeon_master(prompt),
             adventure=adventure,
-            location=location,
+            places=places,
             redact=self.credentials.redact,
             journal_dir=self._journal_dir,
             configuration=Configuration(
@@ -255,10 +286,7 @@ class Table:
             save=partial(self.saves.write, file),
             resumed=resumed,
         )
-        self.playing = GamePlayed(
-            adventure=adventure.manifest().title if game.adventure else None,
-            scene=location.name if location else None,
-        )
+        self._title = adventure.manifest().title if game.adventure else None
         self._wake()
         return self.session
 

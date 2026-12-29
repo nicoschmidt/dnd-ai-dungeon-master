@@ -89,6 +89,10 @@ class Sketch(_Model):
     maps: list[SketchMap]
 
 
+NO_SKETCH = Sketch(areas=[], maps=[])
+"""What takes the last place's sketch off the players' screen when a new one has none yet."""
+
+
 def draw(
     adventure: AdventureRepository,
     location: Location,

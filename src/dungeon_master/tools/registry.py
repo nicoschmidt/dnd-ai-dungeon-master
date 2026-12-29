@@ -129,6 +129,14 @@ TOOLS: tuple[ToolSpec, ...] = (
         handlers.enter_area,
     ),
     ToolSpec(
+        "travel",
+        "Move the party to another place of this game, when it sets out. From then on it counts "
+        "as being there: first on the way, then arriving. Play what the place it leaves says of "
+        "leaving before you call it. Refused while a fight is running.",
+        schemas.Travel,
+        handlers.travel,
+    ),
+    ToolSpec(
         "roll_on_table",
         "Roll on one of the location's tables, anew for each person asked for news. The code "
         "rolls, and passes over rows that have already come up where each comes up only once. "

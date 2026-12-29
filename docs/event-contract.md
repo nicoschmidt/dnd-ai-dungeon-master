@@ -115,7 +115,7 @@ has a type off it, or when the stream sends one during a fight.
 | `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
 | `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, whether it has `left` a fight that goes on, and its `portrait`: the id to fetch it by, or `null` if there is none for the players. |
 | `people_updated` | `people` | Everyone the party has met, in that order, after the dungeon master introduced or named someone: each with a `portrait`, as for an opponent, and a `name`, which is a description such as "thin man" until the party learns the name. The person's id is not in it, since it tells the name. |
-| `sketch_updated` | `sketch` | [The players' map](#the-players-map), after the party entered an area or found a way. Always the whole sketch. Not sent while the package gives none of the areas entered a place on a map. |
+| `sketch_updated` | `sketch` | [The players' map](#the-players-map), after the party entered an area, found a way or travelled. Always the whole sketch of the place the party is at. Without areas and maps when the party has left a place with a sketch for one without: the page then has no map. Not sent while the package gives none of the areas entered a place on a map. |
 | `read_aloud` | `path`, `text` | A read-aloud block the dungeon master revealed, word for word: `text` is its paragraphs, unchanged. The page shows it as boxed text in the current turn, set apart from the narration. Only a revealed block is ever sent. |
 | `shown` | `id`, `name`, `text`, `image`, `caption` | A handout or a picture the dungeon master gave the party. A handout has its `name` and its `text`, word for word, and an `image` if it has one for the players; a picture alone has only the `image` and its `caption`. `image` is the id to fetch it by. The page shows it in the current turn, opens it large, and lists everything shown so far. |
 | `no_session` | — | No session is running: the page shows [the start screen](#the-start-screen). The only event that belongs to no session. |
@@ -160,9 +160,9 @@ configured — never the key. A switch takes effect at the next turn.
 `StartScreen` is what the group can choose from. `games` are the saved games,
 the last played first, each a `GameChoice`: its `id`, the `name` the group saved it
 under (`null` for a game's own save), the title of its
-`adventure` (`null` for the built-in fight), the name of its `scene`, the names
-of its `party`, when it was `last_played`, and as `problem` why it cannot be
-continued, or `null` ([the reasons](saved-games.md#continuing-a-game)). A saved
+`adventure` (`null` for the built-in fight), the name of its `scene`, which is
+where the party is, the names of its `party`, when it was `last_played`, and as
+`problem` why it cannot be continued, or `null` ([the reasons](saved-games.md#continuing-a-game)). A saved
 game also holds hidden state, and none of it is here. Of a file that cannot be
 read, only the id, the name and the date are known. `SessionResume` is the choice:
 the `game`'s id. A running game shows the same list, to open another one.
@@ -278,7 +278,7 @@ character has their initials until `DM_PORTRAITS_DIR` is copied there too.
 
 ## The players' map
 
-A sketch of the areas the party has been in, drawn by
+A sketch of the areas the party has been in at the place where it is, drawn by
 `src/dungeon_master/session/sketch.py` from what the package says about its
 [maps](adventure-package.md#maps-and-the-partys-map) and never from the dungeon
 master's image. `areas` lists each area entered with its `number` in the order of
@@ -328,6 +328,7 @@ does not name.
 | `end_encounter` | `outcome` |
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
 | `enter_area` | `path`, the area's, such as `old-mill/a3` |
+| `travel` | `location_id`, a place of the game, such as `old-mill` |
 | `introduce_person` | `person_id`, as the adventure names the person, such as `miller-tobin`, and `known_as` while the party does not know their name |
 | `roll_on_table` | `table_id`, one of the location's tables, such as `crow-creek-rumours` |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
@@ -394,11 +395,25 @@ fight.
 
 **`enter_area` records where the party is.** The dungeon master calls it each
 time the party goes into an area, a known one included. The session holds the
-areas entered, in that order, and the current one. It refuses an area the scene's
+areas entered, in that order, and the current one. It refuses an area the party's
 location does not have. Every turn's prompt says which area the party is in as far
 as the session knows, so that the next call is not forgotten.
 
-**`roll_on_table` rolls on a table of the adventure**, one the scene's location
+**`travel` moves the party to another place of the game**
+([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). The dungeon master calls it when
+the party sets out: from then on the party counts as being there, on the way first, then
+arriving, and is in no area until `enter_area` says so. An encounter when leaving therefore
+comes before the call, one on the way after it. The result has what the adventure says of
+`the_way`, and at a place the party knows, what is `already_revealed` and the `areas_known`.
+The tool refuses a location that does not exist, one with nothing to play, one that is not a
+place of this game, the one the party is at, and any while a fight is running. The players'
+map becomes that of the new place, and on the way back the earlier one returns.
+
+**What belongs to another place is refused.** `reveal`, `enter_area` and
+`start_encounter` by its path take only what is at the party's location, and name `travel`
+when they refuse. The introduction, handouts, images and people are bound to no place.
+
+**`roll_on_table` rolls on a table of the adventure**, one the party's location
 names; it refuses any other. The code rolls, and returns the row's `text`, whether
 a rumour `is_true` and what it `refers_to`, where the adventure says so. All of it
 is for the dungeon master, who tells it in the fiction: nothing of a table is in an

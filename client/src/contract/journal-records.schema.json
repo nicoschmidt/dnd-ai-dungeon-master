@@ -1233,7 +1233,7 @@
     },
     "SceneStarted": {
       "additionalProperties": false,
-      "description": "The scene a package plays, as far as it can be discovered (#119).\n\nWritten once, right after `session_started`, when the session plays a\nlocation of a package. It carries adventure text: the journal stays out of\nthe repository for that reason (ADR-0003).",
+      "description": "The scene a package plays, as far as it can be discovered (#119).\n\nWritten right after `session_started`, when the session plays a location of\na package, and again each time the party comes to another one: the last\nrecord says where it is. It carries adventure text: the journal stays out\nof the repository for that reason (ADR-0003).",
       "properties": {
         "seq": {
           "description": "The record's place in the session, from 1.",
@@ -1592,7 +1592,7 @@
     },
     "SketchUpdated": {
       "additionalProperties": false,
-      "description": "The players' map, after the party entered an area or found a way.",
+      "description": "The players' map, after the party entered an area, found a way or travelled.\n\nIt shows the location the party is at, and is empty while there is nothing to draw of it.",
       "properties": {
         "type": {
           "const": "sketch_updated",

@@ -61,14 +61,14 @@ def change_the_mill(package: Path, change) -> None:
 class AtTheMill:
     def __init__(self, package: Path = EXAMPLE) -> None:
         adventure = FileSystemAdventureRepository(package)
-        self.state, self.published = SessionState(), []
+        self.state, self.published = SessionState(location="old-mill"), []
         self.tools = ToolBox(
             self.state,
             self.published.append,
             adventure=adventure,
             dice=FixedDice(10, 10),
             journal=Journal("test"),
-            location=adventure.location("old-mill"),
+            places=[adventure.location("old-mill")],
         )
 
     def enter(self, *paths: str) -> Sketch | None:

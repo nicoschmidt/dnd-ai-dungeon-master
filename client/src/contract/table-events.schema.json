@@ -516,7 +516,7 @@
               "type": "null"
             }
           ],
-          "description": "The name of the location it plays at."
+          "description": "The name of the location the party is at."
         },
         "party": {
           "description": "The characters' names.",
@@ -585,7 +585,7 @@
               "type": "null"
             }
           ],
-          "description": "The name of the location it plays at."
+          "description": "The name of the location the party is at."
         }
       },
       "required": [
@@ -1109,7 +1109,7 @@
     },
     "SketchUpdated": {
       "additionalProperties": false,
-      "description": "The players' map, after the party entered an area or found a way.",
+      "description": "The players' map, after the party entered an area, found a way or travelled.\n\nIt shows the location the party is at, and is empty while there is nothing to draw of it.",
       "properties": {
         "type": {
           "const": "sketch_updated",

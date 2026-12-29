@@ -58,15 +58,15 @@ def shown_images(adventure: AdventureRepository, revealed: Iterable[str]) -> set
     return {image.id for image in images if image is not None}
 
 
-def showable(adventure: AdventureRepository, location: Location) -> Sequence[Showable]:
-    """What the dungeon master can show in a scene at `location`.
+def showable(adventure: AdventureRepository, places: Sequence[Location]) -> Sequence[Showable]:
+    """What the dungeon master can show in a game that plays at `places`.
 
     Every handout, and every image for the players that is not a handout's own and
-    not of another location.
+    not of any other location.
     """
     handouts = adventure.handouts()
     with_handout = {handout.asset for handout in handouts}
-    elsewhere = {other.id for other in adventure.locations()} - {location.id}
+    elsewhere = {other.id for other in adventure.locations()} - {place.id for place in places}
     return [
         *handouts,
         *(

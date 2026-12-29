@@ -2,7 +2,12 @@
 
 Written for this project. The rules it states are docs/domain/combat.md's; what
 is played comes from the adventure, never from this file: iteration 001's
-built-in fight, or a scene at one location of an adventure package.
+built-in fight, or a scene at the places of an adventure package a game has.
+
+All that is told of the adventure is put together here, by `system_prompt`, and
+nowhere else (ADR-0011, point 12). For now it holds every place of the game.
+`turn_prompt` says where the party is, and beside the two there is only what a
+tool returns.
 """
 
 from collections.abc import Sequence
@@ -29,6 +34,7 @@ from ..events.contract import (
     TurnStarted,
 )
 from ..events.story import StoryEvent
+from ..saves import Game
 from ..session.party import Character
 from ..session.state import Acquaintance, Encounter, OpponentState, SessionState
 from ..settings import Language
@@ -195,10 +201,29 @@ they know. Looking in from the door is not going in. When the party splits up, f
 the larger part.
 - A person's game statistics, like the opponent's, are never told to the players.
 
-The scene in this session plays at one location. The party stays there.
+{places}
 
-{beginning}{location}{to_show}
+{beginning}{locations}{to_show}
 """
+
+ONE_PLACE = "The scene in this session plays at one location. The party stays there."
+
+SEVERAL_PLACES = """\
+This game plays at several places: {listed}. The party is at one of them, and every turn \
+tells you which. It can go to no other: when it wants to, lead it back within the fiction.
+- You know all of these places, the party only what it has seen. While it is at one, never \
+tell or hint what waits at another, beyond what the people here know and would say. The \
+tools refuse the read-aloud blocks, secrets, areas and encounters of a place the party is \
+not at.
+- The party sets out when the players say so, never on your own decision. First play what \
+the place it leaves says of leaving. If an encounter when leaving has come true, start it \
+now: after travel it is too late.
+- Then call travel with the id of the place it goes to. From then on the party counts as \
+being there. In the same answer, tell the way in a sentence or two, as long as the \
+adventure says it is. An encounter on the way comes now, if it has come true. Then \
+let the party arrive, and open the place as you would a scene.
+- A place the party comes back to is as it was left: what was revealed and read stays so, \
+and no block is read a second time. Say in your own words how the party finds it now."""
 
 TO_SHOW = """
 
@@ -261,6 +286,20 @@ characters do, and do not start a fight yet. End by asking the group what they d
 """
 
 
+def system_prompt(
+    language: Language, adventure: AdventureRepository, game: Game, places: Sequence[Location]
+) -> str:
+    """What the dungeon master is told of a game that plays at `places`, or of the built-in fight.
+
+    The first place is the one the game began at.
+    """
+    if not places:
+        return fight_prompt(language, adventure)
+    introduction = adventure.manifest().introduction if game.from_beginning else ()
+    first, *others = places
+    return scene_prompt(language, adventure, first, introduction, game.encounter, others)
+
+
 def fight_prompt(language: Language, adventure: AdventureRepository) -> str:
     """The system prompt for iteration 001's built-in fight."""
     setup = adventure.encounter_setup(ITERATION_001)
@@ -279,12 +318,15 @@ def scene_prompt(
     location: Location,
     introduction: tuple[ReadAloud, ...] = (),
     encounter: str | None = None,
+    others: Sequence[Location] = (),
 ) -> str:
-    """The system prompt for a scene at `location` of an adventure package.
+    """The system prompt for a game that begins with a scene at `location` of a package.
 
     `introduction` is the manifest's, when the session begins the adventure.
-    `encounter` is the path of the fight the group chose to begin with.
+    `encounter` is the path of the fight the group chose to begin with. `others`
+    are the places the party can travel to.
     """
+    places = [location, *others]
     beginning = ""
     if introduction:
         blocks = "\n".join(_blocks("introduction", introduction))
@@ -292,23 +334,36 @@ def scene_prompt(
     for fight in fights(location):
         if fight.path == encounter:
             beginning = _first_fight(adventure, fight)
+    listed = ", ".join(f"{place.name} (id {place.id})" for place in places)
     return GAME.format(language=LANGUAGE_NAMES[language]) + SCENE.format(
+        places=SEVERAL_PLACES.format(listed=listed) if others else ONE_PLACE,
         beginning=beginning,
-        location=describe_location(adventure, location),
-        to_show=_to_show(adventure, location) + _tables(adventure, location),
+        locations="\n\n\n".join(
+            describe_location(adventure, place, reached=bool(others)) for place in places
+        ),
+        to_show=_to_show(adventure, places) + _tables(adventure, places),
     )
 
 
-def describe_location(adventure: AdventureRepository, location: Location) -> str:
+def describe_location(
+    adventure: AdventureRepository, location: Location, *, reached: bool = False
+) -> str:
     """The location and what it names, as the dungeon master reads it.
 
-    Its overview, features, arrival, exits and areas; each area's notes,
-    features, secrets, encounters and people, and the people's roles, manner and
-    knowledge. Never a stat block, never another location's content.
+    Its overview, features, arrival, exits, what happens on leaving, and its
+    areas; each area's notes, features, secrets, encounters and people, and the
+    people's roles, manner and knowledge. The way there only when it is `reached`
+    in the game: a scene begins after it. Never a stat block, never another
+    location's content.
     """
     lines = [f"# {location.name} ({location.kind}, id {location.id})"]
     lines += _prose("Overview", location.overview)
     lines += _features(location.features)
+    if location.travel and reached:
+        lines += _prose("The way there, after travel", location.travel.gm_notes)
+        for encounter in location.travel.encounters:
+            told = _encounter(adventure, f"{location.id}/{encounter.id}", encounter)
+            lines.append(f"On the way there: {told}")
     if location.arrival:
         lines.append("Arrival:")
         lines += _blocks(f"{location.id}", location.arrival.read_aloud)
@@ -316,6 +371,10 @@ def describe_location(adventure: AdventureRepository, location: Location) -> str
     for exit in location.exits:
         direction = f" ({exit.direction})" if exit.direction else ""
         lines.append(f"Exit to {exit.to}{direction}: {_text(exit.gm_notes)}".rstrip(": "))
+    lines += _prose("When the party leaves", location.leaving)
+    for encounter in location.leaving_encounters:
+        told = _encounter(adventure, f"{location.id}/{encounter.id}", encounter)
+        lines.append(f"When the party leaves: {told}")
     for area in location.areas:
         prefix = f"{location.id}/{area.id}"
         label = f"{area.label} " if area.label else ""
@@ -352,22 +411,25 @@ def describe_location(adventure: AdventureRepository, location: Location) -> str
     return "\n".join(lines)
 
 
-def _to_show(adventure: AdventureRepository, location: Location) -> str:
+def _to_show(adventure: AdventureRepository, places: Sequence[Location]) -> str:
     listed = [
         f"- {item.id}: handout, {item.name}"
         if isinstance(item, Handout)
         else f"- {item.id}: {item.kind}, {item.caption or 'without a caption'}"
-        for item in showable(adventure, location)
+        for item in showable(adventure, places)
     ]
     return TO_SHOW.format(listed="\n".join(listed)) if listed else ""
 
 
-def _tables(adventure: AdventureRepository, location: Location) -> str:
-    """The tables of the location, without their rows."""
+def _tables(adventure: AdventureRepository, places: Sequence[Location]) -> str:
+    """The tables of the places, without their rows, and where each can be rolled on."""
     listed = []
-    for table in map(adventure.table, location.tables):
+    for id in dict.fromkeys(id for place in places for id in place.tables):
+        table = adventure.table(id)
+        at = ", ".join(place.name for place in places if id in place.tables)
+        where = f" Only at {at}." if len(places) > 1 else ""
         once = " Each row comes up once in the game." if table.each_row_once else ""
-        listed.append(f"- {table.id}: {table.name}.{once} {_text(table.gm_notes)}".rstrip())
+        listed.append(f"- {id}: {table.name}.{where}{once} {_text(table.gm_notes)}".rstrip())
     return TABLES.format(listed="\n".join(listed)) if listed else ""
 
 
@@ -544,6 +606,8 @@ def turn_prompt(
             f"\nOn the players' screen without their name: {', '.join(nameless)}. If the party "
             "knows the name, or learns it in this turn, call introduce_person without known_as."
         )
+    if location is not None:
+        lines.append(f"\nThe party is at {location.name} (id {location.id}).")
     if location is not None and location.areas:
         lines.append(f"\n{_whereabouts(area)}")
     return "\n".join(lines)

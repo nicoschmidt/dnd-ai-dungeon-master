@@ -70,7 +70,7 @@ class InCrowCreek:
         state: SessionState | None = None,
     ) -> None:
         adventure = FileSystemAdventureRepository(package)
-        self.state, self.published = state or SessionState(), []
+        self.state, self.published = state or SessionState(location=location), []
         self.journal = Journal("test")
         self.tools = ToolBox(
             self.state,
@@ -78,7 +78,7 @@ class InCrowCreek:
             adventure=adventure,
             dice=FixedDice(*dice),
             journal=self.journal,
-            location=adventure.location(location),
+            places=[adventure.location(location)],
         )
 
     def ask(self, table: str = RUMOURS) -> ToolResult:

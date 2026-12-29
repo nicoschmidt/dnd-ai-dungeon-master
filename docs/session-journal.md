@@ -90,9 +90,10 @@ it is in the journals before.
 
 ### `scene_started`
 
-The scene a package plays, as far as it can be discovered. Written once, right
-after `session_started`, when the session plays a location of a package; the
-built-in fight has none.
+The scene a package plays, as far as it can be discovered. Written right after
+`session_started`, when the session plays a location of a package, and again each
+time the party travels to another one, after the `tool_call`. The last one says where
+the party is. The built-in fight has none.
 
 | Field | Meaning |
 | --- | --- |
@@ -122,8 +123,8 @@ of arguments that do not fit are journaled like any other.
 | `events` | The types of the state events the call caused; each follows as a record of its own. |
 | `duration_ms` | How long the call took in the backend. |
 
-A tool call is followed by its `roll` records, then by its `state_event`
-records.
+A tool call is followed by its `roll` records, then by the `scene_started` of the
+place the party has travelled to, then by its `state_event` records.
 
 ### `roll`
 
