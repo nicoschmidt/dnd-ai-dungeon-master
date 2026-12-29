@@ -70,6 +70,12 @@ def _no_party() -> HTTPException:
     return HTTPException(status.HTTP_409_CONFLICT, "Enter the party first.")
 
 
+def _still_answering() -> HTTPException:
+    return HTTPException(
+        status.HTTP_409_CONFLICT, "The dungeon master is still answering the last action."
+    )
+
+
 @router.get("/stream", response_class=EventSourceResponse)
 async def stream(
     request: Request,
@@ -101,9 +107,7 @@ async def declare_action(request: Request, action: DeclaredAction) -> TurnAccept
     except PartyMissing:
         raise _no_party() from None
     except TurnInProgress:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "The dungeon master is still answering the last action."
-        ) from None
+        raise _still_answering() from None
     return TurnAccepted(turn_id=turn_id)
 
 
@@ -120,14 +124,16 @@ async def open_scene(request: Request) -> TurnAccepted:
 
 @router.put("/party")
 async def enter_party(request: Request, entry: PartyEntry) -> list[Character]:
-    """Replace the party, until the encounter starts. The table hears of it on the stream."""
+    """Replace the party, between two fights. The table hears of it on the stream."""
     try:
         return _table(request).enter_party(entry)
     except PartyLocked:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            "The encounter has started. Only the dungeon master's tools change the party now.",
+            "A fight is running. Only the dungeon master's tools change the party until it ends.",
         ) from None
+    except TurnInProgress:
+        raise _still_answering() from None
 
 
 @router.get("/game")

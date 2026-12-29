@@ -222,7 +222,8 @@ export const de: Strings = {
     cancel: 'Abbrechen',
     save: 'Gruppe speichern',
     locked:
-      'Der Kampf hat begonnen. Die Gruppe ändern jetzt nur noch die Werkzeuge des Dungeon Masters.',
+      'Ein Kampf läuft. Bis er vorbei ist, ändern nur die Werkzeuge des Dungeon Masters die Gruppe.',
+    answering: 'Der Dungeon Master antwortet noch. Bitte danach noch einmal speichern.',
     notSaved: 'Die Gruppe konnte nicht gespeichert werden.',
     unreachable: 'Das Backend war nicht erreichbar.',
     saveFile: 'Gruppe speichern',

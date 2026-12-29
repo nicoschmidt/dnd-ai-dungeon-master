@@ -34,7 +34,11 @@ def _character(**overrides) -> Character:
 
 
 EVENTS = [
-    TurnStarted(turn_id="t1", action=DeclaredAction(text="I attack, 17", character_id="brann")),
+    TurnStarted(
+        turn_id="t1",
+        action=DeclaredAction(text="I attack, 17", character_id="brann"),
+        speaker="Brann",
+    ),
     TurnStarted(turn_id="t0", action=None),
     NarrationDelta(turn_id="t1", text="Der Oger "),
     TurnFinished(turn_id="t1"),

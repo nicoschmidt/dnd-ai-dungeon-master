@@ -36,7 +36,7 @@ that every existing reader can ignore does not change it.
 | `POST /api/session/opening` | Start the opening again after it failed. No body. Answers `202` with the `turn_id`, like an action. `409` unless the last turn was an opening that failed, and while the party is empty. |
 | `GET /api/language` | The table's language, `{"language": "de" \| "en"}`, as `DM_LANGUAGE` configures it. The page asks once, before it renders anything; a page that cannot reach it starts in `de`. Not part of the generated contract: it is configuration, not an event. |
 | `GET /api/gm/stream`, `GET /api/gm/view` | The game master's stream and whether it runs. Not part of this contract: it carries the session journal's records ([the session journal](session-journal.md#the-game-masters-stream)). |
-| `PUT /api/session/party` | Enter the party. Body: a `PartyEntry`. Replaces the whole party, answers `200` with it, and publishes `party_updated`. The first party comes with `POST /api/session`; this changes it. `409` once the encounter has started: from then on only the dungeon master's tools change the party. `422` for a party that does not fit. |
+| `PUT /api/session/party` | Enter the party. Body: a `PartyEntry`. Replaces the whole party, answers `200` with it, and publishes `party_updated`. The first party comes with `POST /api/session`; this changes it, before the first fight and after every one that has ended. `409` while a fight is running, from its start, before the turn order is fixed, until it has an outcome: only the dungeon master's tools change the party then. `409` also while a turn is running, so that nothing a tool changes is overwritten. `422` for a party that does not fit. |
 
 One table, in one process, with one session at a time or none. A session lives
 until the group leaves it, or the backend stops; the game it plays is saved and
@@ -109,10 +109,10 @@ has a type off it, or when the stream sends one during a fight.
 
 | Event | Carries | Meaning |
 | --- | --- | --- |
-| `turn_started` | `turn_id`, `action` | The dungeon master is answering. `action` is the `DeclaredAction` exactly as the player sent it, or `null` when the turn is [the opening](#the-opening). |
+| `turn_started` | `turn_id`, `action`, `speaker` | The dungeon master is answering. `action` is the `DeclaredAction` exactly as the player sent it, or `null` when the turn is [the opening](#the-opening). `speaker` is the name of the acting character at that moment, or `null` when nobody in particular acts: the story keeps it when the character leaves the party. |
 | `narration_delta` | `turn_id`, `text` | The next piece of narration, in the order the model wrote it. Concatenating the deltas of a turn gives its narration. |
 | `turn_finished` | `turn_id` | The dungeon master is done with this turn. The next action may be declared. Sent after every `turn_started`, also when the turn failed. |
-| `party_updated` | `party` | The whole party, after a tool changed it. Never a difference: the latest event is the truth. |
+| `party_updated` | `party` | The whole party, after a tool or the group changed it. Never a difference: the latest event is the truth. |
 | `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, whether it has `left` a fight that goes on, and its `portrait`: the id to fetch it by, or `null` if there is none for the players. |
 | `people_updated` | `people` | Everyone the party has met, in that order, after the dungeon master introduced or named someone: each with a `portrait`, as for an opponent, and a `name`, which is a description such as "thin man" until the party learns the name. The person's id is not in it, since it tells the name. |
 | `quests_updated` | `quests` | Every quest the party has accepted, in that order, after the dungeon master recorded a step: each with its `id`, its `name` and its `state`, `accepted` or `completed`. Its objective, reward and notes can hold secrets and are in no event: the table learns of them in the story. Not sent before a quest is accepted, nor in a game without one. |
@@ -234,16 +234,31 @@ started. The group may also simply declare an action and play on.
 
 ## Entering the party
 
-`PartyEntry` is the party as the group types it in before the fight
-([ADR-0004](adr/0004-character-state-ownership.md)): once per game, which
-keeps it from then on. Each `CharacterEntry` has the fields the system
+`PartyEntry` is the party as the group types it in
+([ADR-0004](adr/0004-character-state-ownership.md)): once when the game starts, and
+again whenever something on the sheets has changed, such as a new level. The
+game keeps it. Between two fights the group changes it, during one only the
+dungeon master's tools do. Each `CharacterEntry` has the fields the system
 owns except `id` and `conditions`. `current_hit_points` may be `null`, meaning
 the maximum. Names must be unique, ignoring case.
 
 The backend derives each `id` from the name — lower case, accents folded to
 ASCII, `ß` to `ss`, everything else to `-` (`Jörg Weiß` becomes
 `jorg-weiss`); a collision gets `-2`. A character entered again under the
-same name keeps its id and its conditions.
+same name keeps its id and its conditions; only coming up from 0 hit points ends
+`unconscious` and `stable`, as healing does. Under another name it is a new
+character. Whoever is left out has left the party: the story and the fight that
+has ended keep their name.
+
+The page fills the form with the party as it is, current hit points included, so a
+raised maximum leaves them alone unless the group changes them too. While the form
+is open, a value that a tool changes and nobody has touched follows. A `409`
+leaves the form open with what was typed; the page says whether a fight or a turn
+is running.
+
+The dungeon master hears nothing of the change itself. Every turn's prompt lists the
+party as it is, and the instructions say that a correction between fights is
+bookkeeping and no event in the story.
 
 The same constraints are checked in the client before sending
 (`client/src/party/validateParty.ts`) and by Pydantic on arrival. The

@@ -13,7 +13,7 @@ from ..adventure.repository import AdventureRepository
 from ..adventure.showing import portrait_of, shown_images
 from ..events.contract import DeclaredAction, NotSaved, PartyUpdated, TableEvent
 from ..events.log import EventLog
-from ..events.story import begun, opening_failed, story
+from ..events.story import begun, opening_failed, story, with_speakers
 from ..journal import (
     Configuration,
     CredentialSwitched,
@@ -32,13 +32,13 @@ from ..settings import CredentialMode
 from ..session.state import SessionState
 from ..tools.toolbox import ToolBox
 from .agent import DungeonMaster
-from .turn import TurnRunner
+from .turn import TurnInProgress, TurnRunner
 
 logger = logging.getLogger(__name__)
 
 
 class PartyLocked(Exception):
-    """The encounter has started: from now on only tools change the party."""
+    """A fight is running: until it has an outcome, only tools change the party."""
 
 
 class PartyMissing(Exception):
@@ -143,7 +143,8 @@ class TableSession:
             dungeon_master, self.tools, self.events, self.journal, redact, finished=self.save
         )
         if resumed:
-            for event in resumed.story:
+            names = {c.id: c.name for c in self.state.party}
+            for event in with_speakers(resumed.story, names):
                 self.events.publish(event)
             self.tools.restate()
 
@@ -154,21 +155,25 @@ class TableSession:
         return location
 
     def enter_party(self, entry: PartyEntry) -> list[Character]:
-        """Replace the party with what the group typed in, until the encounter starts.
+        """Replace the party with what the group typed in, between two fights and two turns.
 
         The players' action rather than the agent's, so it does not go through
         the tools; the table hears of it the same way, as `party_updated`.
         The first party starts the session's first turn, the opening.
+
+        Raises `PartyLocked` while a fight is running, and `TurnInProgress` during a turn:
+        what the group typed in would undo what a tool has changed meanwhile.
         """
-        if self.state.encounter is not None:
+        encounter = self.state.encounter
+        if encounter is not None and encounter.outcome is None:
             raise PartyLocked()
+        if self.turns.busy:
+            raise TurnInProgress()
         self.state.party = build_party(entry, self.state.party)
         event = PartyUpdated(party=[c.model_copy(deep=True) for c in self.state.party])
         self.journal.write(StateEvent, stream="table", event=event)
         self.events.publish(event)
-        # No game is saved with half a turn in it: a running turn saves at its end.
-        if not self.turns.busy:
-            self.save()
+        self.save()
         self.open_unless_begun()
         return self.state.party
 
@@ -224,9 +229,12 @@ class TableSession:
         """Start a turn. Returns its id."""
         if not self.state.party:
             raise PartyMissing()
-        if action.character_id is not None and self.state.character(action.character_id) is None:
+        if action.character_id is None:
+            return self.turns.start(action)
+        character = self.state.character(action.character_id)
+        if character is None:
             raise UnknownCharacter(action.character_id)
-        return self.turns.start(action)
+        return self.turns.start(action, speaker=character.name)
 
     async def close(self) -> None:
         """Stop a running turn, end every open stream and close the journal."""

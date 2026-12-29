@@ -156,7 +156,7 @@ function Fight({ encounter, party, onOpen }: FightProps) {
               )}
               <Avatar
                 name={name}
-                colour={kind === 'character' ? avatarColour(id, party) : undefined}
+                colour={character && avatarColour(id, party)}
                 portrait={
                   character
                     ? character.portrait && portraitUrl(character.portrait)

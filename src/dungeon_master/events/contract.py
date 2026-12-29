@@ -87,6 +87,11 @@ class TurnStarted(_Model):
     action: DeclaredAction | None = Field(
         description="The declared action as the player sent it; null when the turn is the opening."
     )
+    speaker: str | None = Field(
+        default=None,
+        description="The acting character's name when they acted, which the story keeps when "
+        "they leave the party. Null when the action is the table's, and for the opening.",
+    )
 
 
 class NarrationDelta(_Model):

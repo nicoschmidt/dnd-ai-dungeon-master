@@ -333,6 +333,7 @@ async def test_the_party_entered_last_is_offered_for_the_next_session() -> None:
 
     async with client(app) as http:
         await http.post("/api/session", json={"party": PARTY})
+        await app.state.table.session.turns.wait()
         await http.put("/api/session/party", json={"characters": [BRANN, mira]})
         await http.delete("/api/session")
         start = await http.get("/api/start")

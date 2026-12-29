@@ -2,7 +2,7 @@
 
 Held in memory, and saved after every turn (`dungeon_master.saves`): a new
 field here needs its place in the saved game too. Only tools change what is
-held here.
+held here, except the party, which the players enter and may change between fights.
 
 Some of it is public — the party, the `Encounter` and how a quest stands — and
 reaches the table as events. The rest is hidden: the opponents' state, the initiative behind the

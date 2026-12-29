@@ -7,6 +7,7 @@ import { PortraitField } from './PortraitField.tsx'
 import {
   type CharacterRow,
   emptyRow,
+  followParty,
   type PartyValidation,
   rowFromCharacter,
   type TypedField,
@@ -35,13 +36,20 @@ const FIELDS: { key: TypedField; numeric: boolean }[] = [
   { key: 'temporary_hit_points', numeric: true },
 ]
 
-// Typing the characters in, once before the fight (ADR-0004). What is confirmed
-// reaches the status panel only as `party_updated`, like every other change.
+// Typing the characters in before the first fight, and changing them between two
+// (ADR-0004). What is confirmed reaches the status panel only as `party_updated`,
+// like every other change.
 export function PartyForm({ party, confirm, onConfirm, onClose }: PartyFormProps) {
   const t = useStrings()
   const [rows, setRows] = useState<CharacterRow[]>(
     party.length > 0 ? party.map(rowFromCharacter) : [emptyRow()],
   )
+  // The party the rows were last brought in line with.
+  const [followed, setFollowed] = useState(party)
+  if (followed !== party) {
+    setFollowed(party)
+    setRows(followParty(rows, followed, party))
+  }
   const [validation, setValidation] = useState<PartyValidation | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)

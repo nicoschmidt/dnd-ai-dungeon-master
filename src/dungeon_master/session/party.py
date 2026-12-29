@@ -74,7 +74,7 @@ class Character(BaseModel):
 
 
 class CharacterEntry(BaseModel):
-    """One character as the group types it in before the encounter."""
+    """One character as the group types it in, before the first fight or between two."""
 
     model_config = ConfigDict(
         extra="forbid",
@@ -131,8 +131,12 @@ def character_id(name: str, taken: set[str], position: int) -> str:
 
 
 def build_party(entry: PartyEntry, existing: list[Character]) -> list[Character]:
-    """The party the entry describes. A character entered again keeps its conditions."""
-    conditions = {c.id: list(c.conditions) for c in existing}
+    """The party the entry describes.
+
+    A character entered again keeps its conditions, except that coming up from 0 hit points
+    ends `unconscious` and `stable`, as healing does (docs/domain/combat.md).
+    """
+    before = {c.id: c for c in existing}
     party: list[Character] = []
     # The tools address the opponent as `opponent`; no character may share it.
     taken: set[str] = {"opponent"}
@@ -142,5 +146,8 @@ def build_party(entry: PartyEntry, existing: list[Character]) -> list[Character]
         fields = character.model_dump()
         if fields["current_hit_points"] is None:
             fields["current_hit_points"] = fields["max_hit_points"]
-        party.append(Character(id=id, conditions=conditions.get(id, []), **fields))
+        conditions = list(before[id].conditions) if id in before else []
+        if id in before and before[id].current_hit_points == 0 < fields["current_hit_points"]:
+            conditions = [c for c in conditions if c not in ("unconscious", "stable")]
+        party.append(Character(id=id, conditions=conditions, **fields))
     return party

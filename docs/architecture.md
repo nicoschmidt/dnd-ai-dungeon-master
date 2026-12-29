@@ -178,7 +178,8 @@ stays on the players' paper sheets, because the players roll and add
 themselves and the system never needs those values to adjudicate what they
 do. The line is drawn by how often the system needs a value and how quickly a
 player could answer it; moving it requires a new decision record. Characters
-are typed in once per campaign, and the status panel shows exact hit points.
+are typed in once per campaign and corrected between fights, for a new level for
+example, and the status panel shows exact hit points.
 A character may also have a portrait, which is for display only
 ([ADR-0010](adr/0010-character-portraits.md)): the image lies in a directory
 outside the repository, named by a hash of its content, and the character, the
