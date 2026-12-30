@@ -22,6 +22,7 @@ from ..adventure.showing import revealed_item
 from ..events.contract import GameProblem
 from ..events.story import StoryEvent
 from ..rules.dice import RollRecord
+from ..rules.encounter import Size
 from ..rules.initiative import InitiativeEntry
 from ..session.party import Character, Condition
 from ..session.state import (
@@ -84,6 +85,11 @@ class SavedOpponent(BaseModel):
         default=None,
         description="The id of the monster it looks like, while it is in disguise. None in a "
         "fight saved before an opponent could be.",
+    )
+    size: Size | None = Field(
+        default=None,
+        description="None in a fight saved before an opponent could split: it then has the size "
+        "of its stat block.",
     )
 
 
@@ -149,6 +155,7 @@ def snapshot(state: SessionState) -> SavedState:
                 left=o.left,
                 person=o.person,
                 seen_as=o.seen_as.id if o.seen_as else None,
+                size=o.size,
             )
             for o in state.opponents
         ],
@@ -187,6 +194,7 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
                 id=opponent.id,
                 name=opponent.name,
                 monster=monster,
+                size=opponent.size or monster.size,
                 current_hit_points=opponent.current_hit_points,
                 initiative=opponent.initiative,
                 conditions=opponent.conditions,

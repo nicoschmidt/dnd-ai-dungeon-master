@@ -27,6 +27,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from ..rules.attacks import AttackProfile, DamagePart
 from ..rules.damage import DamageType, Defences
+from ..rules.encounter import Size
 from ..rules.saving_throws import Ability
 
 SCHEMA_VERSION = "1.5"
@@ -536,7 +537,7 @@ class Monster(_Content):
     id: Id
     name: Name
     source: Source | None = None
-    size: Literal["tiny", "small", "medium", "large", "huge", "gargantuan"]
+    size: Size
     type: Name = Field(description="As printed: beast, humanoid (goblinoid).")
     alignment: Name
     armour_class: int = Field(ge=0)

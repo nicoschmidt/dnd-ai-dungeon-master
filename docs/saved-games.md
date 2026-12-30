@@ -48,9 +48,10 @@ redaction as the journal before it is written.
 
 Content of the adventure is named by id and not copied: an opponent has its
 `monster`'s id, the id of the `person` it is, if any, the id of the monster it is
-`seen_as` while it is in disguise, its own hit points, and whether it has `left` the
-fight, not the stat block. In a fight saved before an opponent could leave one, none
-has, and in one saved before there were disguises, nobody is in one. A corrected
+`seen_as` while it is in disguise, its own `size` and hit points, and whether it has
+`left` the fight, not the stat block. In a fight saved before an opponent could leave
+one, none has; in one saved before there were disguises, nobody is in one; and in one
+saved before an opponent could split, each has the size of its stat block. A corrected
 package therefore reaches a game that is already running.
 
 It holds no settings. Model, language and credential mode are those of the

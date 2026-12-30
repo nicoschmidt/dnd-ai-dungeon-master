@@ -10,8 +10,9 @@ from .models import Monster
 
 
 def in_words(monster: Monster) -> dict[str, Any]:
-    """Its description, languages, traits, actions and reactions, as far as it has them."""
+    """Its size, description, languages, traits, actions and reactions, as far as it has them."""
     told = {
+        "size": monster.size,
         "description": list(monster.description),
         "languages": list(monster.languages),
         "traits": _named(monster.traits),

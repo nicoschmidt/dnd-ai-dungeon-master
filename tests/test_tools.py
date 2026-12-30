@@ -38,6 +38,7 @@ NAMED_IN_THE_SPECIFICATION = {
     "roll_on_table",
     "enter_area",
     "opponent_shows_itself",
+    "opponent_splits",
     "travel",
     "update_quest",
     "update_plan",

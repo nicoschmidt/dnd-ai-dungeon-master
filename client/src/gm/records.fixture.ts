@@ -15,6 +15,7 @@ export const ogre: Opponent = {
   monster: 'ogre',
   name: 'Ogre',
   seen_as: null,
+  size: 'large',
   armour_class: 11,
   current_hit_points: 59,
   max_hit_points: 68,

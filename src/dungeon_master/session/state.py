@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..adventure.models import Monster, RandomTable, TableRow
 from ..rules.dice import RollRecord
-from ..rules.encounter import Outcome
+from ..rules.encounter import Outcome, Size
 from ..rules.initiative import InitiativeEntry
 from .party import Character, Condition
 
@@ -97,6 +97,8 @@ class OpponentState:
     id: str
     name: str
     monster: Monster
+    size: Size
+    """Its stat block's, until it splits: each of the two is one size smaller."""
     current_hit_points: int
     initiative: RollRecord
     conditions: list[Condition] = field(default_factory=list)

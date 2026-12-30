@@ -244,6 +244,29 @@ describe('StatusPanel', () => {
     expect([gone.className, gone.querySelector('.opponent')?.textContent]).toEqual(['gone', 'gone'])
   })
 
+  it('shows both opponents where one has split, and leaves the turn where it was', () => {
+    const second = { ...ogre.opponents[0], id: 'ogre-2', name: 'Ogre 2' }
+    const [first, split, last] = ogre.turn_order
+    renderPanel(
+      stateFrom(
+        { type: 'party_updated', party: [brann, mira] },
+        { type: 'encounter_updated', encounter: ogre },
+        {
+          type: 'encounter_updated',
+          encounter: {
+            ...ogre,
+            opponents: [...ogre.opponents, second],
+            turn_order: [first, split, { kind: 'opponent', id: 'ogre-2', name: 'Ogre 2' }, last],
+            current_turn: 3,
+          },
+        },
+      ),
+    )
+
+    expect(turnOrder().map(nameOf)).toEqual(['Brann', 'Ogre', 'Ogre 2', 'Mira'])
+    expect(marked(turnOrder())).toEqual(['Mira'])
+  })
+
   it('lists the opponents with their portraits before the turn order is fixed', () => {
     const rolling: Encounter = {
       ...ogre,

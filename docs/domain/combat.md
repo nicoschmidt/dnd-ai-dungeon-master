@@ -217,6 +217,22 @@ itself. When it does is the model's decision, or follows from its stat block, an
 shape costs what the stat block says. The code records it through `opponent_shows_itself`.
 It fights with its own numbers all along.
 
+**An opponent can split in two**, as some oozes do when they are cut. Whether it does is the
+model's decision, by its stat block, which can ask for a type of damage, a size or a minimum
+of hit points. The code records it through `opponent_splits`:
+
+- In its place stand two of the same monster. Each has half the hit points it had, rounded
+  down, and is one size smaller.
+- The first keeps its id, its name and its conditions. The second gets an id and a name that
+  no opponent of the fight has or had ("Old Dough 2"), and no conditions.
+- Both act at the initiative of the one that split, the second right after it. Whose turn it
+  is stays as it was. A split before the turn order is fixed rolls nothing either.
+- Both count for the end of the fight.
+
+The code refuses it for an opponent that is down, has left or is still in disguise, that has
+fewer than 2 hit points, or that is tiny. Whoever splits on their own turn keeps the attacks
+already made; the second one has its own.
+
 ### 5. End
 
 The model ends the encounter with an outcome: `opponent_defeated`,
@@ -360,6 +376,7 @@ follows the table above.
 | `end_turn` | turn order | advances to the next combatant, and the round |
 | `opponent_leaves` | the opponent, encounter | out of a fight that goes on; refused for one that is down or has left |
 | `opponent_shows_itself` | the opponent, encounter, turn order | ends a disguise: its real name and portrait; refused for one that is in none |
+| `opponent_splits` | the opponent, encounter, turn order | two of half the hit points, one size smaller; refused for one that is down, has left, is in disguise or cannot get smaller |
 | `end_encounter` | encounter | refused when the outcome contradicts the state |
 
 A tool that refuses returns the reason to the model, so the model can correct
@@ -378,7 +395,7 @@ dice are named as the table names them: a roll reaches the model as
 
 - Allies or summoned creatures
 - Positions, distance, movement, reach, opportunity attacks — there is no map
-- Reactions, legendary actions, lair actions, recharge abilities
+- Reactions the code resolves, legendary actions, lair actions, recharge abilities
 - Spellcasting by the opponent
 - Opponent hit points rolled from hit dice
 - Mechanical effects of conditions beyond those listed under

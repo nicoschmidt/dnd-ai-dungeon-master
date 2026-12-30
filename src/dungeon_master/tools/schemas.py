@@ -150,6 +150,12 @@ class OpponentShowsItself(Arguments):
     )
 
 
+class OpponentSplits(Arguments):
+    opponent_id: str = Field(
+        default=OPPONENT, description="The opponent that splits. " + OPPONENT_DESCRIPTION
+    )
+
+
 class EndEncounter(Arguments):
     outcome: Outcome
 

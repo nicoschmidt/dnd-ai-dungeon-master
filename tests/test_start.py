@@ -67,6 +67,12 @@ LISTED = {
                     "opponents": ["Villager"],
                 },
                 {
+                    "encounter": "old-mill/a1/dough",
+                    "place": "area",
+                    "area": "Yard",
+                    "opponents": ["Old Dough"],
+                },
+                {
                     "encounter": "old-mill/a3/rats",
                     "place": "area",
                     "area": "Grain store",

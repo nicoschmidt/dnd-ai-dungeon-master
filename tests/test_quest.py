@@ -255,6 +255,7 @@ def test_a_fight_tells_what_the_stat_blocks_say_for_the_dungeon_master_alone() -
 
     assert result.data["monsters"] == {
         "mill-rat": {
+            "size": "small",
             "description": [
                 "A rat grown fat and bold on the miller's grain, the size of a small dog."
             ],
@@ -264,6 +265,7 @@ def test_a_fight_tells_what_the_stat_blocks_say_for_the_dungeon_master_alone() -
             },
         },
         "villager": {
+            "size": "medium",
             "description": ["Someone who would much rather not be fighting."],
             "languages": ["Common"],
             "actions": {
@@ -282,7 +284,7 @@ def test_a_fight_that_is_continued_tells_it_again() -> None:
     during = recap([], game.state)
     game.tools.call("end_encounter", {"outcome": "opponent_fled"})
 
-    assert during.count("Mill Rat, for you alone: Description: A rat grown fat") == 1
+    assert during.count("Mill Rat, for you alone: Size: small. Description: A rat grown fat") == 1
     assert "Flour-Dusted: Leaves white tracks" in during
     assert "Attacks for opponent_attack: Bite; 1 per turn." in during
     assert "for you alone" not in recap([], game.state)

@@ -200,6 +200,7 @@ class ToolBox:
                     monster=o.monster.id,
                     name=o.monster.name if o.seen_as else o.name,
                     seen_as=o.name if o.seen_as else None,
+                    size=o.size,
                     armour_class=o.monster.armour_class,
                     current_hit_points=o.current_hit_points,
                     max_hit_points=o.monster.hit_points,

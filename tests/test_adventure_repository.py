@@ -131,7 +131,8 @@ def test_a_monster_from_the_package_serves_the_rules_core(repository: AdventureR
         (
             "monster",
             "owlbear",
-            "No monster 'owlbear' in this adventure. Known: mill-rat, rat-keeper, villager.",
+            "No monster 'owlbear' in this adventure. Known: mill-rat, old-dough, "
+            "rat-keeper, villager.",
         ),
         ("asset", "portrait-tobin", "No asset 'portrait-tobin' in this adventure. Known: cover, "),
         ("open_asset", "portrait-tobin", "No asset 'portrait-tobin' in this adventure."),

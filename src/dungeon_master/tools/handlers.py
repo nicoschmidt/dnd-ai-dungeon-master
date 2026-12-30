@@ -35,7 +35,9 @@ from ..rules.encounter import (
     OpponentStatus,
     check_attack_allowed,
     check_outcome,
+    join_behind,
     next_turn,
+    split_in_two,
 )
 from ..rules.initiative import InitiativeEntry, turn_order
 from ..rules.results import Refused
@@ -594,6 +596,7 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
                     id=f"{look.id}-{n}" if numbered else look.id,
                     name=name,
                     monster=monster,
+                    size=monster.size,
                     current_hit_points=monster.hit_points,
                     initiative=initiative,
                     person=person.id if person else None,
@@ -816,6 +819,82 @@ def _free_name(state: SessionState, name: str) -> str:
     if not taken & {name, f"{name} 1"}:
         return name
     return next(free for n in counting_from(2) if (free := f"{name} {n}") not in taken)
+
+
+def opponent_splits(context: ToolContext, args: schemas.OpponentSplits) -> ToolResult:
+    """Two of the same monster stand where one stood.
+
+    The first keeps its id, its name and its conditions. The second one has none of them.
+    """
+    state = context.state
+    opponent = _standing(state, args.opponent_id)
+    if isinstance(opponent, ToolResult):
+        return opponent
+    if opponent.seen_as is not None:
+        return ToolResult.refused(
+            f"{opponent.name} is in disguise. Call opponent_shows_itself first: a creature "
+            "splits as what it really is."
+        )
+    half = split_in_two(opponent.current_hit_points, opponent.size)
+    if isinstance(half, Refused):
+        return ToolResult.refused(f"{opponent.name} cannot split. {half.reason}")
+    opponent.current_hit_points = half.hit_points
+    opponent.size = half.size
+    id, name = _another(state, opponent.monster)
+    second = OpponentState(
+        id=id,
+        name=name,
+        monster=opponent.monster,
+        size=half.size,
+        current_hit_points=half.hit_points,
+        initiative=opponent.initiative,
+    )
+    _join_behind(context, second, opponent)
+    turn = _turn_goes_on(state).get("note")
+    return ToolResult.done(
+        split=opponent.name,
+        opponents=[
+            {"id": o.id, "name": o.name, "size": o.size, "current_hit_points": o.current_hit_points}
+            for o in (opponent, second)
+        ],
+        note=f"{SPLIT_NOTE} {turn}" if turn else SPLIT_NOTE,
+    )
+
+
+SPLIT_NOTE = "Tell the split in this same answer: the players' screen shows both already."
+
+
+def _another(state: SessionState, monster: Monster) -> tuple[str, str]:
+    """The id and the name of one more of a monster, that nobody in this fight has or had.
+
+    An id is never given up. A numbered name is given up only when a disguise ends, and its
+    number is in the id too. So a number that is free in both was never taken.
+    """
+    ids = {o.id for o in state.opponents}
+    names = {o.name for o in state.opponents}
+    return next(
+        (id, name)
+        for n in counting_from(2)
+        if (id := f"{monster.id}-{n}") not in ids and (name := f"{monster.name} {n}") not in names
+    )
+
+
+def _join_behind(context: ToolContext, newcomer: OpponentState, other: OpponentState) -> None:
+    """Add an opponent to the running fight, at another's initiative and right behind it."""
+    state = context.state
+    encounter = state.encounter
+    assert encounter is not None  # only called in a fight
+    state.opponents.insert(state.opponents.index(other) + 1, newcomer)
+    encounter.opponents = _public(context)
+    if encounter.current_turn is None:
+        return  # the order is not fixed yet: record_initiative puts them side by side
+    place = next(
+        i
+        for i, c in enumerate(encounter.turn_order)
+        if c.kind == "opponent" and c.id == other.id
+    )
+    at, encounter.current_turn = join_behind(place, encounter.current_turn)
+    encounter.turn_order.insert(at, Combatant(kind="opponent", id=newcomer.id, name=newcomer.name))
 
 
 def end_encounter(context: ToolContext, args: schemas.EndEncounter) -> ToolResult:
