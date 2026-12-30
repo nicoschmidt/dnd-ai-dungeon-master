@@ -148,7 +148,7 @@ that.
 | 1.1 | an opponent's `count` per character |
 | 1.2 | an area's `region` as a list of boxes; a location's `leaving_encounters` |
 | 1.3 | a connection's `direction` |
-| 1.4 | a location's `tables`; a table's `each_row_once` |
+| 1.4 | a location's `tables`; a table's `each_row_once`; an opponent's `seen_as` |
 
 ### Location — `locations/<id>.json`
 
@@ -267,6 +267,11 @@ are both areas.
     `{ "per_character": 1, "plus": 1, "max": 5 }` is "one per character plus
     one, at most five". `per_character` defaults to 1 and `plus` to 0, and
     without `max` there is no limit.
+- An opponent in disguise has `seen_as` (since 1.4), the id of the monster it looks like:
+  `{ "monster": "rat-keeper", "seen_as": "mill-rat" }`. In the fight, the table has it
+  under that monster's name and portrait, numbered and mixed with those that really are one,
+  until it shows itself. `monster` stays what it is, and gives it its numbers. What the
+  creature looks like has to be a monster of the package.
 - `scaling`, when present, replaces `opponents` for the first entry whose
   `party_size` (`min` and/or `max`) matches the party at the table.
 - **When an encounter has both**, `scaling` applies first: it picks the list of
@@ -508,8 +513,8 @@ content repository calls in its own CI:
    `after` lists have no cycle; `schema_version` has a major the loader reads,
    and is not older than the additions the package uses (a count per character
    needs 1.1, several regions for an area or encounters when leaving 1.2, a
-   connection's direction 1.3, a location's tables or rows that come up once
-   1.4).
+   connection's direction 1.3, a location's tables, rows that come up once
+   or an opponent in disguise 1.4).
 
 `schema_version` is checked first. A package of a version the loader does not
 read gets that one finding and nothing else, because the rest would be noise.

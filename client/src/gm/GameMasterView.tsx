@@ -113,6 +113,7 @@ function OpponentPanel({ opponents }: { opponents: Opponent[] }) {
           <div key={opponent.id} className="gm-opponent">
             <p className="gm-name">
               {opponent.name}
+              {opponent.seen_as && ` – ${t.gm.seenAs(opponent.seen_as)}`}
               {opponent.left && ` (${t.state.gone})`}
             </p>
             <dl className="gm-facts">

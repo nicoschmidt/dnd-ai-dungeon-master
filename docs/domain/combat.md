@@ -209,6 +209,11 @@ the code refuses its attacks and saving throws, attacks on it and damage to it. 
 it leaves on its own turn, that turn still ends with `end_turn`. It does not come
 back into the same fight. An opponent that is down cannot leave.
 
+**An opponent can be in disguise**: the table sees it as another monster until it shows
+itself. When it does is the model's decision, or follows from its stat block, and changing
+shape costs what the stat block says. The code records it through `opponent_shows_itself`.
+It fights with its own numbers all along.
+
 ### 5. End
 
 The model ends the encounter with an outcome: `opponent_defeated`,
@@ -326,7 +331,7 @@ the narration tells the outcome in words, never the DC.
 | Narration | The opponents' armour class, hit points, conditions |
 | Party state: every field ADR-0004 assigns to the system | Every roll record |
 | Whose turn it is, and the round | Every tool call, its arguments and its result |
-| That an encounter started and ended, the opponents' names and which are down or have left, the outcome | The model's plan |
+| That an encounter started and ended, the opponents' names and which are down or have left, the outcome | The model's plan, and which opponents are in disguise |
 
 ## The tools this implies
 
@@ -348,6 +353,7 @@ follows the table above.
 | `add_condition`, `remove_condition` | the target | |
 | `end_turn` | turn order | advances to the next combatant, and the round |
 | `opponent_leaves` | the opponent, encounter | out of a fight that goes on; refused for one that is down or has left |
+| `opponent_shows_itself` | the opponent, encounter, turn order | ends a disguise: its real name and portrait; refused for one that is in none |
 | `end_encounter` | encounter | refused when the outcome contradicts the state |
 
 A tool that refuses returns the reason to the model, so the model can correct

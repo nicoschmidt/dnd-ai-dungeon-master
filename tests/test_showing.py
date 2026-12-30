@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from fakes import Call, FixedDice, Say, ScriptedScene
 from fastapi import FastAPI
-from images import png
+from images import give_a_portrait, png
 from table_client import client, frames
 
 from dungeon_master.adventure.filesystem import FileSystemAdventureRepository
@@ -65,25 +65,6 @@ def give_the_notice_a_picture(package: Path, visibility: str) -> None:
     (directory / "notice-old-mill.json").write_text(json.dumps(entry))
     handout = package / "handouts" / "notice-old-mill.json"
     handout.write_text(json.dumps({**NOTICE, "asset": "notice-old-mill"}))
-
-
-def give_a_portrait(package: Path, whose: str, visibility: str = "players") -> str:
-    """A portrait for `whose` file, such as `npcs/miller-tobin`. Returns its id."""
-    file = package / f"{whose}.json"
-    portrait = f"{file.stem}-portrait"
-    directory = package / "assets" / "portraits"
-    directory.mkdir(exist_ok=True)
-    (directory / f"{portrait}.png").write_bytes(png())
-    entry = {
-        "id": portrait,
-        "file": f"{portrait}.png",
-        "kind": "portrait",
-        "visibility": visibility,
-        "caption": None,
-    }
-    (directory / f"{portrait}.json").write_text(json.dumps(entry))
-    file.write_text(json.dumps({**json.loads(file.read_text()), "portrait": portrait}))
-    return portrait
 
 
 def toolbox(package: Path) -> tuple[ToolBox, SessionState, list]:

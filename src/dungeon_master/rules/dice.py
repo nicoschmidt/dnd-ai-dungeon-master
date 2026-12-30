@@ -6,6 +6,7 @@ the table, a fixed sequence in tests.
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -35,6 +36,15 @@ class RollRecord:
 
 def _with_modifier(dice: str, modifier: int) -> str:
     return f"{dice}{modifier:+d}" if modifier else dice
+
+
+def shuffled[T](source: RandomSource, items: Sequence[T]) -> list[T]:
+    """The items in an order the source draws, every order as likely as any other."""
+    order = list(items)
+    for last in range(len(order) - 1, 0, -1):
+        drawn = source.randint(0, last)
+        order[last], order[drawn] = order[drawn], order[last]
+    return order
 
 
 def roll_d20(

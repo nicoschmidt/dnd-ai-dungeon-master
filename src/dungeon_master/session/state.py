@@ -89,6 +89,8 @@ class Acquaintance(BaseModel):
 class OpponentState:
     """One opponent during the encounter. Hidden from the table, but for its name.
 
+    `name` is what the table reads.
+
     Each opponent has its own `initiative` roll.
     """
 
@@ -103,6 +105,9 @@ class OpponentState:
     """Whether it is out of a fight that goes on, without being down: it fled, for one."""
     person: str | None = None
     """The id of the person it is, if it is one of the adventure's. Its name is then theirs."""
+    seen_as: Monster | None = None
+    """What it looks like while it is in disguise, None once it has shown itself. Until then its
+    id and `name` are that monster's; `monster` is always what it is."""
 
     @property
     def down(self) -> bool:

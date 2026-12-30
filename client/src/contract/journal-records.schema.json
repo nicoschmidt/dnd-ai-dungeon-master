@@ -665,7 +665,20 @@
           "type": "string"
         },
         "name": {
+          "description": "As the table reads it, or what it really is while in disguise.",
           "type": "string"
+        },
+        "seen_as": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The name the table reads while it is in disguise."
         },
         "armour_class": {
           "type": "integer"
@@ -718,6 +731,7 @@
         "id",
         "monster",
         "name",
+        "seen_as",
         "armour_class",
         "current_hit_points",
         "max_hit_points",

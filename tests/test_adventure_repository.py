@@ -122,9 +122,17 @@ def test_a_monster_from_the_package_serves_the_rules_core(repository: AdventureR
 @pytest.mark.parametrize(
     ("method", "wanted", "message"),
     [
-        ("location", "old-barn", "No location 'old-barn' in this adventure. Known: crow-creek, old-mill."),
+        (
+            "location",
+            "old-barn",
+            "No location 'old-barn' in this adventure. Known: crow-creek, old-mill.",
+        ),
         ("npc", "baker", "No NPC 'baker' in this adventure. Known: mayor-hollin, miller-tobin."),
-        ("monster", "owlbear", "No monster 'owlbear' in this adventure. Known: mill-rat, villager."),
+        (
+            "monster",
+            "owlbear",
+            "No monster 'owlbear' in this adventure. Known: mill-rat, rat-keeper, villager.",
+        ),
         ("asset", "portrait-tobin", "No asset 'portrait-tobin' in this adventure. Known: cover, "),
         ("open_asset", "portrait-tobin", "No asset 'portrait-tobin' in this adventure."),
     ],

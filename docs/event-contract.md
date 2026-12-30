@@ -25,7 +25,7 @@ that every existing reader can ignore does not change it.
 | `GET /api/start` | What the start screen shows, a `StartScreen`: the saved games, every adventure in `DM_ADVENTURES_DIR` and the party entered last since the backend started. See [the start screen](#the-start-screen). |
 | `POST /api/session` | Start a session. Body: a `SessionStart`. Answers `204`; the party and [the opening](#the-opening) arrive on the stream. `409` while a session is running. `422` for a body that does not fit, a party of nobody, or an adventure, scene or encounter that cannot be played. |
 | `POST /api/session/resume` | Open a saved game in a new session, in the place of the running one, if there is one. Body: a `SessionResume`. Answers `204`; the story, the party and the encounter arrive on the stream. `409` while a turn is running. `422` for a body that does not fit, or a game that is not there or cannot be continued; a running session then goes on. |
-| `GET /api/session/assets/{id}` | An image the table may see, by the id in `shown`, `encounter_updated` or `people_updated`: one the party has been shown, the portrait of an opponent from the start of its fight, or of a person from their introduction. Every other gets the same `404`: unknown, not to be seen yet, or for the dungeon master alone. |
+| `GET /api/session/assets/{id}` | An image the table may see, by the id in `shown`, `encounter_updated` or `people_updated`: one the party has been shown, the portrait of an opponent from the start of its fight, or from when it shows itself if it was in disguise, or of a person from their introduction. Every other gets the same `404`: unknown, not to be seen yet, or for the dungeon master alone. |
 | `POST /api/portraits` | Keep an image as a character's portrait. Body: the image itself, a PNG, JPEG or WebP of at most 10 MB. Answers `201` with its `id`. `415` when the content is none of these, `413` when it is larger. Needs no session. See [portraits](#portraits). |
 | `GET /api/portraits/{id}` | A portrait, by the id a character has. `404` when there is none, and the page shows the initials. |
 | `POST /api/session/save` | Save the running game under a name, at any time. Body: a `SessionSave`. Answers `204`. `409` when the name is in use and `replace` is false. `422` for a name no file can have. `500` when the file cannot be written; the backend's terminal says why. |
@@ -113,7 +113,7 @@ has a type off it, or when the stream sends one during a fight.
 | `narration_delta` | `turn_id`, `text` | The next piece of narration, in the order the model wrote it. Concatenating the deltas of a turn gives its narration. |
 | `turn_finished` | `turn_id` | The dungeon master is done with this turn. The next action may be declared. Sent after every `turn_started`, also when the turn failed. |
 | `party_updated` | `party` | The whole party, after a tool or the group changed it. Never a difference: the latest event is the truth. |
-| `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, whether it has `left` a fight that goes on, and its `portrait`: the id to fetch it by, or `null` if there is none for the players. |
+| `encounter_updated` | `encounter` | The public state of the encounter after a tool changed it, or `null` when there is none. Each of its `opponents` has an `id`, a `name`, whether it is `down`, whether it has `left` a fight that goes on, and its `portrait`: the id to fetch it by, or `null` if there is none for the players. One in disguise has the `id`, `name` and `portrait` of what it looks like until it shows itself; the `id` stays. |
 | `people_updated` | `people` | Everyone the party has met, in that order, after the dungeon master introduced or named someone: each with a `portrait`, as for an opponent, and a `name`, which is a description such as "thin man" until the party learns the name. The person's id is not in it, since it tells the name. |
 | `quests_updated` | `quests` | Every quest the party has accepted, in that order, after the dungeon master recorded a step: each with its `id`, its `name` and its `state`, `accepted` or `completed`. Its objective, reward and notes can hold secrets and are in no event: the table learns of them in the story. Not sent before a quest is accepted, nor in a game without one. |
 | `sketch_updated` | `sketch` | [The players' map](#the-players-map), after the party entered an area, found a way or travelled. Always the whole sketch of the place the party is at. Without areas and maps when the party has left a place with a sketch for one without: the page then has no map. Not sent while the package gives none of the areas entered a place on a map. |
@@ -345,7 +345,7 @@ does not name.
 
 | Tool | Arguments |
 | --- | --- |
-| `start_encounter` | either `encounter`, the path of an encounter in the adventure such as `old-mill/a3/rats`, or `opponents`: each a `monster` id and its `count` (1 to 30) |
+| `start_encounter` | either `encounter`, the path of an encounter in the adventure such as `old-mill/a3/rats`, or `opponents`: each a `monster` id, its `count` (1 to 30) and, for one in disguise, the monster it is `seen_as` |
 | `record_initiative` | `character_id`, `total`, `dexterity_modifier` |
 | `resolve_player_attack` | `character_id`, `total`, `natural_roll` (1 or 20, optional), `opponent_id` |
 | `opponent_saving_throw` | `opponent_id`, `ability`, `dc`, `mode` |
@@ -356,6 +356,7 @@ does not name.
 | `add_condition`, `remove_condition` | `target`, `condition` |
 | `end_turn` | — |
 | `opponent_leaves` | `opponent_id` |
+| `opponent_shows_itself` | `opponent_id` |
 | `end_encounter` | `outcome` |
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
 | `enter_area` | `path`, the area's, such as `old-mill/a3` |
@@ -474,6 +475,20 @@ area whose `stat_block` is one of its monsters is one of the opponents. They hav
 the name the party knows them by, there and in the turn order, and their own
 portrait if they have one, otherwise the monster's. If the party had not met them,
 it has now, under the monster's name. A name given during the fight changes both.
+
+**An opponent can be in disguise.** It has `seen_as` in the adventure's encounter, or in the
+`opponents` the dungeon master lists. Until it shows itself, nothing the table receives says
+so: its id, its name and its portrait are those of the monster it looks like. Opponents that
+look the same are numbered together, and where some of them are in disguise their order is
+drawn with the session's dice, so neither a number nor a place in the list tells. The result
+of `start_encounter` then says for each opponent what it `really` is, a monster id, and every
+turn's prompt repeats it. If it is one of the adventure's people, the party has not met them yet.
+
+`opponent_shows_itself` ends the disguise, also for an opponent that is down. From then on the
+table has its real name and portrait, in the turn order too. Its id stays, so the dungeon
+master and the page follow the same opponent. The name gets a number only when another opponent
+already has it. The tool refuses an opponent that is not in disguise. What a change of shape
+costs is in the creature's stat block, and the dungeon master keeps to it.
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or
 arguments that do not fit the schema before any handler runs, and it compares

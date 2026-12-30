@@ -213,7 +213,7 @@ class TableSession:
         and those of the people the party has met.
         """
         adventure = self._adventure
-        met = [o.monster for o in self.state.opponents]
+        met = [o.seen_as or o.monster for o in self.state.opponents]
         met += [adventure.npc(person.id) for person in self.state.people]
         seen = shown_images(adventure, self.state.revealed)
         if asset_id not in seen | {portrait_of(adventure, who) for who in met}:

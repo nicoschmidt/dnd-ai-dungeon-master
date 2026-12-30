@@ -100,6 +100,14 @@ TOOLS: tuple[ToolSpec, ...] = (
         handlers.opponent_leaves,
     ),
     ToolSpec(
+        "opponent_shows_itself",
+        "End an opponent's disguise when it changes shape or is found out. The players' screen "
+        "then has its real name and picture. Its id stays the same. Refused for one that is not "
+        "in disguise.",
+        schemas.OpponentShowsItself,
+        handlers.opponent_shows_itself,
+    ),
+    ToolSpec(
         "end_encounter",
         "End the encounter with an outcome. Refused when the outcome contradicts the state.",
         schemas.EndEncounter,

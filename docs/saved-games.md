@@ -47,10 +47,11 @@ redaction as the journal before it is written.
 | `story` | The finished turns as the table read them: `turn_started`, `narration_delta`, `read_aloud`, `shown`, `error` and `turn_finished` events ([the event contract](event-contract.md#events)), with the pieces of narration between two other events joined into one. In a game saved before `turn_started` had a `speaker`, the name is taken from the party when the game is continued. |
 
 Content of the adventure is named by id and not copied: an opponent has its
-`monster`'s id, the id of the `person` it is, if any, its own hit points, and whether
-it has `left` the fight, not the stat block. In a fight saved before an opponent could
-leave one, none has. A corrected package
-therefore reaches a game that is already running.
+`monster`'s id, the id of the `person` it is, if any, the id of the monster it is
+`seen_as` while it is in disguise, its own hit points, and whether it has `left` the
+fight, not the stat block. In a fight saved before an opponent could leave one, none
+has, and in one saved before there were disguises, nobody is in one. A corrected
+package therefore reaches a game that is already running.
 
 It holds no settings. Model, language and credential mode are those of the
 evening the game is continued.

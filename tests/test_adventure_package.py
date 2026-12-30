@@ -60,7 +60,7 @@ def test_the_example_package_holds_every_kind_of_entity() -> None:
         "location": 2,
         "quest": 2,
         "npc": 2,
-        "monster": 2,
+        "monster": 3,
         "item": 1,
         "table": 1,
         "rule": 1,
@@ -92,7 +92,7 @@ def test_the_example_package_validates_against_the_committed_json_schema() -> No
                 errors = [e.message for e in validator.iter_errors(json.loads(file.read_text()))]
                 assert errors == [], f"{file.relative_to(EXAMPLE)}: {errors}"
                 checked += 1
-    assert checked == 16
+    assert checked == 17
 
 
 # The schema files are generated from the models.
@@ -598,6 +598,14 @@ def declare(package: Path, version: str) -> None:
     edit(package, "adventure.json", lambda d: d.update(schema_version=version))
     edit(package, "locations/crow-creek.json", lambda d: d.pop("tables"))
     edit(package, "tables/crow-creek-rumours.json", lambda d: d.pop("each_row_once"))
+    edit(package, "locations/old-mill.json", undisguise)
+
+
+def undisguise(data: dict) -> None:
+    for area in data["areas"]:
+        for encounter in area.get("encounters", []):
+            for opponent in encounter["opponents"]:
+                opponent.pop("seen_as", None)
 
 
 def without_additions_since(version: str) -> Callable[[dict], None]:
@@ -780,11 +788,33 @@ def test_a_1_3_package_loads_and_validates_unchanged(package: Path) -> None:
     assert findings(package) == []
 
 
-def test_the_tables_of_a_1_3_package_are_findings(package: Path) -> None:
+NEST = "locations/old-mill.json: areas[3].encounters[0].opponents[1]"
+
+
+@pytest.mark.parametrize(
+    ("seen_as", "why"),
+    [
+        ("owlbear", "no monster 'owlbear' in this package"),
+        ("rat-keeper", "a disguise is another monster"),
+    ],
+)
+def test_a_disguise_is_another_monster_of_the_package(
+    package: Path, seen_as: str, why: str
+) -> None:
+    def change(data: dict) -> None:
+        data["areas"][3]["encounters"][0]["opponents"][1]["seen_as"] = seen_as
+
+    edit(package, "locations/old-mill.json", change)
+
+    assert findings(package) == [f"{NEST}.seen_as: {why}"]
+
+
+def test_the_additions_of_1_4_in_a_1_3_package_are_findings(package: Path) -> None:
     edit(package, "adventure.json", lambda d: d.update(schema_version="1.3"))
 
     assert findings(package) == [
         "locations/crow-creek.json: tables: a location's tables need schema_version 1.4",
+        f"{NEST}.seen_as: an opponent in disguise needs schema_version 1.4",
         "tables/crow-creek-rumours.json: each_row_once: rows that come up once need "
         "schema_version 1.4",
     ]

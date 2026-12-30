@@ -80,6 +80,11 @@ class SavedOpponent(BaseModel):
     person: str | None = Field(
         default=None, description="Not known in a fight saved before opponents could be people."
     )
+    seen_as: str | None = Field(
+        default=None,
+        description="The id of the monster it looks like, while it is in disguise. None in a "
+        "fight saved before an opponent could be.",
+    )
 
 
 class SavedRow(BaseModel):
@@ -143,6 +148,7 @@ def snapshot(state: SessionState) -> SavedState:
                 attacks_this_turn=o.attacks_this_turn,
                 left=o.left,
                 person=o.person,
+                seen_as=o.seen_as.id if o.seen_as else None,
             )
             for o in state.opponents
         ],
@@ -170,6 +176,7 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
     for opponent in saved.opponents:
         try:
             monster = adventure.monster(opponent.monster)
+            seen_as = adventure.monster(opponent.seen_as) if opponent.seen_as else None
         except UnknownContent as error:
             if fighting:
                 raise CannotContinue("monster_missing", str(error)) from None
@@ -190,6 +197,7 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
                     if opponent.person and _is_there(adventure.npc, opponent.person)
                     else None
                 ),
+                seen_as=seen_as,
             )
         )
     entered = [path for path in saved.entered if _is_there(adventure.resolve, path)]

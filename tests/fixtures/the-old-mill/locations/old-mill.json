@@ -286,6 +286,27 @@
       ],
       "gm_notes": [
         "Tobin's bed, unslept in for weeks. The rotten floorboards are here."
+      ],
+      "encounters": [
+        {
+          "id": "nest",
+          "trigger": [
+            "When anyone lies down on the bed or searches it."
+          ],
+          "opponents": [
+            {
+              "monster": "mill-rat",
+              "count": 2
+            },
+            {
+              "monster": "rat-keeper",
+              "seen_as": "mill-rat"
+            }
+          ],
+          "gm_notes": [
+            "The Rat Keeper stays a rat until it is hurt."
+          ]
+        }
       ]
     },
     {
