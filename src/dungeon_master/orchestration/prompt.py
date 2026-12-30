@@ -144,7 +144,12 @@ a spell or effect with a saving throw, then apply_damage, with halved_on_save wh
 the opponent saved against an effect that deals half damage. An effect on several \
 opponents is one call per opponent.
 5. On an opponent's turn, decide what it does and call opponent_attack once per \
-attack. Advantage or disadvantage is your judgement from the fiction. An opponent that \
+attack. Advantage or disadvantage is your judgement from the fiction. On a hit the \
+result names every part of the damage with its amount and type, such as 5 piercing and \
+3 fire. Tell the player each of them, because the sheet may have a resistance to one. If \
+the player says so, that part counts half, rounded down, and the others in full. The code \
+has already applied the whole hit: use heal so that the character has what the smaller \
+hit would have left, and leave it out if that is still 0. An opponent that \
 runs away, surrenders or is driven off while the fight goes on has left only when you \
 call opponent_leaves. Telling it is not enough: it would act again in the next round. \
 From then on it stays away for the rest of the fight.

@@ -25,11 +25,11 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
-from ..rules.attacks import AttackProfile
+from ..rules.attacks import AttackProfile, DamagePart
 from ..rules.damage import DamageType, Defences
 from ..rules.saving_throws import Ability
 
-SCHEMA_VERSION = "1.4"
+SCHEMA_VERSION = "1.5"
 
 ID_PATTERN = r"^[a-z0-9][a-z0-9-]*$"
 REFERENCE_PATTERN = r"^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$"
@@ -494,6 +494,15 @@ class Range(_Content):
     long: Metres | None = None
 
 
+class FurtherDamage(_Content):
+    """Damage a hit deals beside its first: the 1d6 fire in "5 piercing plus 3 (1d6) fire"."""
+
+    damage_dice: int = Field(ge=1, description="How many damage dice: the 1 in 1d6.")
+    damage_die: Literal[4, 6, 8, 10, 12, 20] = Field(description="Their sides: the 6 in 1d6.")
+    damage_modifier: int = Field(default=0, description="Only where the stat block prints one.")
+    damage_type: DamageType
+
+
 class Attack(_Content):
     """What the rules core needs to resolve an action as an attack."""
 
@@ -504,6 +513,10 @@ class Attack(_Content):
     damage_die: Literal[4, 6, 8, 10, 12, 20] = Field(description="Their sides: the 8 in 2d8 + 4.")
     damage_modifier: int = Field(description="The 4 in 2d8 + 4.")
     damage_type: DamageType
+    further_damage: tuple[FurtherDamage, ...] = Field(
+        default=(),
+        description="What the same hit deals beside it, one entry per type (since 1.5).",
+    )
 
 
 class Trait(_Content):
@@ -581,6 +594,15 @@ class Monster(_Content):
                     damage_sides=action.attack.damage_die,
                     damage_modifier=action.attack.damage_modifier,
                     damage_type=action.attack.damage_type,
+                    further_damage=tuple(
+                        DamagePart(
+                            dice=part.damage_dice,
+                            sides=part.damage_die,
+                            modifier=part.damage_modifier,
+                            type=part.damage_type,
+                        )
+                        for part in action.attack.further_damage
+                    ),
                 )
         known = ", ".join(a.name for a in self.attacks) or "none"
         raise KeyError(f"{self.name} has no attack {name!r}. Attacks: {known}.")

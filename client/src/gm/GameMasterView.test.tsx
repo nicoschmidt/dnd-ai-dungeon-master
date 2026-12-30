@@ -148,6 +148,59 @@ describe('the game master view', () => {
     expect(within(earlier).getByText(/Let the ogre bargain first/)).toBeTruthy()
   })
 
+  it('shows every part of a hit’s damage with its dice', async () => {
+    const source = await live()
+    const at = { at: '2026-12-21T19:50:00Z', session_id: 's1', version: 1 as const }
+    const roll = { ...at, type: 'roll' as const, tool_call: 900, mode: 'normal' as const }
+
+    act(() =>
+      source.deliver(
+        {
+          ...at,
+          seq: 900,
+          type: 'tool_call',
+          name: 'opponent_attack',
+          arguments: { attack: 'Hot Lantern', target_id: 'brann' },
+          ok: true,
+          result: {
+            outcome: 'hit',
+            damage_parts: [
+              { amount: 3, damage_type: 'bludgeoning' },
+              { amount: 4, damage_type: 'fire' },
+            ],
+          },
+          reason: null,
+          events: ['party_updated'],
+          duration_ms: 0.3,
+        },
+        {
+          ...roll,
+          seq: 901,
+          purpose: 'Hot Lantern: bludgeoning damage',
+          expression: '1d4+1',
+          dice: [2],
+          kept: [2],
+          modifier: 1,
+          total: 3,
+        },
+        {
+          ...roll,
+          seq: 902,
+          purpose: 'Hot Lantern: fire damage',
+          expression: '1d6',
+          dice: [4],
+          kept: [4],
+          modifier: 0,
+          total: 4,
+        },
+      ),
+    )
+
+    expect(screen.getByText('Hot Lantern: bludgeoning damage — 1d4+1: 2 + 1 = 3')).toBeTruthy()
+    expect(screen.getByText('Hot Lantern: fire damage — 1d6: 4 = 4')).toBeTruthy()
+    expect(screen.getByText(/"amount":4,"damage_type":"fire"/)).toBeTruthy()
+  })
+
   it('shows every tool call with its arguments, its rolls, and a refusal’s reason', async () => {
     await live()
     const list = screen.getByRole('list', { name: 'Tool calls' })

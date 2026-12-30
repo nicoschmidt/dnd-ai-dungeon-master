@@ -909,7 +909,12 @@ def opponent_attack(context: ToolContext, args: schemas.OpponentAttack) -> ToolR
         "outcome": result.outcome,
         "damage_rolled": result.damage,
     }
-    if result.damage_roll is not None:
+    if result.parts:
+        report["damage_parts"] = [
+            {"amount": part.amount, "damage_type": part.type} for part in result.parts
+        ]
+        # One hit, however many parts: the sum is applied at once. The type decides nothing
+        # here, since a character's resistances are on the sheet (ADR-0004).
         damaged = _damage_character(
             target,
             result.damage,

@@ -70,7 +70,7 @@ def test_the_rules_core_rolls_the_ogres_attack(repository) -> None:
     result = opponent_attack(dice, repository.monster("ogre").attack("Greatclub"), 16)
 
     assert (result.outcome, result.attack_roll.total, result.damage) == ("hit", 16, 3 + 5 + 4)
-    assert result.damage_roll.expression == "2d8+4"
+    assert result.parts[0].roll.expression == "2d8+4"
 
 
 # Unknown content fails, naming what was asked for.

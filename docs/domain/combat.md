@@ -189,8 +189,11 @@ mode (normal, advantage, disadvantage). The code then:
    target's armour class, which the system holds
    ([ADR-0004](../adr/0004-character-state-ownership.md))
 3. on a hit rolls the damage — the damage dice twice on a critical hit, the
-   modifier once
-4. applies it to the character as described under [Damage](#damage)
+   modifier once. An attack can deal damage of several types; each part has its
+   own dice, and all of them count twice on a critical hit
+4. applies the sum to the character as described under [Damage](#damage). One hit
+   stays one hit, however many parts it has: one failed death saving throw, two on
+   a critical hit, and the sum decides whether it kills outright
 
 The result goes back to the model, which narrates it. The table learns the
 outcome from the narration and from the status panel, not from a dice record.
@@ -240,7 +243,9 @@ Applied by the code, in this order, whoever the target is:
 2. **Resistance or vulnerability** from the target's stat block: halved rounded
    down, or doubled. Immunity reduces the damage to 0. Characters declare none
    in iteration 001 — a player whose character resists a type says so, and the
-   model reports the reduced amount.
+   model reports the reduced amount. An opponent's attack is already applied by then.
+   The model names each part with its type, the player halves the one the character
+   resists, and the model gives the difference back as healing.
 3. **Temporary hit points** absorb damage first.
 4. **Current hit points** take the rest, never below 0.
 
@@ -291,7 +296,8 @@ opponent:
 
 - name, armour class, hit points (the stat block's fixed value, not rolled)
 - Dexterity modifier for initiative, and saving throw modifiers
-- attacks: name, attack bonus, damage dice, damage modifier, damage type
+- attacks: name, attack bonus, damage dice, damage modifier, damage type, and the
+  same for each further part of the damage
 - number of attacks per turn
 - resistances, vulnerabilities, immunities
 - active conditions

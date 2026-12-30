@@ -47,7 +47,7 @@ def findings(package: Path) -> list[str]:
 
 def test_the_example_package_is_valid(capsys) -> None:
     assert main([str(EXAMPLE)]) == 0
-    assert "a valid adventure package (schema 1.4)" in capsys.readouterr().out
+    assert "a valid adventure package (schema 1.5)" in capsys.readouterr().out
 
 
 def test_the_example_package_holds_every_kind_of_entity() -> None:
@@ -154,7 +154,7 @@ def test_only_read_aloud_and_handout_text_may_reach_the_table() -> None:
     [
         ("2.0", "schema_version 2.0 has major version 2; this loader reads 1.x only"),
         ("0.9", "schema_version 0.9 has major version 0; this loader reads 1.x only"),
-        ("1.5", "schema_version 1.5 is newer than this loader's 1.4; update the engine"),
+        ("1.6", "schema_version 1.6 is newer than this loader's 1.5; update the engine"),
         ("one", "schema_version is missing or not MAJOR.MINOR"),
     ],
 )
@@ -594,11 +594,17 @@ def test_the_example_package_has_a_count_per_character(package: Path) -> None:
 
 
 def declare(package: Path, version: str) -> None:
-    """Declare an earlier minor, and take the additions of 1.4 out: they are in other files."""
+    """Declare a minor before 1.4, and take out what 1.4 and 1.5 added in several files."""
     edit(package, "adventure.json", lambda d: d.update(schema_version=version))
+    edit(package, "monsters/rat-keeper.json", one_type_of_damage)
     edit(package, "locations/crow-creek.json", lambda d: d.pop("tables"))
     edit(package, "tables/crow-creek-rumours.json", lambda d: d.pop("each_row_once"))
     edit(package, "locations/old-mill.json", undisguise)
+
+
+def one_type_of_damage(data: dict) -> None:
+    for action in data["actions"]:
+        action["attack"].pop("further_damage", None)
 
 
 def undisguise(data: dict) -> None:
@@ -811,6 +817,7 @@ def test_a_disguise_is_another_monster_of_the_package(
 
 def test_the_additions_of_1_4_in_a_1_3_package_are_findings(package: Path) -> None:
     edit(package, "adventure.json", lambda d: d.update(schema_version="1.3"))
+    edit(package, "monsters/rat-keeper.json", one_type_of_damage)
 
     assert findings(package) == [
         "locations/crow-creek.json: tables: a location's tables need schema_version 1.4",
@@ -826,3 +833,35 @@ def test_a_location_names_only_tables_that_exist(package: Path) -> None:
     (finding,) = findings(package)
     assert finding.startswith("locations/crow-creek.json: tables[0]: ")
     assert "'weather'" in finding
+
+
+# Damage of a second type (schema 1.5, #110).
+
+
+def test_a_1_4_package_loads_and_validates_unchanged(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.4"))
+    edit(package, "monsters/rat-keeper.json", one_type_of_damage)
+
+    assert findings(package) == []
+
+
+def test_damage_of_a_second_type_in_a_1_4_package_is_a_finding(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.4"))
+
+    assert findings(package) == [
+        "monsters/rat-keeper.json: actions[1].attack.further_damage: "
+        "damage of a second type needs schema_version 1.5"
+    ]
+
+
+@pytest.mark.parametrize("missing", ["damage_dice", "damage_die", "damage_type"])
+def test_a_further_part_needs_its_dice_and_its_type(package: Path, missing: str) -> None:
+    def change(data: dict) -> None:
+        del data["actions"][1]["attack"]["further_damage"][0][missing]
+
+    edit(package, "monsters/rat-keeper.json", change)
+
+    assert any(
+        f.startswith(f"monsters/rat-keeper.json: actions[1].attack.further_damage[0].{missing}")
+        for f in findings(package)
+    )

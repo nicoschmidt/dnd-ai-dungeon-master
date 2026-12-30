@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Adventure package 1.4, monsters/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "$comment": "Adventure package 1.5, monsters/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
   "description": "A stat block as the book prints it. Modifiers and unprinted saves are derived.",
   "$defs": {
     "AbilityScores": {
@@ -166,6 +166,15 @@
           ],
           "title": "Damage Type",
           "type": "string"
+        },
+        "further_damage": {
+          "default": [],
+          "description": "What the same hit deals beside it, one entry per type (since 1.5).",
+          "items": {
+            "$ref": "#/$defs/FurtherDamage"
+          },
+          "title": "Further Damage",
+          "type": "array"
         }
       },
       "required": [
@@ -197,6 +206,63 @@
         "xp"
       ],
       "title": "Challenge",
+      "type": "object"
+    },
+    "FurtherDamage": {
+      "additionalProperties": false,
+      "description": "Damage a hit deals beside its first: the 1d6 fire in \"5 piercing plus 3 (1d6) fire\".",
+      "properties": {
+        "damage_dice": {
+          "description": "How many damage dice: the 1 in 1d6.",
+          "minimum": 1,
+          "title": "Damage Dice",
+          "type": "integer"
+        },
+        "damage_die": {
+          "description": "Their sides: the 6 in 1d6.",
+          "enum": [
+            4,
+            6,
+            8,
+            10,
+            12,
+            20
+          ],
+          "title": "Damage Die",
+          "type": "integer"
+        },
+        "damage_modifier": {
+          "default": 0,
+          "description": "Only where the stat block prints one.",
+          "title": "Damage Modifier",
+          "type": "integer"
+        },
+        "damage_type": {
+          "enum": [
+            "acid",
+            "bludgeoning",
+            "cold",
+            "fire",
+            "force",
+            "lightning",
+            "necrotic",
+            "piercing",
+            "poison",
+            "psychic",
+            "radiant",
+            "slashing",
+            "thunder"
+          ],
+          "title": "Damage Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "damage_dice",
+        "damage_die",
+        "damage_type"
+      ],
+      "title": "FurtherDamage",
       "type": "object"
     },
     "Range": {

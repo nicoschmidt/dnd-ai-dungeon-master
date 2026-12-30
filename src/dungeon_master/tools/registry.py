@@ -52,7 +52,8 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec(
         "opponent_attack",
         "Make one of the opponent's attacks against a character. The code rolls, compares "
-        "with the character's armour class and applies the damage. One call per attack.",
+        "with the character's armour class and applies the damage. One call per attack, also "
+        "when it deals damage of several types: the result names each part.",
         schemas.OpponentAttack,
         handlers.opponent_attack,
     ),

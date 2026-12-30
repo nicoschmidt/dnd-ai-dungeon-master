@@ -2,7 +2,12 @@
 
 from fakes import FixedDice
 
-from dungeon_master.rules.attacks import AttackProfile, opponent_attack, resolve_player_attack
+from dungeon_master.rules.attacks import (
+    AttackProfile,
+    DamagePart,
+    opponent_attack,
+    resolve_player_attack,
+)
 from dungeon_master.rules.saving_throws import opponent_saving_throw
 
 GREATCLUB = AttackProfile(
@@ -41,7 +46,7 @@ def test_the_opponents_attack_hits_and_rolls_damage() -> None:
 
     assert result.outcome == "hit"
     assert result.attack_roll.total == 16
-    assert result.damage_roll.dice == (3, 5)
+    assert result.parts[0].roll.dice == (3, 5)
     assert result.damage == 12
     assert dice.unused == []
 
@@ -51,7 +56,7 @@ def test_a_miss_rolls_no_damage() -> None:
 
     result = opponent_attack(dice, GREATCLUB, target_armour_class=16)
 
-    assert (result.outcome, result.damage_roll, result.damage) == ("miss", None, 0)
+    assert (result.outcome, result.parts, result.damage) == ("miss", (), 0)
     assert result.rolls == (result.attack_roll,)
 
 
@@ -59,7 +64,7 @@ def test_a_critical_hit_rolls_the_damage_dice_twice_and_the_modifier_once() -> N
     result = opponent_attack(FixedDice(20, 1, 2, 3, 4), GREATCLUB, target_armour_class=30)
 
     assert result.outcome == "critical_hit"
-    assert result.damage_roll.dice == (1, 2, 3, 4)
+    assert result.parts[0].roll.dice == (1, 2, 3, 4)
     assert result.damage == 1 + 2 + 3 + 4 + 4
 
 
@@ -88,8 +93,17 @@ def test_damage_is_never_negative() -> None:
 
     result = opponent_attack(FixedDice(15, 1), feeble, target_armour_class=10)
 
-    assert result.damage_roll.total == -2
+    assert result.parts[0].roll.total == -2
     assert result.damage == 0
+
+
+def test_a_part_that_rolls_below_zero_takes_nothing_from_the_other() -> None:
+    feeble = AttackProfile("Slap", 0, 1, 4, -3, "bludgeoning", (DamagePart(1, 6, 0, "fire"),))
+
+    result = opponent_attack(FixedDice(15, 1, 5), feeble, target_armour_class=10)
+
+    assert [(part.type, part.amount) for part in result.parts] == [("bludgeoning", 0), ("fire", 5)]
+    assert result.damage == 5
 
 
 # The opponent's saving throw.
