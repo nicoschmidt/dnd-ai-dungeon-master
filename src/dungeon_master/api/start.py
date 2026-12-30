@@ -6,13 +6,15 @@ from contextlib import contextmanager
 
 from fastapi import APIRouter, HTTPException, Request, status
 
-from ..adventure.library import offer
+from ..adventure.library import QuestOffer, offer
 from ..adventure.package import PackageRefused
 from ..adventure.paths import Nested, fight_place, fights
 from ..adventure.repository import AdventureRepository, UnknownContent
 from ..events.contract import (
     AdventureChoice,
     FightChoice,
+    LevelRange,
+    QuestChoice,
     SceneChoice,
     SessionResume,
     SessionStart,
@@ -33,6 +35,7 @@ def _choice(id: str, opened: AdventureRepository | PackageRefused) -> AdventureC
         id=id,
         title=offered.title,
         from_beginning=offered.from_beginning,
+        quests=[_quest(quest) for quest in offered.quests],
         scenes=[
             SceneChoice(
                 id=scene.id, name=scene.name, fights=[_fight(opened, f) for f in fights(scene)]
@@ -40,6 +43,14 @@ def _choice(id: str, opened: AdventureRepository | PackageRefused) -> AdventureC
             for scene in offered.scenes
         ],
     )
+
+
+def _quest(offered: QuestOffer) -> QuestChoice:
+    levels = None
+    if offered.levels is not None:
+        lowest, highest = offered.levels
+        levels = LevelRange(min=lowest, max=highest)
+    return QuestChoice(id=offered.quest.id, name=offered.quest.name, levels=levels)
 
 
 def _fight(adventure: AdventureRepository, fight: Nested) -> FightChoice:

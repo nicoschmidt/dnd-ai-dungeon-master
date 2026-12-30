@@ -184,6 +184,10 @@ def test_the_locations_come_in_the_order_of_their_ids(repository: AdventureRepos
     assert [location.id for location in repository.locations()] == ["crow-creek", "old-mill"]
 
 
+def test_the_quests_come_in_the_order_of_their_ids(repository: AdventureRepository) -> None:
+    assert [q.id for q in repository.quests()] == ["silence-the-mill", "the-millers-debt"]
+
+
 def test_an_on_discovery_block_knows_its_secret_and_area(repository: AdventureRepository) -> None:
     found = repository.resolve("old-mill/a3/trapdoor/found")
 

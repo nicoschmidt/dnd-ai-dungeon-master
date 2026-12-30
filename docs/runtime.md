@@ -99,8 +99,8 @@ sequenceDiagram
     B->>T: GET /api/start
     T->>L: offers()
     Note over L: every package in DM_ADVENTURES_DIR, checked;<br/>findings go to the terminal
-    T-->>B: titles, names of scenes, their fights, the last party
-    B->>T: POST /api/session {adventure, scene, encounter, party}
+    T-->>B: titles, names of quests, scenes and<br/>their fights, the last party
+    B->>T: POST /api/session {adventure, scene, encounter, quest, party}
     T->>L: open(adventure)
     Note over T: the system prompt: rules, language,<br/>and the scene's location or the fight
     T->>D: AgentSdkDungeonMaster(settings, credentials, system_prompt)

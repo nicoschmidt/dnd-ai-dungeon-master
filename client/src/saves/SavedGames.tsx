@@ -37,7 +37,7 @@ export function SavedGames({ games, busy = false, onOpened }: Props) {
 }
 
 function SavedGame({
-  game: { name, adventure, scene, party, last_played, problem },
+  game: { name, adventure, quest, scene, party, last_played, problem },
   busy,
   onOpen,
 }: {
@@ -55,6 +55,7 @@ function SavedGame({
       <h4>{name ?? played}</h4>
       {name !== null && <p>{t.saves.named}</p>}
       {name !== null && !unknown && <p>{played}</p>}
+      {quest && <p>{t.saves.quest(quest)}</p>}
       {scene && <p>{scene}</p>}
       {party.length > 0 && <p>{party.join(', ')}</p>}
       <p>{t.saves.lastPlayed(new Date(last_played))}</p>

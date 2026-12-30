@@ -415,6 +415,7 @@ async def test_a_saved_game_keeps_its_quest_and_how_it_stands(package: Path) -> 
     await evening.declare("We read the notices.")
 
     later = Evening(package, AT_THE_MILL, PAID)
+    assert [game["quest"] for game in await later.games()] == ["Silence the Mill"]
     assert await later.resume() == 204
 
     assert later.prompts == evening.prompts
@@ -435,6 +436,7 @@ async def test_a_game_without_a_quest_shows_nothing_of_one(package: Path) -> Non
     file.write_text(json.dumps(raw))
 
     later = Evening(package)
+    assert [game["quest"] for game in await later.games()] == [None]
     assert await later.resume() == 204
 
     assert evening.quests() == later.quests() == []
@@ -452,5 +454,5 @@ async def test_a_game_whose_quest_is_gone_says_so(package: Path) -> None:
     later = Evening(package)
     (listed,) = await later.games()
 
-    assert (listed["problem"], listed["scene"]) == ("quest_missing", None)
+    assert (listed["problem"], listed["quest"], listed["scene"]) == ("quest_missing", None, None)
     assert await later.resume() == 422

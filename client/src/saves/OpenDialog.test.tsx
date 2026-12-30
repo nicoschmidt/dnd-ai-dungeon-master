@@ -8,6 +8,7 @@ const game: GameChoice = {
   id: 'autosave/g1',
   name: null,
   adventure: 'The Old Mill',
+  quest: null,
   scene: 'The mill',
   party: ['Brann'],
   last_played: '2026-01-02T19:30:00Z',

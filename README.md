@@ -97,8 +97,11 @@ adventures/
 └── another-adventure/package/adventure.json …
 ```
 
-An adventure is played from its beginning, or as a scene at one of its
-locations, or as a single fight: the page lists each location's encounters by
+An adventure is played by its quests: choose one, and the game begins where it is given
+and goes on to its reward. The page lists every quest that can be played with the levels it
+is meant for, first those that are available from the start. An adventure without
+such a quest is played from its beginning instead. Either can also be played as a scene at
+one of its locations, or as a single fight: the page lists each location's encounters by
 their place and opponents, and the scene goes on there once the fight is over.
 These names can give the story away, so the page shows them only when asked. A
 package that does not validate is listed as not playable, and the backend's

@@ -546,6 +546,10 @@ export interface GameChoice {
    */
   adventure: string | null
   /**
+   * The name of the quest it plays, if it plays one.
+   */
+  quest: string | null
+  /**
    * The name of the location the party is at.
    */
   scene: string | null
@@ -570,7 +574,7 @@ export interface GameChoice {
     | null
 }
 /**
- * An adventure the group can choose. Titles and names only, no other adventure text.
+ * An adventure the group can choose. Titles, names and levels, no other adventure text.
  *
  * This interface was referenced by `TableContract`'s JSON-Schema
  * via the `definition` "AdventureChoice".
@@ -579,13 +583,41 @@ export interface AdventureChoice {
   id: string
   title: string
   /**
-   * Whether the place it starts in can be played.
+   * Whether the place it starts in can be played, and no quest is offered: it would open where the quests are given without one being played.
    */
   from_beginning: boolean
+  /**
+   * Those with something to play at every place. The ones available from the start come first.
+   */
+  quests: QuestChoice[]
   /**
    * Empty when it cannot be played; the backend's terminal says why.
    */
   scenes: SceneChoice[]
+}
+/**
+ * A quest that can be played. Its name can give the story away.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "QuestChoice".
+ */
+export interface QuestChoice {
+  id: string
+  name: string
+  /**
+   * What its targets are meant for, from the lowest to the highest, where the package says so.
+   */
+  levels: LevelRange | null
+}
+/**
+ * The character levels something is meant for.
+ *
+ * This interface was referenced by `TableContract`'s JSON-Schema
+ * via the `definition` "LevelRange".
+ */
+export interface LevelRange {
+  min: number
+  max: number
 }
 /**
  * One location of an adventure, as a scene to play. Its name can give the story away.
