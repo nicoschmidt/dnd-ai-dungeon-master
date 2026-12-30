@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type {
   AdventureChoice,
   FightChoice,
+  LevelRange,
   PartyEntry,
   SessionStart,
   StartScreen as Offers,
@@ -15,10 +16,10 @@ import { SavedGames } from './saves/SavedGames.tsx'
 import { sendJson } from './sendJson.ts'
 import type { Connection } from './stream/useTableStream.ts'
 
-// A quest cannot be chosen here yet.
-type Choice = Omit<SessionStart, 'party' | 'quest'>
+type Choice = Omit<SessionStart, 'party'>
+type List = 'quests' | 'scenes' | 'fights'
 
-const BUILT_IN: Choice = { adventure: null, scene: null, encounter: null }
+const BUILT_IN: Choice = { adventure: null, scene: null, encounter: null, quest: null }
 
 // While no session is running: the games to continue, and what there is to
 // play, then who plays it. Opening a game and confirming the party both
@@ -85,7 +86,7 @@ export function StartScreen({ connection }: { connection: Connection }) {
 }
 
 function Adventure({
-  adventure: { id, title, from_beginning, scenes },
+  adventure: { id, title, from_beginning, quests, scenes },
   onChoose,
 }: {
   adventure: AdventureChoice
@@ -93,11 +94,28 @@ function Adventure({
 }) {
   const t = useStrings()
   // The names can give the story away, so they wait until the group asks.
-  const [showing, setShowing] = useState<'scenes' | 'fights' | null>(null)
+  const [showing, setShowing] = useState<List | null>(null)
   const withFights = scenes.filter((scene) => scene.fights.length > 0)
 
-  function toggle(list: 'scenes' | 'fights') {
-    setShowing(showing === list ? null : list)
+  function choose(what: Partial<Choice> = {}) {
+    onChoose({ adventure: id, scene: null, encounter: null, quest: null, ...what })
+  }
+
+  function toggle(list: List, show: string, hide: string) {
+    return (
+      <button
+        type="button"
+        className="secondary"
+        aria-expanded={showing === list}
+        onClick={() => setShowing(showing === list ? null : list)}
+      >
+        {showing === list ? hide : show}
+      </button>
+    )
+  }
+
+  function meantFor({ min, max }: LevelRange): string {
+    return min === max ? t.start.level(min) : t.start.levels(min, max)
   }
 
   function place({ place, area }: FightChoice): string | null {
@@ -117,31 +135,32 @@ function Adventure({
               <button
                 type="button"
                 className="secondary"
-                onClick={() => onChoose({ adventure: id, scene: null, encounter: null })}
+                onClick={() => choose()}
               >
                 {t.start.fromBeginning}
               </button>
             )}
-            <button
-              type="button"
-              className="secondary"
-              aria-expanded={showing === 'scenes'}
-              onClick={() => toggle('scenes')}
-            >
-              {showing === 'scenes' ? t.start.hideScenes : t.start.showScenes}
-            </button>
-            {withFights.length > 0 && (
-              <button
-                type="button"
-                className="secondary"
-                aria-expanded={showing === 'fights'}
-                onClick={() => toggle('fights')}
-              >
-                {showing === 'fights' ? t.start.hideFights : t.start.showFights}
-              </button>
-            )}
+            {quests.length > 0 && toggle('quests', t.start.showQuests, t.start.hideQuests)}
+            {toggle('scenes', t.start.showScenes, t.start.hideScenes)}
+            {withFights.length > 0 && toggle('fights', t.start.showFights, t.start.hideFights)}
           </div>
           <p>{t.start.spoiler}</p>
+          {showing === 'quests' && (
+            <ul className="scenes" aria-label={t.start.quests(title)}>
+              {quests.map((quest) => (
+                <li key={quest.id}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => choose({ quest: quest.id })}
+                  >
+                    {quest.name}
+                    {quest.levels && ` (${meantFor(quest.levels)})`}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {showing === 'scenes' && (
             <ul className="scenes" aria-label={t.start.scenes(title)}>
               {scenes.map((scene) => (
@@ -149,7 +168,7 @@ function Adventure({
                   <button
                     type="button"
                     className="secondary"
-                    onClick={() => onChoose({ adventure: id, scene: scene.id, encounter: null })}
+                    onClick={() => choose({ scene: scene.id })}
                   >
                     {scene.name}
                   </button>
@@ -167,9 +186,7 @@ function Adventure({
                       <button
                         type="button"
                         className="secondary"
-                        onClick={() =>
-                          onChoose({ adventure: id, scene: scene.id, encounter: fight.encounter })
-                        }
+                        onClick={() => choose({ scene: scene.id, encounter: fight.encounter })}
                       >
                         {place(fight)} – {fight.opponents.join(', ')}
                       </button>

@@ -161,7 +161,8 @@ configured — never the key. A switch takes effect at the next turn.
 `StartScreen` is what the group can choose from. `games` are the saved games,
 the last played first, each a `GameChoice`: its `id`, the `name` the group saved it
 under (`null` for a game's own save), the title of its
-`adventure` (`null` for the built-in fight), the name of its `scene`, which is
+`adventure` (`null` for the built-in fight), the name of the `quest` it plays, or `null`,
+the name of its `scene`, which is
 where the party is, the names of its `party`, when it was `last_played`, and as
 `problem` why it cannot be continued, or `null` ([the reasons](saved-games.md#continuing-a-game)). A saved
 game also holds hidden state, and none of it is here. Of a file that cannot be
@@ -174,14 +175,22 @@ already saved under it.
 
 `adventures` are what a new game can play: each adventure with its `id`
 (the name of its directory), its `title`, whether it can be played
-`from_beginning`, and its `scenes` — the locations, each with its id and name,
+`from_beginning`, its `quests`, and its `scenes` — the locations, each with its id and name,
 and its `fights`: the encounters in its areas, on the way to it and when leaving
 it. An encounter has no name, so a fight has its path as `encounter`, its
 `place` (`area`, `on_the_way` or `leaving`), the `area`'s name if it is in one,
 and the `opponents`' names, each once.
-The answer holds titles and names only, no other adventure text. A location with
+
+A quest has its `id`, its `name` and `levels`: from the lowest to the highest level its
+targets are meant for, as `min` and `max`, or `null` when none of them says so. Those
+available from the start come first. A quest that cannot be played is not in the list: every
+place of it needs something to play, and one of them has to be where it is given. An adventure
+that offers a quest is not offered from the beginning, which would open the place where the
+quests are given without one being played.
+
+The answer holds titles, names and levels only, no other adventure text. A location with
 neither an arrival nor areas is not a scene, and an adventure that starts in
-one cannot be played from the beginning. An adventure without scenes cannot be
+one is not offered from the beginning. An adventure without scenes cannot be
 played at all: its package does not validate, or it has nothing to play yet.
 Why is in the backend's terminal, never in the answer. The built-in fight is
 always there and not listed.
@@ -197,7 +206,7 @@ where the quest is given: at the location of its giver's `area`, or of the givin
 `home`. It therefore comes without a `scene`. That location and the quest's `targets` are
 the places of the game ([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). A quest is
 refused when nothing says where it is given, or when one of these places has nothing to
-play. The page does not offer quests yet. From the beginning, and with a quest that is
+play. From the beginning, and with a quest that is
 given where the adventure starts, the dungeon master also reads the
 adventure's introduction before the arrival; a scene does without it.
 

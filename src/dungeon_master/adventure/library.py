@@ -14,11 +14,20 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .filesystem import FileSystemAdventureRepository
-from .models import AreaGiver, Location, NpcGiver, Quest
+from .models import AreaGiver, InitiallyAvailable, Location, NpcGiver, Quest
 from .package import MANIFEST, PackageRefused
 from .repository import AdventureRepository, UnknownContent
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class QuestOffer:
+    """A quest that can be played."""
+
+    quest: Quest
+    levels: tuple[int, int] | None
+    """From the lowest to the highest level its targets are meant for, where any says so."""
 
 
 @dataclass(frozen=True)
@@ -28,7 +37,10 @@ class Offer:
     id: str
     title: str
     from_beginning: bool
-    """Whether the location the adventure starts in is one of the scenes."""
+    """Whether the location the adventure starts in is one of the scenes, and no quest is
+    offered: that location would open without the quests that are given there."""
+    quests: tuple[QuestOffer, ...]
+    """Those available from the start come first."""
     scenes: tuple[Location, ...]
 
 
@@ -66,6 +78,23 @@ def quest_places(adventure: AdventureRepository, quest: Quest) -> tuple[Location
     return tuple(to_play(adventure, id) for id in ids)
 
 
+def _quests_to_play(adventure: AdventureRepository) -> tuple[QuestOffer, ...]:
+    """Every quest with a place to begin and something to play at all its places."""
+    offers = []
+    for quest in adventure.quests():
+        try:
+            places = quest_places(adventure, quest)
+        except UnknownContent:
+            continue
+        targets = {reference.split("/")[0] for reference in quest.targets}
+        levels = [place.levels for place in places if place.id in targets and place.levels]
+        span = (min(e.min for e in levels), max(e.max for e in levels)) if levels else None
+        offers.append(QuestOffer(quest, span))
+    return tuple(
+        sorted(offers, key=lambda o: not isinstance(o.quest.availability, InitiallyAvailable))
+    )
+
+
 def title(id: str, opened: AdventureRepository | PackageRefused) -> str:
     if isinstance(opened, PackageRefused):
         return opened.title or id
@@ -75,14 +104,17 @@ def title(id: str, opened: AdventureRepository | PackageRefused) -> str:
 def offer(id: str, opened: AdventureRepository | PackageRefused) -> Offer:
     """What the start screen offers of one adventure `open_all` found."""
     if isinstance(opened, PackageRefused):
-        return Offer(id, title(id, opened), from_beginning=False, scenes=())
+        return Offer(id, title(id, opened), from_beginning=False, quests=(), scenes=())
     scenes = tuple(location for location in opened.locations() if playable(location))
     if not scenes:
         logger.warning("Adventure %r has no location with an arrival or areas.", id)
+    quests = _quests_to_play(opened)
+    start = opened.manifest().start
     return Offer(
         id,
         title(id, opened),
-        from_beginning=any(scene.id == opened.manifest().start for scene in scenes),
+        from_beginning=not quests and any(scene.id == start for scene in scenes),
+        quests=quests,
         scenes=scenes,
     )
 

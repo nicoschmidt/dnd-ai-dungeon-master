@@ -118,6 +118,13 @@ def continuable(
     return Continuable(saved, adventure, places, location)
 
 
+def _quest_name(id: str | None, found: AdventureRepository | PackageRefused | None) -> str | None:
+    """None for a game without a quest, and when its adventure does not have the quest."""
+    if id is None or found is None or isinstance(found, PackageRefused):
+        return None
+    return next((quest.name for quest in found.quests() if quest.id == id), None)
+
+
 class Table:
     """`dungeon_master` makes a new one for every session, from its system prompt."""
 
@@ -171,6 +178,7 @@ class Table:
                 id=id,
                 name=name_of(id),
                 adventure=None,
+                quest=None,
                 scene=None,
                 party=[],
                 last_played=self.saves.written(id),
@@ -188,6 +196,7 @@ class Table:
             id=id,
             name=name_of(id),
             adventure=title(adventure, found) if adventure and found else adventure,
+            quest=_quest_name(saved.game.quest, found),
             scene=location.name if location else None,
             party=[character.name for character in saved.state.party],
             last_played=saved.last_played,

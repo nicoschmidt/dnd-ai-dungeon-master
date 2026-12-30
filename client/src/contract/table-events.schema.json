@@ -47,7 +47,7 @@
   "$defs": {
     "AdventureChoice": {
       "additionalProperties": false,
-      "description": "An adventure the group can choose. Titles and names only, no other adventure text.",
+      "description": "An adventure the group can choose. Titles, names and levels, no other adventure text.",
       "properties": {
         "id": {
           "type": "string"
@@ -56,8 +56,15 @@
           "type": "string"
         },
         "from_beginning": {
-          "description": "Whether the place it starts in can be played.",
+          "description": "Whether the place it starts in can be played, and no quest is offered: it would open where the quests are given without one being played.",
           "type": "boolean"
+        },
+        "quests": {
+          "description": "Those with something to play at every place. The ones available from the start come first.",
+          "items": {
+            "$ref": "#/$defs/QuestChoice"
+          },
+          "type": "array"
         },
         "scenes": {
           "description": "Empty when it cannot be played; the backend's terminal says why.",
@@ -71,6 +78,7 @@
         "id",
         "title",
         "from_beginning",
+        "quests",
         "scenes"
       ],
       "title": "AdventureChoice",
@@ -507,6 +515,17 @@
           ],
           "description": "Its title, or its id when it is not there. None is the built-in fight, or a file that cannot be read."
         },
+        "quest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the quest it plays, if it plays one."
+        },
         "scene": {
           "anyOf": [
             {
@@ -554,6 +573,7 @@
         "id",
         "name",
         "adventure",
+        "quest",
         "scene",
         "party",
         "last_played",
@@ -594,6 +614,24 @@
         "scene"
       ],
       "title": "GamePlayed",
+      "type": "object"
+    },
+    "LevelRange": {
+      "additionalProperties": false,
+      "description": "The character levels something is meant for.",
+      "properties": {
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "LevelRange",
       "type": "object"
     },
     "NarrationDelta": {
@@ -740,6 +778,36 @@
         "portrait"
       ],
       "title": "Person",
+      "type": "object"
+    },
+    "QuestChoice": {
+      "additionalProperties": false,
+      "description": "A quest that can be played. Its name can give the story away.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "levels": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LevelRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What its targets are meant for, from the lowest to the highest, where the package says so."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "levels"
+      ],
+      "title": "QuestChoice",
       "type": "object"
     },
     "QuestProgress": {

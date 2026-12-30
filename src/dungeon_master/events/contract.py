@@ -28,6 +28,7 @@ __all__ = [
     "GameChoice",
     "GamePlayed",
     "GameProblem",
+    "LevelRange",
     "NarrationDelta",
     "NoSession",
     "NotSaved",
@@ -35,6 +36,7 @@ __all__ = [
     "PartyUpdated",
     "PeopleUpdated",
     "Person",
+    "QuestChoice",
     "QuestProgress",
     "QuestsUpdated",
     "ReadAloudRevealed",
@@ -277,12 +279,37 @@ class SceneChoice(_Model):
     fights: list[FightChoice]
 
 
+class LevelRange(_Model):
+    """The character levels something is meant for."""
+
+    min: int
+    max: int
+
+
+class QuestChoice(_Model):
+    """A quest that can be played. Its name can give the story away."""
+
+    id: str
+    name: str
+    levels: LevelRange | None = Field(
+        description="What its targets are meant for, from the lowest to the highest, where the "
+        "package says so."
+    )
+
+
 class AdventureChoice(_Model):
-    """An adventure the group can choose. Titles and names only, no other adventure text."""
+    """An adventure the group can choose. Titles, names and levels, no other adventure text."""
 
     id: str
     title: str
-    from_beginning: bool = Field(description="Whether the place it starts in can be played.")
+    from_beginning: bool = Field(
+        description="Whether the place it starts in can be played, and no quest is offered: it "
+        "would open where the quests are given without one being played."
+    )
+    quests: list[QuestChoice] = Field(
+        description="Those with something to play at every place. The ones available from the "
+        "start come first."
+    )
     scenes: list[SceneChoice] = Field(
         description="Empty when it cannot be played; the backend's terminal says why."
     )
@@ -310,6 +337,7 @@ class GameChoice(_Model):
         description="Its title, or its id when it is not there. None is the built-in fight, "
         "or a file that cannot be read."
     )
+    quest: str | None = Field(description="The name of the quest it plays, if it plays one.")
     scene: str | None = Field(description="The name of the location the party is at.")
     party: list[str] = Field(description="The characters' names.")
     last_played: datetime

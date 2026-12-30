@@ -47,6 +47,10 @@ class AdventureRepository(Protocol):
 
     def location(self, location_id: str) -> Location: ...
 
+    def quests(self) -> Sequence[Quest]:
+        """Every quest, in the order of their ids."""
+        ...
+
     def quest(self, quest_id: str) -> Quest: ...
 
     def npc(self, npc_id: str) -> Npc: ...
@@ -131,6 +135,9 @@ class _Catalogue:
 
     def location(self, location_id: str) -> Location:
         return _lookup(self._locations, "location", location_id)
+
+    def quests(self) -> Sequence[Quest]:
+        return sorted(self._quests.values(), key=lambda quest: quest.id)
 
     def quest(self, quest_id: str) -> Quest:
         return _lookup(self._quests, "quest", quest_id)

@@ -303,13 +303,15 @@ location can host several quests, and one quest can lead to several locations.
 - `giver` is `{ "npc": <id> }`, or `{ "area": "<location>/<area>" }` for a
   notice board.
 - `availability` is `{ "initial": true }`, or `{ "after": [<quest ids>] }`:
-  available once all of them are completed. Nothing refuses a quest for it yet.
+  available once all of them are completed. The start screen lists those that are available
+  from the start first; nothing refuses a quest for it yet.
 - A quest can be played when it has a place to begin: the location of its giver's `area`,
   or of the giving NPC's `home`. A game that plays it has that location and those of
   its `targets`, and each needs an arrival or an area
   ([ADR-0011](adr/0011-places-and-quest-of-a-game.md)).
 - `objective`, `reward` and `gm_notes` are for the dungeon master and the game master view.
-  The table sees the quest's `name`, once the party has accepted it.
+  The table sees the quest's `name`: on the start screen, when the group asks for the
+  quests, in the list of saved games, and in the game once the party has accepted it.
 
 ### Handout — `handouts/<id>.json`
 

@@ -26,6 +26,7 @@ const offers: Offers = {
       id: 'mill',
       title: 'The Old Mill',
       from_beginning: true,
+      quests: [],
       scenes: [
         { id: 'crow-creek', name: 'Crow Creek', fights: [] },
         {
@@ -48,9 +49,14 @@ const offers: Offers = {
       id: 'half',
       title: 'Half an Adventure',
       from_beginning: false,
+      quests: [
+        { id: 'silence', name: 'Silence the Mill', levels: { min: 1, max: 2 } },
+        { id: 'debt', name: 'The Miller’s Debt', levels: { min: 3, max: 3 } },
+        { id: 'owl', name: 'The Lost Owl', levels: null },
+      ],
       scenes: [{ id: 'a', name: 'A', fights: [] }],
     },
-    { id: 'broken', title: 'A Broken One', from_beginning: false, scenes: [] },
+    { id: 'broken', title: 'A Broken One', from_beginning: false, quests: [], scenes: [] },
   ],
   party,
 }
@@ -69,8 +75,9 @@ async function open(offered: Offers = offers, answer = new Response(null, { stat
       .map(([, request]) => JSON.parse(request!.body as string))
 }
 
-function offer(title: string) {
-  return within(screen.getByRole('heading', { name: title }).closest('li')!)
+function offer(title: string, list = 'Start a new game') {
+  const offered = within(screen.getByRole('list', { name: list }))
+  return within(offered.getByRole('heading', { name: title }).closest('li')!)
 }
 
 function click(name: string, where: Pick<typeof screen, 'getByRole'> = screen) {
@@ -83,6 +90,7 @@ const game: GameChoice = {
   id: 'g1',
   name: null,
   adventure: 'The Old Mill',
+  quest: null,
   scene: 'The mill',
   party: ['Brann', 'Mira'],
   last_played: '2026-01-02T19:30:00Z',
@@ -101,6 +109,12 @@ describe('the saved games', () => {
       expect.stringMatching(/^The Old MillThe millBrann, MiraLast played 2 Jan 2026/),
       expect.stringMatching(/^A fight at the bridgeToveLast played 2 Jan 2026/),
     ])
+  })
+
+  it('name the quest a game plays', async () => {
+    await open({ ...offers, games: [{ ...game, quest: 'Silence the Mill' }] })
+
+    expect(offer('The Old Mill', 'Continue a game').getByText('Quest: Silence the Mill')).toBeTruthy()
   })
 
   it('tell a moment saved under a name apart from a game’s own save', async () => {
@@ -175,12 +189,45 @@ describe('the start screen', () => {
     await open()
     const mill = offer('The Old Mill')
 
-    expect(mill.getByText('The names of the scenes and fights can give the story away.')).toBeTruthy()
+    expect(mill.getByText('These names can give the story away.')).toBeTruthy()
     expect(screen.queryByText('Crow Creek')).toBeNull()
     click('Show the scenes', mill)
     expect(mill.getByRole('button', { name: 'Crow Creek' })).toBeTruthy()
     click('Hide the scenes', mill)
     expect(screen.queryByText('Crow Creek')).toBeNull()
+  })
+
+  it('shows the quests only when asked, each with the levels it is meant for', async () => {
+    await open()
+    const half = offer('Half an Adventure')
+
+    expect(offer('The Old Mill').queryByRole('button', { name: 'Show the quests' })).toBeNull()
+    expect(offer('The Old Mill').queryByText(/quest/i)).toBeNull()
+    expect(half.getByText('These names can give the story away.')).toBeTruthy()
+    expect(screen.queryByText(/Silence the Mill/)).toBeNull()
+    click('Show the quests', half)
+    const listed = within(half.getByRole('list', { name: 'Quests of Half an Adventure' }))
+    expect(listed.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Silence the Mill (levels 1–2)',
+      'The Miller’s Debt (level 3)',
+      'The Lost Owl',
+    ])
+    click('Hide the quests', half)
+    expect(screen.queryByText(/Silence the Mill/)).toBeNull()
+  })
+
+  it('starts a quest, without a scene', async () => {
+    const started = await open()
+
+    click('Show the quests', offer('Half an Adventure'))
+    click('Silence the Mill (levels 1–2)')
+    click('Begin the game')
+
+    await waitFor(() =>
+      expect(started()).toEqual([
+        { adventure: 'half', scene: null, encounter: null, quest: 'silence', party },
+      ]),
+    )
   })
 
   it('shows the fights only when asked, each with its place and opponents', async () => {
@@ -210,7 +257,7 @@ describe('the start screen', () => {
 
     await waitFor(() =>
       expect(started()).toEqual([
-        { adventure: 'mill', scene: 'old-mill', encounter: 'old-mill/a3/rats', party },
+        { adventure: 'mill', scene: 'old-mill', encounter: 'old-mill/a3/rats', quest: null, party },
       ]),
     )
   })
@@ -224,7 +271,7 @@ describe('the start screen', () => {
     expect(started()).toEqual([])
     click('Begin the game')
 
-    await waitFor(() => expect(started()).toEqual([{ adventure: 'mill', scene: null, encounter: null, party }]))
+    await waitFor(() => expect(started()).toEqual([{ adventure: 'mill', scene: null, encounter: null, quest: null, party }]))
   })
 
   it('starts a scene, and the built-in fight', async () => {
@@ -239,8 +286,8 @@ describe('the start screen', () => {
 
     await waitFor(() =>
       expect(started()).toEqual([
-        { adventure: 'mill', scene: 'old-mill', encounter: null, party },
-        { adventure: null, scene: null, encounter: null, party },
+        { adventure: 'mill', scene: 'old-mill', encounter: null, quest: null, party },
+        { adventure: null, scene: null, encounter: null, quest: null, party },
       ]),
     )
   })

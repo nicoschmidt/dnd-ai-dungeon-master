@@ -42,7 +42,12 @@ MILL = {"adventure": "mill", "party": PARTY}
 LISTED = {
     "id": "mill",
     "title": "The Old Mill",
-    "from_beginning": True,
+    "from_beginning": False,
+    "quests": [
+        # Its target, the mill, says for which levels it is; the town of the other does not.
+        {"id": "silence-the-mill", "name": "Silence the Mill", "levels": {"min": 1, "max": 2}},
+        {"id": "the-millers-debt", "name": "The Miller's Debt", "levels": None},
+    ],
     "scenes": [
         {"id": "crow-creek", "name": "Crow Creek", "fights": []},
         {
@@ -71,6 +76,8 @@ LISTED = {
         },
     ],
 }
+
+WITHOUT_QUESTS = LISTED | {"from_beginning": True, "quests": []}
 
 
 @pytest.fixture
@@ -113,6 +120,11 @@ def change(file: Path, **fields) -> None:
     file.write_text(json.dumps({**json.loads(file.read_text()), **fields}))
 
 
+def without_quests(package: Path) -> None:
+    for file in (package / "quests").glob("*.json"):
+        file.unlink()
+
+
 async def listed(app: FastAPI) -> list[dict]:
     async with client(app) as http:
         return (await http.get("/api/start")).json()["adventures"]
@@ -152,16 +164,66 @@ async def test_a_location_without_an_arrival_or_areas_is_not_offered(adventures:
     assert await listed(app_with(adventures)) == [LISTED]
 
 
+async def test_the_beginning_is_offered_only_without_a_quest(adventures: Path) -> None:
+    without_quests(adventures / "mill" / "package")
+
+    assert await listed(app_with(adventures)) == [WITHOUT_QUESTS]
+
+
+async def test_the_quests_available_from_the_start_come_first(adventures: Path) -> None:
+    quests = adventures / "mill" / "package" / "quests"
+    change(quests / "silence-the-mill.json", availability={"after": ["the-millers-debt"]})
+    change(quests / "the-millers-debt.json", availability={"initial": True})
+
+    [mill] = await listed(app_with(adventures))
+
+    assert [quest["id"] for quest in mill["quests"]] == ["the-millers-debt", "silence-the-mill"]
+
+
+@pytest.mark.parametrize(
+    ("file", "fields"),
+    [
+        ("quests/silence-the-mill", {"giver": None}),
+        ("quests/silence-the-mill", {"giver": {"npc": "mayor-hollin"}}),
+        ("quests/silence-the-mill", {"targets": ["old-mill", "ruin"]}),
+    ],
+    ids=["no giver", "a giver at a place with nothing to play", "such a target"],
+)
+async def test_a_quest_that_cannot_be_played_is_not_offered(
+    adventures: Path, file: str, fields: dict
+) -> None:
+    package = adventures / "mill" / "package"
+    ruin = {"id": "ruin", "name": "Ruin", "kind": "site"}
+    (package / "locations" / "ruin.json").write_text(json.dumps(ruin))
+    change(package / "npcs" / "mayor-hollin.json", home="ruin")
+    change(package / f"{file}.json", **fields)
+
+    [mill] = await listed(app_with(adventures))
+
+    assert [quest["id"] for quest in mill["quests"]] == ["the-millers-debt"]
+
+
+async def test_a_quests_levels_span_those_of_all_its_targets(adventures: Path) -> None:
+    package = adventures / "mill" / "package"
+    change(package / "locations" / "crow-creek.json", levels={"min": 3, "max": 4})
+    change(package / "quests" / "silence-the-mill.json", targets=["old-mill/a3", "crow-creek"])
+
+    [mill] = await listed(app_with(adventures))
+
+    assert mill["quests"][0]["levels"] == {"min": 1, "max": 4}
+
+
 async def test_the_beginning_is_not_offered_when_its_location_holds_nothing(
     adventures: Path,
 ) -> None:
     package = adventures / "mill" / "package"
+    without_quests(package)
     location = package / "locations" / "ruin.json"
     location.write_text(json.dumps({"id": "ruin", "name": "Ruin", "kind": "site"}))
     change(package / "adventure.json", start="ruin")
     app = app_with(adventures)
 
-    assert await listed(app) == [{**LISTED, "from_beginning": False}]
+    assert await listed(app) == [{**WITHOUT_QUESTS, "from_beginning": False}]
     async with client(app) as http:
         beginning = await http.post("/api/session", json=MILL)
         scene = await http.post("/api/session", json={**MILL, "scene": "ruin"})
@@ -178,7 +240,7 @@ async def test_a_broken_package_is_listed_and_spoils_nothing_else(
     (adventures / "unreadable" / "adventure.json").write_text("{")
     app = app_with(adventures)
 
-    unplayable = {"from_beginning": False, "scenes": []}
+    unplayable = {"from_beginning": False, "quests": [], "scenes": []}
     assert await listed(app) == [
         {"id": "broken", "title": "The Old Mill", **unplayable},
         LISTED,

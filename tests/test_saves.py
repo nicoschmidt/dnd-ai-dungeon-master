@@ -610,6 +610,7 @@ async def test_the_list_holds_what_the_table_may_know(adventures: Path) -> None:
         "id": own(first),
         "name": None,
         "adventure": "The Old Mill",
+        "quest": None,
         "scene": ADVENTURE.location("old-mill").name,
         "party": ["Brann"],
         "problem": None,
@@ -630,7 +631,7 @@ async def test_named_and_copied_games_are_in_the_list_at_once(adventures: Path) 
     about = [{k: v for k, v in g.items() if k not in ("id", "name")} for g in games.values()]
     assert about[0] == about[1] == about[2]
     # As for a game's own save: nothing of what is behind the screen.
-    assert set(about[0]) == {"adventure", "scene", "party", "last_played", "problem"}
+    assert set(about[0]) == {"adventure", "quest", "scene", "party", "last_played", "problem"}
 
 
 async def test_a_game_that_began_with_a_fight_is_continued_as_one(adventures: Path) -> None:
