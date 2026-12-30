@@ -119,6 +119,34 @@ describe('the game master view', () => {
     expect(screen.getByText('Ogre – seen as Mill Rat 2')).toBeTruthy()
   })
 
+  it('shows both opponents where one has split', async () => {
+    const source = await live()
+    const at = { at: '2026-12-21T19:50:00Z', session_id: 's1', version: 1 as const }
+    const event = { ...at, type: 'state_event' as const, tool_call: null }
+    const half = { ...ogre, size: 'medium' as const, current_hit_points: 29 }
+    const second = { ...half, id: 'ogre-2', name: 'Ogre 2', conditions: [] }
+
+    act(() =>
+      source.deliver(
+        {
+          ...event,
+          seq: 900,
+          stream: 'game_master',
+          event: { type: 'opponent_updated', opponent: half },
+        },
+        {
+          ...event,
+          seq: 901,
+          stream: 'game_master',
+          event: { type: 'opponent_updated', opponent: second },
+        },
+      ),
+    )
+
+    expect(screen.getByText('Ogre 2')).toBeTruthy()
+    expect(screen.getAllByText('29 / 68')).toHaveLength(2)
+  })
+
   it('says which opponent has left the fight', async () => {
     const source = await live()
     expect(screen.queryByText('Ogre (gone)')).toBeNull()

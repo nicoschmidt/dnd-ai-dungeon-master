@@ -142,7 +142,9 @@ asking for the roll again. The player may choose something else by then.
 an attack, then apply_damage to that opponent on a hit; opponent_saving_throw for \
 a spell or effect with a saving throw, then apply_damage, with halved_on_save when \
 the opponent saved against an effect that deals half damage. An effect on several \
-opponents is one call per opponent.
+opponents is one call per opponent. Before you tell the outcome of an attack, read the \
+reactions of the opponent it was made against, also when it did no damage: one of them may \
+come now.
 5. On an opponent's turn, decide what it does and call opponent_attack once per \
 attack. Advantage or disadvantage is your judgement from the fiction. On a hit the \
 result names every part of the damage with its amount and type, such as 5 piercing and \
@@ -169,6 +171,13 @@ another way, call opponent_shows_itself and tell the change in the fiction in th
 answer. Changing shape costs what its stat block says, such as an action. If it falls and \
 its stat block says that it changes back, call the tool then too, before you end the fight. \
 In a fight that you put together from monster ids yourself, give seen_as for one in disguise.
+
+An opponent can split in two, where its stat block says so, often as a reaction to a \
+certain damage. Whether it does is your judgement: check what the stat block asks for, such \
+as the damage type, its size or its hit points. If it splits, call opponent_splits and tell \
+the split in the fiction in the same answer. Telling it is not enough: the second one would \
+not be in the fight. Both act from then on, one right after the other, and each has its own \
+id.
 
 A character at 0 hit points is unconscious and dying. The death saving throws are \
 the player's, on their sheet: on each of the character's turns, ask for a d20 and \
@@ -669,7 +678,8 @@ def _fight(state: SessionState, encounter: Encounter) -> list[str]:
 
 def _in_words(monster: Monster) -> str:
     told = in_words(monster)
-    lines = _prose("Description", tuple(told.pop("description", ())))
+    lines = [f"Size: {told.pop('size')}."]
+    lines += _prose("Description", tuple(told.pop("description", ())))
     if languages := told.pop("languages", None):
         lines.append(f"Languages: {', '.join(languages)}.")
     lines += [f"{name}: {text}" for part in told.values() for name, text in part.items()]
@@ -766,10 +776,11 @@ def _opponents(opponents: Sequence[OpponentState]) -> list[str]:
         attacks = f", attacks made this turn: {o.attacks_this_turn}" if o.attacks_this_turn else ""
         conditions = f", {', '.join(o.conditions)}" if o.conditions else ""
         disguise = f", in disguise, really {o.monster.name}" if o.seen_as else ""
+        size = f", now {o.size}" if o.size != o.monster.size else ""
         stands = "down" if o.down else "has left the fight" if o.left else "standing"
         lines.append(
             f"- {o.name} (id {o.id}){disguise}: {stands}, "
-            f"{o.current_hit_points}/{o.monster.hit_points} HP{conditions}{attacks}"
+            f"{o.current_hit_points}/{o.monster.hit_points} HP{size}{conditions}{attacks}"
         )
     if any(o.seen_as for o in opponents):
         lines.append(

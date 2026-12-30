@@ -714,6 +714,10 @@ export interface Opponent {
    * The name the table reads while it is in disguise.
    */
   seen_as: string | null
+  /**
+   * Smaller than its stat block's once it has split. Not in a journal written before an opponent could.
+   */
+  size: ('tiny' | 'small' | 'medium' | 'large' | 'huge' | 'gargantuan') | null
   armour_class: number
   current_hit_points: number
   max_hit_points: number

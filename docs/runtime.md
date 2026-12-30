@@ -308,7 +308,7 @@ What the steps mean:
 - **11:** the turn prompt is the declared action, or the opening, and how things
   stand: the party with its hit points and conditions; in a running fight every
   opponent with its id, whether it is standing, down or has left, its hit points, its
-  conditions, the attacks it has made in this turn and, if it is in disguise, what it
+  size once it has split, its conditions, the attacks it has made in this turn and, if it is in disguise, what it
   really is, and how many are standing;
   the round, whose turn it is, and that only `end_turn` ends it, after which every
   opponent that follows acts in the same answer; the people whose name the party does

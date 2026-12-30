@@ -357,6 +357,7 @@ does not name.
 | `end_turn` | — |
 | `opponent_leaves` | `opponent_id` |
 | `opponent_shows_itself` | `opponent_id` |
+| `opponent_splits` | `opponent_id` |
 | `end_encounter` | `outcome` |
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
 | `enter_area` | `path`, the area's, such as `old-mill/a3` |
@@ -374,7 +375,7 @@ the result. A path that names no encounter is refused, naming it. The result's
 before initiative, and to keep an attack that was already declared.
 
 Its result also says under `monsters` what the stat block of each kind of opponent says
-in words: the `description`, `languages`, `traits`, `actions` and `reactions`, as far as it
+in words: the `size`, `description`, `languages`, `traits`, `actions` and `reactions`, as far as it
 has them. It is for the dungeon master, to play the creature by, and the `note` says so: the
 printed texts name numbers that the table is not told. A fight that is continued from a saved
 game has the same in the recap.
@@ -396,7 +397,7 @@ is refused. `mode` is `normal`, `advantage` or
 SRD's names, in lower case.
 
 In a fight, the results of `resolve_player_attack`, `opponent_attack`,
-`apply_damage` and `opponent_leaves` carry a `note` that says whose turn is still
+`apply_damage`, `opponent_leaves` and `opponent_splits` carry a `note` that says whose turn is still
 running and that `end_turn` ends it, because nothing else in the result would.
 `opponent_leaves` also returns who is `still_standing`; when nobody is, its `note`
 asks for `end_encounter`.
@@ -489,6 +490,14 @@ table has its real name and portrait, in the turn order too. Its id stays, so th
 master and the page follow the same opponent. The name gets a number only when another opponent
 already has it. The tool refuses an opponent that is not in disguise. What a change of shape
 costs is in the creature's stat block, and the dungeon master keeps to it.
+
+**`opponent_splits` puts two opponents where one stood**, in a running fight, also before its
+turn order is fixed. The result lists both with their `id`, `name`, `size` and
+`current_hit_points`. The table receives both in one `encounter_updated`: the second one is
+right behind the first among the `opponents` and in the `turn_order`, and `current_turn`
+still points to whoever had the turn. The first keeps its id. The second one's id is the
+monster's with the next free number (`old-dough-2`), and so is its name. The rules, and what
+the tool refuses, are in [docs/domain/combat.md](domain/combat.md#4-an-opponents-turn).
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or
 arguments that do not fit the schema before any handler runs, and it compares

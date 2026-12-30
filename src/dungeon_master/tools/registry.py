@@ -109,6 +109,14 @@ TOOLS: tuple[ToolSpec, ...] = (
         handlers.opponent_shows_itself,
     ),
     ToolSpec(
+        "opponent_splits",
+        "Split an opponent in two, when its stat block says that it does. Each of the two has "
+        "half its hit points and is one size smaller. The second one acts right behind the "
+        "first. Returns the ids of both.",
+        schemas.OpponentSplits,
+        handlers.opponent_splits,
+    ),
+    ToolSpec(
         "end_encounter",
         "End the encounter with an outcome. Refused when the outcome contradicts the state.",
         schemas.EndEncounter,

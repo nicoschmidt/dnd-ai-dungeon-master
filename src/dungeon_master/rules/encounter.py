@@ -1,8 +1,8 @@
-"""The encounter's bookkeeping: attacks per turn, the next turn, and the outcome."""
+"""The encounter's bookkeeping: attacks per turn, the next turn, a split, and the outcome."""
 
 from collections.abc import Sequence, Set
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, get_args
 
 from .results import Refused
 
@@ -13,6 +13,10 @@ Outcome = Literal[
     "party_defeated",
     "parley",
 ]
+
+Size = Literal["tiny", "small", "medium", "large", "huge", "gargantuan"]
+SIZES: tuple[Size, ...] = get_args(Size)
+"""From the smallest to the largest."""
 
 
 def check_attack_allowed(attacks_made: int, attacks_per_turn: int) -> Refused | None:
@@ -40,6 +44,33 @@ def next_turn(can_act: Sequence[bool], current: int | None, round: int) -> tuple
         if can_act[index]:
             return index, round
         index += 1
+
+
+def join_behind(place: int, current: int) -> tuple[int, int]:
+    """(the newcomer's place, the current turn's place after it joined).
+
+    For a combatant that joins a running fight right behind the one at `place`.
+    Whose turn it is stays as it was, although everyone behind moves up by one.
+    """
+    at = place + 1
+    return at, current + 1 if current >= at else current
+
+
+@dataclass(frozen=True)
+class Half:
+    """Each of the two that stand where one has split."""
+
+    hit_points: int
+    size: Size
+
+
+def split_in_two(hit_points: int, size: Size) -> Half | Refused:
+    """Half the hit points for each, rounded down, and one size smaller."""
+    if hit_points < 2:
+        return Refused("It has too few hit points to split: each of the two needs at least 1.")
+    if size == SIZES[0]:
+        return Refused(f"It is {size}, and cannot get any smaller.")
+    return Half(hit_points // 2, SIZES[SIZES.index(size) - 1])
 
 
 @dataclass(frozen=True)

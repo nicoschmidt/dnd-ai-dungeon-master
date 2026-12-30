@@ -60,7 +60,7 @@ def test_the_example_package_holds_every_kind_of_entity() -> None:
         "location": 2,
         "quest": 2,
         "npc": 2,
-        "monster": 3,
+        "monster": 4,
         "item": 1,
         "table": 1,
         "rule": 1,
@@ -92,7 +92,7 @@ def test_the_example_package_validates_against_the_committed_json_schema() -> No
                 errors = [e.message for e in validator.iter_errors(json.loads(file.read_text()))]
                 assert errors == [], f"{file.relative_to(EXAMPLE)}: {errors}"
                 checked += 1
-    assert checked == 17
+    assert checked == 18
 
 
 # The schema files are generated from the models.

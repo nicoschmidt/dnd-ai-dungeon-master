@@ -680,6 +680,26 @@
           "default": null,
           "description": "The name the table reads while it is in disguise."
         },
+        "size": {
+          "anyOf": [
+            {
+              "enum": [
+                "tiny",
+                "small",
+                "medium",
+                "large",
+                "huge",
+                "gargantuan"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Smaller than its stat block's once it has split. Not in a journal written before an opponent could."
+        },
         "armour_class": {
           "type": "integer"
         },
@@ -732,6 +752,7 @@
         "monster",
         "name",
         "seen_as",
+        "size",
         "armour_class",
         "current_hit_points",
         "max_hit_points",

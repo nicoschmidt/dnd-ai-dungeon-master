@@ -105,7 +105,21 @@
         }
       ],
       "gm_notes": [
-        "Nettles and a broken cart."
+        "Nettles and a broken cart.",
+        "On the cart stands a kneading trough under a cloth. The Old Dough is asleep in it."
+      ],
+      "encounters": [
+        {
+          "id": "dough",
+          "trigger": [
+            "When anyone lifts the cloth or reaches into the trough."
+          ],
+          "opponents": [
+            {
+              "monster": "old-dough"
+            }
+          ]
+        }
       ]
     },
     {

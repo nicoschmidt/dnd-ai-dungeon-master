@@ -1,0 +1,58 @@
+{
+  "id": "old-dough",
+  "name": "Old Dough",
+  "size": "large",
+  "type": "ooze",
+  "alignment": "unaligned",
+  "armour_class": 8,
+  "hit_points": 32,
+  "hit_dice": "5d10+5",
+  "speed_m": {
+    "walk": 6
+  },
+  "ability_scores": {
+    "strength": 13,
+    "dexterity": 6,
+    "constitution": 12,
+    "intelligence": 1,
+    "wisdom": 6,
+    "charisma": 1
+  },
+  "immunities": [
+    "slashing"
+  ],
+  "senses": {
+    "passive_perception": 8
+  },
+  "challenge": {
+    "rating": "1/2",
+    "xp": 100
+  },
+  "actions": [
+    {
+      "name": "Slap",
+      "text": [
+        "Melee Attack Roll: +3, reach 1.5 m. Hit: 3 (1d4 + 1) Bludgeoning damage."
+      ],
+      "attack": {
+        "attack_bonus": 3,
+        "reach_m": 1.5,
+        "damage_dice": 1,
+        "damage_die": 4,
+        "damage_modifier": 1,
+        "damage_type": "bludgeoning"
+      }
+    }
+  ],
+  "reactions": [
+    {
+      "name": "Rise Apart",
+      "text": [
+        "When the Old Dough is Medium or larger, has at least 8 hit points and is hit by an attack that deals Slashing damage, it splits into two. Each has half its hit points, rounded down, and is one size smaller."
+      ]
+    }
+  ],
+  "description": [
+    "A trough of dough the miller forgot, sour, grey and by now awake."
+  ]
+}

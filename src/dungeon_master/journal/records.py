@@ -26,6 +26,7 @@ from ..events.contract import (
     Shown,
     SketchUpdated,
 )
+from ..rules.encounter import Size
 from ..session.party import Condition
 from ..settings import CredentialMode
 
@@ -114,6 +115,11 @@ class Opponent(BaseModel):
     name: str = Field(description="As the table reads it, or what it really is while in disguise.")
     seen_as: str | None = Field(
         default=None, description="The name the table reads while it is in disguise."
+    )
+    size: Size | None = Field(
+        default=None,
+        description="Smaller than its stat block's once it has split. Not in a journal written "
+        "before an opponent could.",
     )
     armour_class: int
     current_hit_points: int
