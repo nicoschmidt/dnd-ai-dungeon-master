@@ -11,13 +11,15 @@ table sees.
 """
 
 from collections.abc import Set
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
+from itertools import count as counting_from
 
 from ..adventure.library import playable
 from ..adventure.models import (
     AssetEntry,
     Encounter as EncounterContent,
     Handout,
+    Monster,
     Npc,
     ReadAloud,
     Secret,
@@ -27,7 +29,7 @@ from ..adventure.repository import AdventureRepository, UnknownContent
 from ..adventure.showing import Showable, image_of, portrait_of, revealed_item, shown_images
 from ..adventure.stat_block import in_words
 from ..rules import attacks, damage, healing, saving_throws
-from ..rules.dice import RollRecord, roll_d20, roll_expression
+from ..rules.dice import RandomSource, RollRecord, roll_d20, roll_expression, shuffled
 from ..rules.encounter import (
     CharacterStatus,
     OpponentStatus,
@@ -245,9 +247,18 @@ def _met(state: SessionState, person: Npc) -> Acquaintance | None:
 def _rename_opponent(context: ToolContext, person: Npc, name: str) -> None:
     """In a fight, the person has the name the party knows them by."""
     state = context.state
-    opponent = next((o for o in state.opponents if o.person == person.id), None)
-    if opponent is None or state.encounter is None:
+    if state.encounter is None:
         return
+    opponent = next((o for o in state.opponents if o.person == person.id), None)
+    # Who is in disguise is nobody the party knows, until they show themselves.
+    if opponent is not None and opponent.seen_as is None:
+        _rename(context, opponent, name)
+
+
+def _rename(context: ToolContext, opponent: OpponentState, name: str) -> None:
+    """The table has the opponent under this name from now on, in the turn order too."""
+    state = context.state
+    assert state.encounter is not None  # only called in a fight
     opponent.name = name
     state.encounter.opponents = _public(context)
     for place in state.encounter.turn_order:
@@ -442,6 +453,8 @@ def _public(context: ToolContext) -> list[EncounterOpponent]:
 
 
 def _portrait_of_opponent(adventure: AdventureRepository, opponent: OpponentState) -> str | None:
+    if opponent.seen_as is not None:
+        return portrait_of(adventure, opponent.seen_as)
     own = portrait_of(adventure, adventure.npc(opponent.person)) if opponent.person else None
     return own or portrait_of(adventure, opponent.monster)
 
@@ -546,60 +559,101 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
         here = [context.adventure.npc(id) for id in found.area.npcs] if found.area else []
     else:
         assert args.opponents is not None  # the schema asks for one of the two
-        listed = [group.monster for group in args.opponents]
-        twice = sorted({m for m in listed if listed.count(m) > 1})
+        listed = [(group.monster, group.seen_as) for group in args.opponents]
+        twice = sorted({kind[0] for kind in listed if listed.count(kind) > 1})
         if twice:
             return ToolResult.refused(
                 f"List each monster once, with how many of it there are: {', '.join(twice)}."
             )
-        counts = {group.monster: group.count for group in args.opponents}
-    groups = []
-    for monster_id, count in counts.items():
+        counts = {(group.monster, group.seen_as): group.count for group in args.opponents}
+    kinds: list[_Kind] = []
+    for (monster_id, seen_as), count in counts.items():
         try:
-            groups.append((context.adventure.monster(monster_id), count))
+            monster = context.adventure.monster(monster_id)
+            look = context.adventure.monster(seen_as) if seen_as else monster
         except UnknownContent as error:
             return ToolResult.refused(str(error))
+        kinds += [_Kind(monster, look)] * count
 
     opponents: list[OpponentState] = []
-    for monster, count in groups:
-        people = [person for person in here if person.stat_block == monster.id]
-        for n in range(1, count + 1):
-            numbered = count > 1
-            name = f"{monster.name} {n}" if numbered else monster.name
-            person = people[n - 1] if n <= len(people) else None
+    people = list(here)
+    for alike in _by_look(kinds, context.dice):
+        numbered = len(alike) > 1
+        for n, kind in enumerate(alike, start=1):
+            monster, look = kind.monster, kind.look
+            name = f"{look.name} {n}" if numbered else look.name
+            person = next((p for p in people if p.stat_block == monster.id), None)
             if person is not None:
-                name = _met_in_fight(state, person, monster.name)
+                people.remove(person)
+                if not kind.disguised:
+                    name = _met_in_fight(state, person, monster.name)
             initiative = roll_d20(context.dice, f"{name}: initiative", monster.dexterity_modifier)
             rolls.append(initiative)
             opponents.append(
                 OpponentState(
-                    id=f"{monster.id}-{n}" if numbered else monster.id,
+                    id=f"{look.id}-{n}" if numbered else look.id,
                     name=name,
                     monster=monster,
                     current_hit_points=monster.hit_points,
                     initiative=initiative,
                     person=person.id if person else None,
+                    seen_as=look if kind.disguised else None,
                 )
             )
     state.opponents = opponents
     state.initiative = {}
     state.encounter = Encounter(opponents=_public(context))
+    disguises = any(o.seen_as for o in opponents)
     return ToolResult.done(
         opponents=[
             {
                 "id": o.id,
                 "name": o.name,
+                **({"really": o.monster.id} if disguises else {}),
                 **({"person": o.person} if o.person else {}),
                 "attacks": [a.name for a in o.monster.attacks],
                 "attacks_per_turn": o.monster.attacks_per_turn,
             }
             for o in opponents
         ],
-        monsters={monster.id: in_words(monster) for monster, _ in groups},
+        monsters={kind.monster.id: in_words(kind.monster) for kind in kinds},
         waiting_for_initiative=[c.name for c in state.party],
         rolls=_rolls(*rolls),
-        note=FIGHT_BEGINS_NOTE,
+        note=f"{FIGHT_BEGINS_NOTE} {IN_DISGUISE_NOTE}" if disguises else FIGHT_BEGINS_NOTE,
     )
+
+
+@dataclass(frozen=True)
+class _Kind:
+    """What an opponent is, and the monster it looks like: itself, unless it is in disguise."""
+
+    monster: Monster
+    look: Monster
+
+    @property
+    def disguised(self) -> bool:
+        return self.look.id != self.monster.id
+
+
+def _by_look(kinds: list[_Kind], dice: RandomSource) -> list[list[_Kind]]:
+    """The opponents that look the same together, as they are listed and numbered.
+
+    Where some of them are in disguise, their order is drawn, so that it does not say who.
+    """
+    looks: dict[str, list[_Kind]] = {}
+    for kind in kinds:
+        looks.setdefault(kind.look.id, []).append(kind)
+    return [
+        shuffled(dice, alike) if len({kind.monster.id for kind in alike}) > 1 else alike
+        for alike in looks.values()
+    ]
+
+
+IN_DISGUISE_NOTE = (
+    "Some of them are in disguise: the players' screen has each under its name here, and only "
+    "you know what it really is, a monster id. Keep that to yourself, and speak of each as what "
+    "it looks like, until you call opponent_shows_itself."
+)
 
 
 FIGHT_BEGINS_NOTE = (
@@ -623,12 +677,13 @@ def _met_in_fight(state: SessionState, person: Npc, seen_as: str) -> str:
 
 def _counted(
     context: ToolContext, encounter: EncounterContent, party_size: int, rolls: list[RollRecord]
-) -> dict[str, int]:
+) -> dict[tuple[str, str | None], int]:
     """How many of each monster the encounter has for the party: a dice count is rolled.
 
-    A monster listed twice counts once, with both counts added up.
+    By the monster's id and what it is seen as. One listed twice counts once, with both
+    counts added up.
     """
-    counts: dict[str, int] = {}
+    counts: dict[tuple[str, str | None], int] = {}
     for opponent in encounter.opponents_for(party_size):
         count = opponent.count_for(party_size)
         if isinstance(count, str):
@@ -636,7 +691,8 @@ def _counted(
             roll = roll_expression(context.dice, f"{name}: how many", count)
             rolls.append(roll)
             count = roll.total
-        counts[opponent.monster] = counts.get(opponent.monster, 0) + count
+        kind = (opponent.monster, opponent.seen_as)
+        counts[kind] = counts.get(kind, 0) + count
     return counts
 
 
@@ -713,6 +769,53 @@ def opponent_leaves(context: ToolContext, args: schemas.OpponentLeaves) -> ToolR
 NOBODY_STANDS_NOTE = (
     "No opponent is left in the fight. If nothing else keeps it going, call end_encounter."
 )
+
+
+def opponent_shows_itself(
+    context: ToolContext, args: schemas.OpponentShowsItself
+) -> ToolResult:
+    """End a disguise: the table has the opponent's own name and portrait from now on.
+
+    Also for one that is down or has left, since a creature may change back when it falls.
+    """
+    state = context.state
+    opponent = _opponent(state, args.opponent_id)
+    if isinstance(opponent, ToolResult):
+        return opponent
+    if opponent.seen_as is None:
+        return ToolResult.refused(
+            f"{opponent.name} is not in disguise: the players already see what it is."
+        )
+    looked_like = opponent.name
+    opponent.seen_as = None
+    if opponent.person is None:
+        name = _free_name(state, opponent.monster.name)
+    else:
+        person = context.adventure.npc(opponent.person)
+        name = _met_in_fight(state, person, opponent.monster.name)
+    _rename(context, opponent, name)
+    turn = _turn_goes_on(state).get("note")
+    return ToolResult.done(
+        id=opponent.id,
+        looked_like=looked_like,
+        shown_as=name,
+        picture_shown=_portrait_of_opponent(context.adventure, opponent) is not None,
+        note=f"{SHOWN_NOTE} {turn}" if turn else SHOWN_NOTE,
+    )
+
+
+SHOWN_NOTE = "Tell the change in this same answer: the players' screen shows it already."
+
+
+def _free_name(state: SessionState, name: str) -> str:
+    """The monster's name, numbered when another opponent has it already.
+
+    From the names the table has, so a number never tells that more are still in disguise.
+    """
+    taken = {o.name for o in state.opponents}
+    if not taken & {name, f"{name} 1"}:
+        return name
+    return next(free for n in counting_from(2) if (free := f"{name} {n}") not in taken)
 
 
 def end_encounter(context: ToolContext, args: schemas.EndEncounter) -> ToolResult:

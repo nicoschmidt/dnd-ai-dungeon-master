@@ -205,6 +205,11 @@ class Opponent(_Content):
             "or a number per character (since 1.1)."
         ),
     )
+    seen_as: Id | None = Field(
+        default=None,
+        description="The monster it looks like until it shows itself, for one in disguise "
+        "(since 1.4).",
+    )
 
     def count_for(self, party_size: int) -> int | str:
         """How many of this opponent there are for a party of that size.

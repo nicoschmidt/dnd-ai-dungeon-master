@@ -470,6 +470,20 @@
           "default": 1,
           "description": "A number, a dice expression rolled when the encounter starts, or a number per character (since 1.1).",
           "title": "Count"
+        },
+        "seen_as": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The monster it looks like until it shows itself, for one in disguise (since 1.4).",
+          "title": "Seen As"
         }
       },
       "required": [

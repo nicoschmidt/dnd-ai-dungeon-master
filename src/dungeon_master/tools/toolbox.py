@@ -198,7 +198,8 @@ class ToolBox:
                 Opponent(
                     id=o.id,
                     monster=o.monster.id,
-                    name=o.name,
+                    name=o.monster.name if o.seen_as else o.name,
+                    seen_as=o.name if o.seen_as else None,
                     armour_class=o.monster.armour_class,
                     current_hit_points=o.current_hit_points,
                     max_hit_points=o.monster.hit_points,

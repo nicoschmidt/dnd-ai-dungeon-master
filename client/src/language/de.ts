@@ -267,6 +267,7 @@ export const de: Strings = {
     seed: (seed) => `Seed ${seed}`,
     opponent: 'Gegner',
     noOpponent: 'Noch kein Kampf.',
+    seenAs: (name) => `zu sehen als ${name}`,
     armourClass: 'Rüstungsklasse',
     hitPoints: 'Trefferpunkte',
     initiative: 'Initiative',

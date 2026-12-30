@@ -162,8 +162,9 @@ a picture in the same way, as `shown`
 ([the event contract](event-contract.md#the-dungeon-masters-tools)). The page then
 fetches the image from `GET /api/session/assets/{id}`, which serves nothing the
 table may not see yet. The same route serves the portraits: an opponent's from the
-start of its fight, and a person's from the first meeting, when the dungeon master introduces them, which
-the table learns from `people_updated`.
+start of its fight, or from when it shows itself if it was in disguise, and a
+person's from the first meeting, when the dungeon master introduces them, which the
+table learns from `people_updated`.
 
 When the party goes into an area, the dungeon master calls `enter_area`, and the table
 gets [the players' map](event-contract.md#the-players-map) as `sketch_updated`.
@@ -307,7 +308,8 @@ What the steps mean:
 - **11:** the turn prompt is the declared action, or the opening, and how things
   stand: the party with its hit points and conditions; in a running fight every
   opponent with its id, whether it is standing, down or has left, its hit points, its
-  conditions and the attacks it has made in this turn, and how many are standing;
+  conditions, the attacks it has made in this turn and, if it is in disguise, what it
+  really is, and how many are standing;
   the round, whose turn it is, and that only `end_turn` ends it, after which every
   opponent that follows acts in the same answer; the people whose name the party does
   not know yet; and the area the party is in. The opponents' numbers are marked as

@@ -469,6 +469,14 @@ class _Checker:
             for at, opponents in lists:
                 for o, opponent in enumerate(opponents):
                     self._ref(entry, opponent.monster, "monster", f"{at}[{o}].monster")
+                    self._ref(entry, opponent.seen_as, "monster", f"{at}[{o}].seen_as")
+                    if opponent.seen_as == opponent.monster:
+                        self.add(entry.file, f"{at}[{o}].seen_as: a disguise is another monster")
+                    if opponent.seen_as is not None and self._declares_before("1.4"):
+                        self.add(
+                            entry.file,
+                            f"{at}[{o}].seen_as: an opponent in disguise needs schema_version 1.4",
+                        )
                     if isinstance(opponent.count, PerCharacter) and self._declares_before("1.1"):
                         self.add(
                             entry.file,

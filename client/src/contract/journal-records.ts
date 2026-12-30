@@ -706,7 +706,14 @@ export interface Opponent {
    * The monster's id in the adventure.
    */
   monster: string
+  /**
+   * As the table reads it, or what it really is while in disguise.
+   */
   name: string
+  /**
+   * The name the table reads while it is in disguise.
+   */
+  seen_as: string | null
   armour_class: number
   current_hit_points: number
   max_hit_points: number

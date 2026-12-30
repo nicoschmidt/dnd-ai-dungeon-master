@@ -156,6 +156,15 @@ hit, damaged or given a condition. While there is only one opponent, "opponent" 
 names it. An opponent at 0 hit points is down: it takes no more turns, and the \
 turn order passes over it.
 
+An opponent can be in disguise: the adventure lists it as seen as another creature, and \
+the players' screen has it under that creature's name and picture. Only you are told what \
+it really is. Before the fight and in it, speak of it as what it looks like, and give no \
+hint beyond what the characters could notice. When it changes shape, or its disguise ends in \
+another way, call opponent_shows_itself and tell the change in the fiction in the same \
+answer. Changing shape costs what its stat block says, such as an action. If it falls and \
+its stat block says that it changes back, call the tool then too, before you end the fight. \
+In a fight that you put together from monster ids yourself, give seen_as for one in disguise.
+
 A character at 0 hit points is unconscious and dying. The death saving throws are \
 the player's, on their sheet: on each of the character's turns, ask for a d20 and \
 end the turn. 10 or more is a success, less a failure, a natural 1 two failures, \
@@ -578,7 +587,9 @@ def _opponent(adventure: AdventureRepository, opponent: Opponent) -> str:
         plus = f" plus {count.plus}" if count.plus else ""
         count = f"{count.per_character} per character{plus}{most}"
     name = adventure.monster(opponent.monster).name
-    return f"{count} × {name} (monster id {opponent.monster})"
+    look = adventure.monster(opponent.seen_as).name if opponent.seen_as else None
+    disguise = f", in disguise, seen as {look} (monster id {opponent.seen_as})" if look else ""
+    return f"{count} × {name} (monster id {opponent.monster}){disguise}"
 
 
 RECAP = """\
@@ -749,10 +760,15 @@ def _opponents(opponents: Sequence[OpponentState]) -> list[str]:
     for o in opponents:
         attacks = f", attacks made this turn: {o.attacks_this_turn}" if o.attacks_this_turn else ""
         conditions = f", {', '.join(o.conditions)}" if o.conditions else ""
+        disguise = f", in disguise, really {o.monster.name}" if o.seen_as else ""
         stands = "down" if o.down else "has left the fight" if o.left else "standing"
         lines.append(
-            f"- {o.name} (id {o.id}): {stands}, "
+            f"- {o.name} (id {o.id}){disguise}: {stands}, "
             f"{o.current_hit_points}/{o.monster.hit_points} HP{conditions}{attacks}"
+        )
+    if any(o.seen_as for o in opponents):
+        lines.append(
+            "Who is in disguise is for you alone too, until you call opponent_shows_itself."
         )
     return lines
 

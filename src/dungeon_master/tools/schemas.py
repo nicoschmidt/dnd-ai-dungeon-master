@@ -33,6 +33,11 @@ class Arguments(BaseModel):
 class OpponentsOfAKind(Arguments):
     monster: str = Field(description="The monster's id in the adventure.")
     count: int = Field(default=1, ge=1, le=30, description="How many of it there are.")
+    seen_as: str | None = Field(
+        default=None,
+        description="Only for one in disguise: the id of the monster it looks like. The "
+        "players' screen shows it as that until opponent_shows_itself.",
+    )
 
 
 class StartEncounter(Arguments):
@@ -136,6 +141,12 @@ class EndTurn(Arguments):
 class OpponentLeaves(Arguments):
     opponent_id: str = Field(
         default=OPPONENT, description="The opponent who leaves. " + OPPONENT_DESCRIPTION
+    )
+
+
+class OpponentShowsItself(Arguments):
+    opponent_id: str = Field(
+        default=OPPONENT, description="The opponent in disguise. " + OPPONENT_DESCRIPTION
     )
 
 

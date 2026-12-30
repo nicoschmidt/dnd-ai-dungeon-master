@@ -72,6 +72,12 @@ LISTED = {
                     "area": "Grain store",
                     "opponents": ["Mill Rat"],
                 },
+                {
+                    "encounter": "old-mill/a4/nest",
+                    "place": "area",
+                    "area": "Loft",
+                    "opponents": ["Mill Rat", "Rat Keeper"],
+                },
             ],
         },
     ],

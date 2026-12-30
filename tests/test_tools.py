@@ -37,6 +37,7 @@ NAMED_IN_THE_SPECIFICATION = {
     "introduce_person",
     "roll_on_table",
     "enter_area",
+    "opponent_shows_itself",
     "travel",
     "update_quest",
     "update_plan",

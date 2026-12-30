@@ -111,7 +111,10 @@ class Opponent(BaseModel):
 
     id: str = Field(description="Unique in the encounter: ogre, or mill-rat-2 among several.")
     monster: str = Field(description="The monster's id in the adventure.")
-    name: str
+    name: str = Field(description="As the table reads it, or what it really is while in disguise.")
+    seen_as: str | None = Field(
+        default=None, description="The name the table reads while it is in disguise."
+    )
     armour_class: int
     current_hit_points: int
     max_hit_points: int

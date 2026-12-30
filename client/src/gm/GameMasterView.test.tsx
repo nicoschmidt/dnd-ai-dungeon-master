@@ -100,6 +100,25 @@ describe('the game master view', () => {
     expect(opponent.getByText('prone')).toBeTruthy()
   })
 
+  it('says what an opponent in disguise is, and what it is seen as', async () => {
+    const source = await live()
+
+    act(() =>
+      source.deliver({
+        seq: 900,
+        at: '2026-12-21T19:50:00Z',
+        session_id: 's1',
+        version: 1,
+        type: 'state_event',
+        stream: 'game_master',
+        event: { type: 'opponent_updated', opponent: { ...ogre, seen_as: 'Mill Rat 2' } },
+        tool_call: null,
+      }),
+    )
+
+    expect(screen.getByText('Ogre – seen as Mill Rat 2')).toBeTruthy()
+  })
+
   it('says which opponent has left the fight', async () => {
     const source = await live()
     expect(screen.queryByText('Ogre (gone)')).toBeNull()

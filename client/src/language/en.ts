@@ -277,6 +277,7 @@ export const en = {
     seed: (seed: string) => `seed ${seed}`,
     opponent: 'Opponents',
     noOpponent: 'No encounter yet.',
+    seenAs: (name: string) => `seen as ${name}`,
     armourClass: 'Armour class',
     hitPoints: 'Hit points',
     initiative: 'Initiative',
