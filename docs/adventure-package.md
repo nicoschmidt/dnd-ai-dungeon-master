@@ -119,7 +119,7 @@ what changed.
 
 ```json
 {
-  "schema_version": "1.4",
+  "schema_version": "1.5",
   "id": "the-old-mill",
   "title": "The Old Mill",
   "language": "en",
@@ -135,7 +135,7 @@ what changed.
 }
 ```
 
-`schema_version` is `MAJOR.MINOR`, currently `1.4`. The loader refuses another
+`schema_version` is `MAJOR.MINOR`, currently `1.5`. The loader refuses another
 major and accepts any minor up to its own. A minor version only adds: optional
 fields, or a new shape of a field that files of an earlier minor version cannot
 contain. Either way a file of an earlier minor keeps its meaning. A package
@@ -149,6 +149,7 @@ that.
 | 1.2 | an area's `region` as a list of boxes; a location's `leaving_encounters` |
 | 1.3 | a connection's `direction` |
 | 1.4 | a location's `tables`; a table's `each_row_once`; an opponent's `seen_as` |
+| 1.5 | an attack's `further_damage` |
 
 ### Location — `locations/<id>.json`
 
@@ -397,6 +398,13 @@ A stat block as the book prints it.
 - Every action has `text`. It has `attack` only where the rules core can
   resolve it; a breath weapon or an action that asks for a saving throw stays
   text in v1.
+- An attack that hurts in more than one way has the first damage in its own fields
+  and the rest in `further_damage` (since 1.5), one entry per type. For "5 (1d6 + 2)
+  piercing damage plus 3 (1d6) fire damage":
+  `"further_damage": [{ "damage_dice": 1, "damage_die": 6, "damage_type": "fire" }]`.
+  An entry has a `damage_modifier` only where the book prints one. It is for damage that
+  every hit deals. Damage that a saving throw halves or avoids after the hit stays in the
+  action's `text`.
 - Units sit in the field name (`speed_m`, `reach_m`, `range_m`). A ranged
   attack has `"range_m": { "normal": 9, "long": 36 }`.
 
@@ -514,7 +522,7 @@ content repository calls in its own CI:
    and is not older than the additions the package uses (a count per character
    needs 1.1, several regions for an area or encounters when leaving 1.2, a
    connection's direction 1.3, a location's tables, rows that come up once
-   or an opponent in disguise 1.4).
+   or an opponent in disguise 1.4, damage of a second type 1.5).
 
 `schema_version` is checked first. A package of a version the loader does not
 read gets that one finding and nothing else, because the rest would be noise.

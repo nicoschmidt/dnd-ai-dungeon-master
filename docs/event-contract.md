@@ -517,7 +517,9 @@ the rules core in `src/dungeon_master/rules/`, which decides everything
 [docs/domain/combat.md](domain/combat.md) gives to the code, and write the
 result back. The result the model reads says what happened: damage taken, how
 much the temporary hit points absorbed, failed death saves to mark, the new
-hit points and conditions.
+hit points and conditions. For a hit by `opponent_attack`, `damage_parts` lists each part of
+the damage with its `amount` and `damage_type`, so that a player can halve one the character
+resists. `damage_rolled` is their sum, and it is applied as one hit.
 
 **A refusal is a result, not an error.** It carries a reason the model reads,
 so the dungeon master can correct itself rather than narrate something the

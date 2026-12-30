@@ -294,6 +294,7 @@ class _Checker:
             self._ref_asset(entry, npc.portrait, "portrait", {"portrait"})
         for entry in self.package.of("monster"):
             self._ref_asset(entry, entry.model.portrait, "portrait", {"portrait"})
+            self._attacks(entry)
         for entry in self.package.of("table"):
             self._table(entry)
         for entry in self.package.of("rule"):
@@ -497,6 +498,15 @@ class _Checker:
             return False
         declared = tuple(int(part) for part in manifest.model.schema_version.split("."))
         return declared < tuple(int(part) for part in version.split("."))
+
+    def _attacks(self, entry: Entry[Monster]) -> None:
+        for i, action in enumerate(entry.model.actions):
+            if action.attack and action.attack.further_damage and self._declares_before("1.5"):
+                self.add(
+                    entry.file,
+                    f"actions[{i}].attack.further_damage: damage of a second type needs "
+                    "schema_version 1.5",
+                )
 
     def _quest(self, entry: Entry[Quest]) -> None:
         quest = entry.model

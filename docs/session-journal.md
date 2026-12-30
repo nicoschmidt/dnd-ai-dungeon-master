@@ -148,7 +148,10 @@ Every roll the code made, complete enough to check by hand: `tool_call` (the
 `seq` of the call that rolled), `purpose`, `expression`, `dice` (every die as
 it fell), `kept` (the dice that counted, after advantage or disadvantage, or on
 a table the last roll, when earlier ones showed a row that had come up),
-`modifier`, `mode` and `total`.
+`modifier`, `mode` and `total`. An attack that deals damage of several types has one
+`roll` for each, with the type in its `purpose`, such as `Hot Lantern: fire damage`. The
+`tool_call`'s `result` names each part in `damage_parts`, with its `amount` and
+`damage_type`.
 
 ### `state_event`
 

@@ -57,9 +57,11 @@ as the format describes them:
    language and wording. Do not squeeze it into a field that means something
    else, and do not invent a field. List it in your report.
 5. **Stat blocks** become monster files. Their numbers are the printed
-   numbers. The derived values the engine computes (ability modifiers, attack
-   bonuses from scores) are not checked against the print here; list any you
-   notice disagreeing.
+   numbers. Where a hit deals damage of a second type ("plus 3 (1d6) fire
+   damage"), it goes into the attack's `further_damage`, unless a saving throw
+   halves or avoids it: then it stays in the action's text. The derived values
+   the engine computes (ability modifiers, attack bonuses from scores) are not
+   checked against the print here; list any you notice disagreeing.
 6. **Ids** are lowercase ASCII slugs, transliterated, unique as the format
    requires. Areas take their printed label (`a3`). Read-aloud blocks are
    named after their purpose (`enter`, `found`), not numbered.

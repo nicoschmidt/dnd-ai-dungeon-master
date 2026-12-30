@@ -50,6 +50,27 @@
         "damage_modifier": 0,
         "damage_type": "bludgeoning"
       }
+    },
+    {
+      "name": "Hot Lantern",
+      "text": [
+        "Melee Attack Roll: +3, reach 1.5 m. Hit: 3 (1d4 + 1) Bludgeoning damage plus 3 (1d6) Fire damage."
+      ],
+      "attack": {
+        "attack_bonus": 3,
+        "reach_m": 1.5,
+        "damage_dice": 1,
+        "damage_die": 4,
+        "damage_modifier": 1,
+        "damage_type": "bludgeoning",
+        "further_damage": [
+          {
+            "damage_dice": 1,
+            "damage_die": 6,
+            "damage_type": "fire"
+          }
+        ]
+      }
     }
   ],
   "description": [
