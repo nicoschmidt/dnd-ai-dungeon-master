@@ -32,6 +32,8 @@ system holds at all.
 | --- | --- |
 | Does the player's attack hit the opponent? | **Code**, against the opponent's hidden armour class |
 | Does the opponent's attack hit a character? | **Code**, which rolls for the opponent |
+| How much damage a trap, a hazard or an opponent's spell rolls | **Code**, with the dice the text gives |
+| Who is in reach of it, and whether a saving throw ended it, halved it or did nothing | **Model**, from the fiction and the reported totals |
 | How much damage, after resistances, temporary hit points and the 0 HP rule? | **Code** |
 | Does the opponent succeed on a saving throw? | **Code**, which rolls for the opponent |
 | Turn order | **Code**, from the reported and rolled initiative |
@@ -60,8 +62,9 @@ for the rest of the session. A player's word changes nothing in the code column.
   result when it is a 1 or a 20. A player may let the table screen roll a die
   at their click; that roll is still the player's, and reaches the model as
   text like any other (`d20: 14 + 5 = 19`).
-- The code rolls for the opponent. It never rolls for a player character. Outside a
-  fight it also rolls on the adventure's tables.
+- The code rolls for the opponent. It never rolls for a player character. It also
+  rolls [the damage of an effect](#damage-that-comes-from-no-attack), in a fight and
+  outside one, and outside a fight on the adventure's tables.
 - Every roll the code makes is a record: purpose, dice expression, the
   individual dice, the modifier, the total, and the mode (normal, advantage,
   disadvantage). It goes to the session journal and the game master view
@@ -265,7 +268,33 @@ Applied by the code, in this order, whoever the target is:
 3. **Temporary hit points** absorb damage first.
 4. **Current hit points** take the rest, never below 0.
 
-At 0 hit points:
+### Damage that comes from no attack
+
+A trap, a hazard, a spell or a breath has no attack roll, but its damage is rolled all the
+same, and by the code. The dungeon master calls `effect_damage` with what the damage comes
+from, its dice, its type, and everyone it reaches:
+
+- **One effect is one call and one roll**, whomever it reaches. For each target the model
+  says whether it takes all of it, half or nothing. The code halves, rounding down.
+- **The saving throws come first.** A player rolls for their character and reports the total,
+  and the model compares it with the difficulty class. For an opponent the code rolls, through
+  `opponent_saving_throw`.
+- **It works in a fight and outside one**, and on anybody's turn: a trap has none. It is not
+  one of an opponent's attacks, and does not count as one.
+- **The dice come from the text**, never the average printed beside them. Where a text has
+  none, the model chooses dice, not a number.
+- **The code refuses what cannot be an effect's dice**: a die that does not exist, no dice or
+  more than 40, more than 100 added. It also refuses a target that is dead, down, out of the
+  fight, unknown or named twice. Every target is checked before the dice fall, so after a
+  refusal nobody is hurt.
+- An effect of two types is one call for each, the second without those who fell at the first.
+
+From there on it is damage like any other, by the rules above and below. A character's
+resistance is on the sheet, so the model gives the difference back as healing, as for an
+opponent's attack. Damage that a player rolls, such as their own spell's, goes through
+`apply_damage`.
+
+### At 0 hit points
 
 - **An opponent** is down. Whether it dies, collapses or surrenders is
   narration. It takes no more turns, and the code refuses its attacks and
@@ -370,6 +399,7 @@ follows the table above.
 | `opponent_saving_throw` | nothing | returns success or failure |
 | `opponent_attack` | the target character | rolls, compares, applies damage |
 | `apply_damage` | the target | player-reported damage; halving on a save is a flag |
+| `effect_damage` | everyone the effect reaches | rolls once, applies all, half or nothing to each; bound to no turn and no count of attacks |
 | `heal` | a character | capped at the maximum; clears `unconscious`, `stable` |
 | `set_temporary_hit_points` | a character | keeps the higher value |
 | `add_condition`, `remove_condition` | the target | |

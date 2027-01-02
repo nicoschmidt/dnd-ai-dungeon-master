@@ -29,7 +29,14 @@ from ..adventure.repository import AdventureRepository, UnknownContent
 from ..adventure.showing import Showable, image_of, portrait_of, revealed_item, shown_images
 from ..adventure.stat_block import in_words
 from ..rules import attacks, damage, healing, saving_throws
-from ..rules.dice import RandomSource, RollRecord, roll_d20, roll_expression, shuffled
+from ..rules.dice import (
+    RandomSource,
+    RollRecord,
+    roll_d20,
+    roll_effect,
+    roll_expression,
+    shuffled,
+)
 from ..rules.encounter import (
     CharacterStatus,
     OpponentStatus,
@@ -1014,43 +1021,108 @@ def opponent_attack(context: ToolContext, args: schemas.OpponentAttack) -> ToolR
 
 
 def apply_damage(context: ToolContext, args: schemas.ApplyDamage) -> ToolResult:
-    state = context.state
-    character = state.character(args.target)
-    if character is None:
-        opponent = _standing(state, args.target)
-        if isinstance(opponent, ToolResult):
-            return _not_a_character(state, args.target, opponent)
-        result = damage.apply_damage(
-            damage.HitPoints(opponent.current_hit_points, opponent.monster.hit_points),
-            set(opponent.conditions),
-            args.amount,
-            args.damage_type,
-            kind="opponent",
-            defences=opponent.monster.defences,
-            halved_on_save=args.halved_on_save,
-            critical=args.critical,
-        )
-        if isinstance(result, Refused):
-            return ToolResult.refused(result.reason)
-        opponent.current_hit_points = result.hit_points.current
-        assert state.encounter is not None
-        state.encounter.opponents = _public(context)
-        return ToolResult.done(
-            damage_taken=result.taken, **_state_of_opponent(opponent), **_turn_goes_on(state)
-        )
-
-    result = _damage_character(
-        character,
+    target = _damageable(context.state, args.target)
+    if isinstance(target, ToolResult):
+        return target
+    report = _damage(
+        context,
+        target,
         args.amount,
         args.damage_type,
         halved_on_save=args.halved_on_save,
         critical=args.critical,
     )
-    if isinstance(result, Refused):
-        return ToolResult.refused(result.reason)
+    if isinstance(report, Refused):
+        return ToolResult.refused(report.reason)
+    return ToolResult.done(**report, **_turn_goes_on(context.state))
+
+
+def effect_damage(context: ToolContext, args: schemas.EffectDamage) -> ToolResult:
+    """Roll an effect's damage once, and apply it to everyone it reaches.
+
+    All or nothing: every target is checked before the dice fall, so a refusal leaves nobody
+    hurt and the same call can be made again, corrected.
+    """
+    state = context.state
+    reached: list[tuple[Character | OpponentState, schemas.EffectTarget]] = []
+    for named in args.targets:
+        target = _damageable(state, named.target)
+        if isinstance(target, ToolResult):
+            return ToolResult.refused(f"{target.reason} {NOBODY_HURT}")
+        if "dead" in target.conditions:
+            return ToolResult.refused(f"{target.name} is dead. {NOBODY_HURT}")
+        if any(target is other for other, _ in reached):
+            return ToolResult.refused(f"{target.name} is named twice. {NOBODY_HURT}")
+        reached.append((target, named))
+    roll = roll_effect(context.dice, f"{args.source}: {args.damage_type} damage", args.dice)
+    if isinstance(roll, Refused):
+        return ToolResult.refused(f"{roll.reason} {NOBODY_HURT}")
+
+    amount = max(0, roll.total)
+    reports = []
+    for target, named in reached:
+        report = _damage(
+            context,
+            target,
+            0 if named.takes == "nothing" else amount,
+            args.damage_type,
+            halved_on_save=named.takes == "half",
+        )
+        assert not isinstance(report, Refused)  # alive, and the amount is not negative
+        reports.append({"takes": named.takes} | report)
     return ToolResult.done(
-        **_damage_report(result), **_state_of(character), **_turn_goes_on(state)
+        source=args.source,
+        damage_rolled=amount,
+        damage_type=args.damage_type,
+        targets=reports,
+        rolls=_rolls(roll),
+        **_turn_goes_on(state),
     )
+
+
+NOBODY_HURT = "Nothing was rolled, and nobody took damage."
+
+
+def _damageable(state: SessionState, target: str) -> Character | OpponentState | ToolResult:
+    """Whom damage can be applied to: a character, or an opponent still in the fight."""
+    character = state.character(target)
+    if character is not None:
+        return character
+    opponent = _standing(state, target)
+    if isinstance(opponent, ToolResult):
+        return _not_a_character(state, target, opponent)
+    return opponent
+
+
+def _damage(
+    context: ToolContext,
+    target: Character | OpponentState,
+    amount: int,
+    damage_type: damage.DamageType,
+    **flags: bool,
+) -> dict | Refused:
+    """Apply damage to a character or an opponent: what it did, and how the target is now."""
+    if isinstance(target, Character):
+        result = _damage_character(target, amount, damage_type, **flags)
+        if isinstance(result, Refused):
+            return result
+        return _damage_report(result) | _state_of(target)
+    result = damage.apply_damage(
+        damage.HitPoints(target.current_hit_points, target.monster.hit_points),
+        set(target.conditions),
+        amount,
+        damage_type,
+        kind="opponent",
+        defences=target.monster.defences,
+        **flags,
+    )
+    if isinstance(result, Refused):
+        return result
+    target.current_hit_points = result.hit_points.current
+    encounter = context.state.encounter
+    assert encounter is not None  # an opponent is only found in a fight
+    encounter.opponents = _public(context)
+    return {"damage_taken": result.taken} | _state_of_opponent(target)
 
 
 def _not_a_character(state: SessionState, target: str, refusal: ToolResult) -> ToolResult:

@@ -26,6 +26,7 @@ NAMED_IN_THE_SPECIFICATION = {
     "opponent_saving_throw",
     "opponent_attack",
     "apply_damage",
+    "effect_damage",
     "heal",
     "set_temporary_hit_points",
     "add_condition",

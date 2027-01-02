@@ -64,6 +64,14 @@ TOOLS: tuple[ToolSpec, ...] = (
         handlers.apply_damage,
     ),
     ToolSpec(
+        "effect_damage",
+        "Roll the damage of an effect that has no attack roll, and apply it: a trap, a hazard, "
+        "an opponent's spell or breath. One call and one roll for everyone it reaches, in a "
+        "fight or outside one. Have the saving throws made first.",
+        schemas.EffectDamage,
+        handlers.effect_damage,
+    ),
+    ToolSpec(
         "heal",
         "Heal a character by the amount the player reported. Never above the maximum.",
         schemas.Heal,
