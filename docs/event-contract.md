@@ -445,10 +445,19 @@ as the session knows, so that the next call is not forgotten.
 the party sets out: from then on the party counts as being there, on the way first, then
 arriving, and is in no area until `enter_area` says so. An encounter when leaving therefore
 comes before the call, one on the way after it. The result has what the adventure says of
-`the_way`, and at a place the party knows, what is `already_revealed` and the `areas_known`.
+`the_way`, and at a place the party knows, what is `already_revealed`, the `areas_known` and the `encounters_played`, each with its outcome.
 The tool refuses a location that does not exist, one with nothing to play, one that is not a
 place of this game, the one the party is at, and any while a fight is running. The players'
 map becomes that of the new place, and on the way back the earlier one returns.
+
+**An encounter of the adventure is played once, unless there is a reason.** When a fight that
+`start_encounter` began by its path ends, the session keeps the path and the outcome; one put
+together from monster ids leaves nothing. Every turn's prompt names the encounters of the
+party's location that were played and how each ended, those on the way there and when leaving
+included. `start_encounter` refuses one that ended with `opponent_defeated`. One that ended in
+another way can start again, and then has all its opponents. Whether they are back, the dungeon
+master decides by the fiction. Of an encounter played twice, the last outcome counts. The
+table gets nothing of this: a path would tell what the adventure holds.
 
 **What belongs to another place is refused.** `reveal`, `enter_area` and
 `start_encounter` by its path take only what is at the party's location, and name `travel`

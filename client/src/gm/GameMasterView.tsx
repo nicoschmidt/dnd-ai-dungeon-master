@@ -9,6 +9,7 @@ import {
   type RowsDrawn,
   type SceneBlock,
   type SceneCheck,
+  type SceneEncounter,
   type SceneStarted,
 } from '../contract/journal.ts'
 import { useStrings } from '../language/strings.ts'
@@ -19,6 +20,7 @@ import {
   initialGameMasterState,
   tokens,
   type Discovery,
+  type Ending,
   type QuestStep,
   type ToolCallEntry,
   type TurnEntry,
@@ -77,7 +79,9 @@ function LiveView() {
       </div>
       <div className="gm-log">
         {state.quest && <QuestPanel quest={state.quest} steps={state.questSteps} />}
-        {state.scene && <ScenePanel scene={state.scene} discovered={state.discovered} />}
+        {state.scene && (
+          <ScenePanel scene={state.scene} discovered={state.discovered} played={state.played} />
+        )}
         <TablesPanel tables={Object.values(state.drawn)} />
         <TurnsPanel turns={state.turns} />
         <CallsPanel calls={state.calls} />
@@ -183,14 +187,16 @@ function QuestPanel({ quest, steps }: { quest: QuestStarted; steps: QuestStep[] 
   )
 }
 
-// The scene's read-aloud blocks, secrets and secret ways, grouped by area in
-// the package's order, each marked discovered or not. Read-only.
+// The scene's read-aloud blocks, secrets, secret ways and encounters, grouped by
+// area in the package's order, each marked discovered or played, or not. Read-only.
 function ScenePanel({
   scene,
   discovered,
+  played,
 }: {
   scene: SceneStarted
   discovered: Record<string, Discovery>
+  played: Record<string, Ending>
 }) {
   const t = useStrings()
   const areaName = (path: string) => {
@@ -202,6 +208,11 @@ function ScenePanel({
       <h2 id="gm-scene" className="eyebrow">
         {t.gm.scene(scene.name)}
       </h2>
+      {scene.on_the_way.length > 0 && (
+        <SceneGroup title={t.gm.onTheWay}>
+          <EncounterEntries encounters={scene.on_the_way} played={played} />
+        </SceneGroup>
+      )}
       {scene.arrival.length > 0 && (
         <SceneGroup title={t.gm.arrival}>
           {scene.arrival.map((block) => (
@@ -210,7 +221,10 @@ function ScenePanel({
         </SceneGroup>
       )}
       {scene.areas
-        .filter((a) => a.read_aloud.length + a.secrets.length + a.connections.length > 0)
+        .filter(
+          (a) =>
+            a.read_aloud.length + a.secrets.length + a.connections.length + a.encounters.length > 0,
+        )
         .map((area) => (
           <SceneGroup key={area.path} title={areaTitle(area)}>
             {area.read_aloud.map((block) => (
@@ -253,10 +267,46 @@ function ScenePanel({
                 </p>
               </SceneEntry>
             ))}
+            <EncounterEntries encounters={area.encounters} played={played} />
           </SceneGroup>
         ))}
+      {scene.leaving.length > 0 && (
+        <SceneGroup title={t.gm.leaving}>
+          <EncounterEntries encounters={scene.leaving} played={played} />
+        </SceneGroup>
+      )}
     </section>
   )
+}
+
+// Each encounter, set apart until it was played, then with how it ended.
+function EncounterEntries({
+  encounters,
+  played,
+}: {
+  encounters: SceneEncounter[]
+  played: Record<string, Ending>
+}) {
+  const t = useStrings()
+  return encounters.map(({ path, trigger }) => {
+    const ending = played[path]
+    return (
+      <SceneEntry
+        key={path}
+        kind={t.gm.encounter}
+        path={path}
+        discovery={ending}
+        how={ending && t.gm.played(t.gm.outcomes[ending.outcome])}
+        pending={t.gm.notPlayed}
+      >
+        {trigger.length > 0 && (
+          <p className="gm-empty">
+            {t.gm.when}: {trigger.join(' ')}
+          </p>
+        )}
+      </SceneEntry>
+    )
+  })
 }
 
 function SceneGroup({ title, children }: { title: string; children: ReactNode }) {
@@ -284,18 +334,20 @@ function BlockEntry({ block, discovery }: { block: SceneBlock; discovery?: Disco
   )
 }
 
-// One discoverable entry: set apart until it is revealed, then with when and
-// by which call.
+// One entry: set apart until it is revealed or played, then with when and by
+// which call, or with `how`.
 function SceneEntry({
   kind,
   path,
   discovery,
+  how,
   pending,
   children,
 }: {
   kind: string
   path: string
   discovery?: Discovery
+  how?: string
   pending?: string
   children: ReactNode
 }) {
@@ -307,7 +359,7 @@ function SceneEntry({
         <span className="gm-code">{path}</span>
         {discovery ? (
           <span className="gm-discovered">
-            {discovery.toolCall !== null && t.gm.revealedBy(discovery.toolCall)}{' '}
+            {how ?? (discovery.toolCall !== null && t.gm.revealedBy(discovery.toolCall))}{' '}
             <time dateTime={discovery.at}>{clock(discovery.at)}</time>
           </span>
         ) : (

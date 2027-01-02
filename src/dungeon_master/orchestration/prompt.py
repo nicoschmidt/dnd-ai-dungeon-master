@@ -10,7 +10,7 @@ nowhere else (ADR-0011, point 12). For now it holds every place of the game.
 tool returns.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from ..adventure.builtin import ITERATION_001
 from ..adventure.models import (
@@ -39,6 +39,7 @@ from ..events.contract import (
     TurnStarted,
 )
 from ..events.story import StoryEvent
+from ..rules.encounter import Outcome
 from ..saves import Game
 from ..session.party import Character
 from ..session.state import (
@@ -237,6 +238,13 @@ monsters: the code counts its opponents for this party, so the number listed her
 may not be the number that comes. A fight that breaks out before that has only the \
 creatures that take part, by their monster ids; the encounter stays as it is until its \
 "starts when" comes true.
+- An encounter that was played is over. Every turn names those of the place the party is at, \
+the one on the way there and the one when leaving included, with how each ended; so does \
+travel, for the place it leads to. One whose opponents were defeated does not come again. One \
+that ended in another way comes again only when the fiction brings its opponents back and you \
+can say why: never only because the party passes by, or because its "starts when" fits once \
+more. Started again by its path, it has all of its opponents. When only some of them are left, \
+start the fight with the monster ids of those.
 - When the text says that an opponent can be talked to, bribed, scared off or made to give \
 up, let the party notice that chance in the fiction before it is too late: when the creature \
 appears, or in the first round. One that can speak says something: a demand, an offer, a \
@@ -720,6 +728,7 @@ def turn_prompt(
     area: str | None = None,
     opponents: Sequence[OpponentState] = (),
     quests: Sequence[tuple[Quest, QuestState | None]] = (),
+    played: Mapping[str, Outcome] | None = None,
 ) -> str:
     """The declared action, or the opening, with how things stand right now.
 
@@ -756,9 +765,35 @@ def turn_prompt(
         lines.append(f"\nThe party is at {location.name} (id {location.id}).")
     if location is not None and location.areas:
         lines.append(f"\n{_whereabouts(area)}")
+    if location is not None and (over := _played(location, played or {})):
+        lines.append(f"\n{over}")
     for quest, stands in quests:
         lines.append(f"\nThe quest {quest.name} (id {quest.id}): {QUEST_STANDS[stands]}")
     return "\n".join(lines)
+
+
+ENDED: dict[Outcome, str] = {
+    "opponent_defeated": "its opponents were defeated",
+    "opponent_fled": "its opponents fled",
+    "party_fled": "the party fled",
+    "party_defeated": "the party was defeated",
+    "parley": "it ended with words",
+}
+
+
+def _played(location: Location, played: Mapping[str, Outcome]) -> str | None:
+    """The encounters of the location that were played, and how each ended."""
+    ended = [
+        f"{path} ({ENDED[outcome]})"
+        for path, outcome in played.items()
+        if path.startswith(f"{location.id}/")
+    ]
+    if not ended:
+        return None
+    return (
+        f"Encounters already played here: {', '.join(ended)}. Do not repeat one only because "
+        "the party passes by."
+    )
 
 
 QUEST_STANDS: dict[QuestState | None, str] = {

@@ -17,12 +17,13 @@ from functools import partial
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..adventure.paths import Nested
 from ..adventure.repository import AdventureRepository, UnknownContent
 from ..adventure.showing import revealed_item
 from ..events.contract import GameProblem
 from ..events.story import StoryEvent
 from ..rules.dice import RollRecord
-from ..rules.encounter import Size
+from ..rules.encounter import Outcome, Size
 from ..rules.initiative import InitiativeEntry
 from ..session.party import Character, Condition
 from ..session.state import (
@@ -129,6 +130,16 @@ class SavedState(BaseModel):
     drawn: list[SavedRow] = Field(
         default_factory=list, description="None in a game saved before tables were rolled on."
     )
+    fight: str | None = Field(
+        default=None,
+        description="The path of the adventure's encounter that is running. Not known in a fight "
+        "saved before played encounters were recorded: it then leaves nothing when it ends.",
+    )
+    played: dict[str, Outcome] = Field(
+        default_factory=dict,
+        description="How the adventure's encounters ended, by path. None in a game saved before "
+        "they were recorded.",
+    )
 
 
 class SavedGame(BaseModel):
@@ -168,6 +179,8 @@ def snapshot(state: SessionState) -> SavedState:
         area=state.area,
         quests=state.quests,
         drawn=[SavedRow(table=d.table.id, result=d.row.range[0]) for d in state.drawn],
+        fight=state.fight,
+        played=state.played,
     ).model_copy(deep=True)
 
 
@@ -208,6 +221,7 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
                 seen_as=seen_as,
             )
         )
+    an_encounter = partial(_encounter, adventure)
     entered = [path for path in saved.entered if _is_there(adventure.resolve, path)]
     return SessionState(
         party=saved.party,
@@ -222,7 +236,16 @@ def restore(saved: SavedState, adventure: AdventureRepository) -> SessionState:
         area=saved.area if saved.area in entered else None,
         quests={id: s for id, s in saved.quests.items() if _is_there(adventure.quest, id)},
         drawn=[row for drawn in saved.drawn if (row := _drawn_row(adventure, drawn)) is not None],
+        fight=saved.fight if saved.fight and _is_there(an_encounter, saved.fight) else None,
+        played={p: how for p, how in saved.played.items() if _is_there(an_encounter, p)},
     )
+
+
+def _encounter(adventure: AdventureRepository, path: str) -> None:
+    """Raises `UnknownContent` when the path names no encounter, or something else by now."""
+    found = adventure.resolve(path)
+    if not isinstance(found, Nested) or found.kind != "encounter":
+        raise UnknownContent(f"{path!r} is not an encounter any more")
 
 
 def _drawn_row(adventure: AdventureRepository, saved: SavedRow) -> DrawnRow | None:

@@ -26,7 +26,7 @@ from ..events.contract import (
     Shown,
     SketchUpdated,
 )
-from ..rules.encounter import Size
+from ..rules.encounter import Outcome, Size
 from ..session.party import Condition
 from ..settings import CredentialMode
 
@@ -181,6 +181,19 @@ class RowsDrawn(BaseModel):
     left: int = Field(ge=0, description="How many rows have not come up yet.")
 
 
+class EncounterPlayed(BaseModel):
+    """An encounter of the adventure has ended. Hidden: the table does not get its path.
+
+    Written again when it is played again and ends in another way.
+    """
+
+    model_config = _CONFIG
+
+    type: Literal["encounter_played"] = "encounter_played"
+    path: str
+    outcome: Outcome
+
+
 StateChange = Annotated[
     PartyUpdated
     | EncounterUpdated
@@ -191,7 +204,8 @@ StateChange = Annotated[
     | Shown
     | OpponentUpdated
     | Revealed
-    | RowsDrawn,
+    | RowsDrawn
+    | EncounterPlayed,
     Field(discriminator="type"),
 ]
 
@@ -200,8 +214,9 @@ class StateEvent(Record):
     """A change of state, on whichever stream carries it.
 
     `table` events are the ones the table's stream sent. `game_master` events
-    carry hidden state, such as the opponents', what the party discovered or
-    which rows of a table have come up, which only the game master view shows.
+    carry hidden state, such as the opponents', what the party discovered, which
+    encounters were played or which rows of a table have come up, which only the
+    game master view shows.
     """
 
     type: Literal["state_event"] = "state_event"
@@ -255,6 +270,18 @@ class SceneConnection(BaseModel):
     secret: str = Field(description="The full path of the secret that hides it.")
 
 
+class SceneEncounter(BaseModel):
+    """An encounter of the location. Whether it was played is in `encounter_played`."""
+
+    model_config = _CONFIG
+
+    path: str
+    trigger: list[str] = Field(description="When it starts, as the adventure says.")
+
+
+_ENCOUNTERS = "Not in a journal written before played encounters were recorded."
+
+
 class SceneArea(BaseModel):
     model_config = _CONFIG
 
@@ -266,6 +293,7 @@ class SceneArea(BaseModel):
     connections: list[SceneConnection] = Field(
         description="Only the ways a secret hides: the others the party knows from the start."
     )
+    encounters: list[SceneEncounter] = Field(default_factory=list, description=_ENCOUNTERS)
 
 
 class SceneStarted(Record):
@@ -282,6 +310,12 @@ class SceneStarted(Record):
     name: str
     arrival: list[SceneBlock] = Field(description="The arrival's read-aloud blocks.")
     areas: list[SceneArea] = Field(description="In the package's order.")
+    on_the_way: list[SceneEncounter] = Field(
+        default_factory=list, description=f"The encounters on the way there. {_ENCOUNTERS}"
+    )
+    leaving: list[SceneEncounter] = Field(
+        default_factory=list, description=f"The encounters when leaving. {_ENCOUNTERS}"
+    )
 
 
 class QuestStarted(Record):

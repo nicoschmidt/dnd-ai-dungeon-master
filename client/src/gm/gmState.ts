@@ -1,5 +1,6 @@
 import type {
   Configuration,
+  EncounterPlayed,
   JournalRecord,
   ModelTurn,
   Opponent,
@@ -28,6 +29,11 @@ export interface QuestStep extends Discovery {
   state: QuestProgress['state']
 }
 
+// How an encounter ended, when, and by which tool call.
+export interface Ending extends Discovery {
+  outcome: EncounterPlayed['outcome']
+}
+
 export interface TurnEntry {
   turn: ModelTurn
   // What this turn cost, in USD. The SDK reports the cost of a resumed agent
@@ -50,6 +56,8 @@ export interface GameMasterState {
   questSteps: QuestStep[]
   // Every path the party has discovered.
   discovered: Record<string, Discovery>
+  // How each encounter of the adventure ended that was played, by its path.
+  played: Record<string, Ending>
   // What has come up on each table whose rows come up only once, by its id.
   drawn: Record<string, RowsDrawn>
   // The current encounter's opponents, each as its last update left it.
@@ -68,6 +76,7 @@ export const initialGameMasterState: GameMasterState = {
   quest: null,
   questSteps: [],
   discovered: {},
+  played: {},
   drawn: {},
   opponents: [],
   plans: [],
@@ -115,6 +124,11 @@ export function applyRecord(state: GameMasterState, record: JournalRecord): Game
           if (!stands || stands === state.questSteps.at(-1)?.state) return state
           const step = { state: stands, at: record.at, toolCall: record.tool_call }
           return { ...state, questSteps: [...state.questSteps, step] }
+        }
+        case 'encounter_played': {
+          const { path, outcome } = record.event
+          const ending = { outcome, at: record.at, toolCall: record.tool_call }
+          return { ...state, played: { ...state.played, [path]: ending } }
         }
         case 'rows_drawn':
           return { ...state, drawn: { ...state.drawn, [record.event.table]: record.event } }

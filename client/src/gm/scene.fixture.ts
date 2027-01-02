@@ -1,7 +1,9 @@
 // A scene as the game master's stream sends it, for the tests: the example
 // package's old mill (original content, tests/fixtures/the-old-mill/), cut to
 // the grain store and the cellar, then the reveal of the trapdoor.
-import type { JournalRecord } from '../contract/journal.ts'
+import type { EncounterPlayed, JournalRecord } from '../contract/journal.ts'
+
+type Outcome = EncounterPlayed['outcome']
 
 function header(seq: number) {
   const at = `2026-12-22T20:00:${String(seq).padStart(2, '0')}Z`
@@ -28,6 +30,7 @@ export const sceneStarted: JournalRecord = {
       read_aloud: [],
       secrets: [],
       connections: [],
+      encounters: [],
     },
     {
       path: 'old-mill/a3',
@@ -62,6 +65,7 @@ export const sceneStarted: JournalRecord = {
           secret: 'old-mill/a3/trapdoor',
         },
       ],
+      encounters: [{ path: 'old-mill/a3/rats', trigger: ['When anyone moves the sacks.'] }],
     },
     {
       path: 'old-mill/a5',
@@ -70,8 +74,23 @@ export const sceneStarted: JournalRecord = {
       read_aloud: [],
       secrets: [],
       connections: [],
+      encounters: [],
     },
   ],
+  on_the_way: [
+    { path: 'old-mill/rats-on-the-path', trigger: ['Only if the party travels after dark.'] },
+  ],
+  leaving: [{ path: 'old-mill/angry-villagers', trigger: [] }],
+}
+
+export function encounterPlayed(path: string, outcome: Outcome, seq: number): JournalRecord {
+  return {
+    ...header(seq),
+    type: 'state_event',
+    stream: 'game_master',
+    event: { type: 'encounter_played', path, outcome },
+    tool_call: seq - 1,
+  }
 }
 
 export const trapdoorRevealed: JournalRecord[] = [
