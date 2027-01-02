@@ -27,3 +27,4 @@ options considered, the choice made, and the consequences accepted with it.
 | [0009](0009-saved-games.md) | Games are saved as snapshots, and the dungeon master resumes from the snapshot alone | accepted |
 | [0010](0010-character-portraits.md) | A character's portrait is an image in a directory, and the character holds its id | accepted |
 | [0011](0011-places-and-quest-of-a-game.md) | The state says where the party is and how its quest stands, and only tools change it | accepted |
+| [0012](0012-several-quests-in-one-game.md) | A game can play the whole adventure, and its prompt stops growing with the first follow-up quest | accepted |
