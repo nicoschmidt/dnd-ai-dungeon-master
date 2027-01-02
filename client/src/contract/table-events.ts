@@ -546,9 +546,9 @@ export interface GameChoice {
    */
   adventure: string | null
   /**
-   * The name of the quest it plays, if it plays one.
+   * The name of the quest it plays, if the group chose one. In a game that plays the adventure, those the party has accepted and not completed.
    */
-  quest: string | null
+  quests: string[]
   /**
    * The name of the location the party is at.
    */
@@ -583,7 +583,7 @@ export interface AdventureChoice {
   id: string
   title: string
   /**
-   * Whether the place it starts in can be played, and no quest is offered: it would open where the quests are given without one being played.
+   * Whether the place it starts in can be played. The game then has all quests of the adventure, and the party finds them where they are given.
    */
   from_beginning: boolean
   /**
@@ -666,7 +666,7 @@ export interface SessionStart {
    */
   adventure: string | null
   /**
-   * A location of the adventure; none is from its beginning.
+   * A location of the adventure. Without one and without a quest, the game plays the adventure from its beginning, with all its quests.
    */
   scene: string | null
   /**

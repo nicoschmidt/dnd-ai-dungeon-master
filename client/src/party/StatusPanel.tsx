@@ -65,7 +65,7 @@ function Quests({ quests }: Pick<Props, 'quests'>) {
   return (
     <section aria-labelledby="quest-heading">
       <h2 id="quest-heading" className="eyebrow">
-        {t.state.quest}
+        {t.state.quests(quests.length)}
       </h2>
       <ul className="quests" aria-labelledby="quest-heading">
         {quests.map(({ id, name, state }) => (

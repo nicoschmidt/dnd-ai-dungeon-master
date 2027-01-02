@@ -78,9 +78,9 @@ event ids, and rebuilds its state instead of appending to it.
 
 The status panel (`client/src/party/StatusPanel.tsx`) is the table screen's
 state pane, beside the narration. It renders the party, the encounter and the
-people the party has met, and the quest it has accepted, from that state, which is to
+people the party has met, and the quests it has accepted, from that state, which is to
 say from `party_updated`, `encounter_updated`, `people_updated` and `quests_updated`
-and nothing else: one card per character; the quest by name, accepted or completed; the opponents by name and portrait, in the turn order once it is
+and nothing else: one card per character; each quest by name, accepted or completed; the opponents by name and portrait, in the turn order once it is
 fixed, those that are down or have left marked, whoever acts now marked; and the people by
 name and portrait. A portrait, a character's own included, opens large, and where there is none, or it does
 not load, the initials stand in its place. The fight, the party and the people each
@@ -161,7 +161,8 @@ configured — never the key. A switch takes effect at the next turn.
 `StartScreen` is what the group can choose from. `games` are the saved games,
 the last played first, each a `GameChoice`: its `id`, the `name` the group saved it
 under (`null` for a game's own save), the title of its
-`adventure` (`null` for the built-in fight), the name of the `quest` it plays, or `null`,
+`adventure` (`null` for the built-in fight), the names of its `quests`: the one the group
+chose, or, in a game that plays the adventure, those the party has accepted and not completed;
 the name of its `scene`, which is
 where the party is, the names of its `party`, when it was `last_played`, and as
 `problem` why it cannot be continued, or `null` ([the reasons](saved-games.md#continuing-a-game)). A saved
@@ -184,9 +185,7 @@ and the `opponents`' names, each once.
 A quest has its `id`, its `name` and `levels`: from the lowest to the highest level its
 targets are meant for, as `min` and `max`, or `null` when none of them says so. Those
 available from the start come first. A quest that cannot be played is not in the list: every
-place of it needs something to play, and one of them has to be where it is given. An adventure
-that offers a quest is not offered from the beginning, which would open the place where the
-quests are given without one being played.
+place of it needs something to play, and one of them has to be where it is given.
 
 The answer holds titles, names and levels only, no other adventure text. A location with
 neither an arrival nor areas is not a scene, and an adventure that starts in
@@ -199,14 +198,16 @@ always there and not listed.
 the party form with it. The backend forgets it when it stops.
 
 `SessionStart` is the choice: `adventure`, or `null` for the built-in fight;
-`scene`, or `null` for from the beginning; `encounter`, the path of one of the
+`scene`, or `null`; `encounter`, the path of one of the
 scene's fights to begin with, or `null`; `quest`, the id of a quest to play, or `null`;
 and the `party` that plays, with at least one character. A game with a quest begins
 where the quest is given: at the location of its giver's `area`, or of the giving NPC's
 `home`. It therefore comes without a `scene`. That location and the quest's `targets` are
 the places of the game ([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). A quest is
 refused when nothing says where it is given, or when one of these places has nothing to
-play. From the beginning, and with a quest that is
+play. Without a scene and without a quest, the game plays the adventure from its beginning,
+with all its quests ([ADR-0012](adr/0012-several-quests-in-one-game.md)): the party finds them
+in the story, and no list of them is sent to the page. From the beginning, and with a quest that is
 given where the adventure starts, the dungeon master also reads the
 adventure's introduction before the arrival; a scene does without it.
 
@@ -363,7 +364,7 @@ does not name.
 | `reveal` | `path` of a secret or a read-aloud block, such as `old-mill/a3/trapdoor`, or the id of a handout or an image, such as `notice-old-mill` |
 | `enter_area` | `path`, the area's, such as `old-mill/a3` |
 | `travel` | `location_id`, a place of the game, such as `old-mill` |
-| `update_quest` | `quest_id`, the quest of the game, such as `silence-the-mill`, and its `state`: `accepted` or `completed` |
+| `update_quest` | `quest_id`, a quest of the game, such as `silence-the-mill`, and its `state`: `accepted` or `completed` |
 | `introduce_person` | `person_id`, as the adventure names the person, such as `miller-tobin`, and `known_as` while the party does not know their name |
 | `roll_on_table` | `table_id`, one of the location's tables, such as `crow-creek-rumours` |
 | `update_plan` | `plan`, which replaces the last one; only the game master view shows it |
@@ -463,13 +464,22 @@ table gets nothing of this: a path would tell what the adventure holds.
 `start_encounter` by its path take only what is at the party's location, and name `travel`
 when they refuse. The introduction, handouts, images and people are bound to no place.
 
-**`update_quest` records a step of the game's quest**: accepted, then completed
+**`update_quest` records a step of a quest of the game**: accepted, then completed
 ([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). Whether the party has taken it on, or
 met its objective, the dungeon master judges; the code holds the state and refuses a quest
 the game does not play, a step back, a step taken already, and completing what was not
 accepted. The table learns of each step from `quests_updated`. Every turn's prompt says how
 the quest stands, so that the call is not forgotten. Completing it ends nothing: the group
 plays on, saves or leaves as before.
+
+In a game that plays the adventure, several quests can be accepted at the same time
+([ADR-0012](adr/0012-several-quests-in-one-game.md)). One that is not available yet is refused
+like one that does not exist, and the refusal does not name it. When completing a quest makes
+others available, the result has them as `new_quests`, each in words with who gives it, its
+handout, objective, reward and notes, and with them `new_places`, the places they add, in full,
+`can_be_shown_now` and `new_tables`. The party can `travel` there from then on. The result can
+be far longer than others, so the tool carries the annotation with which it reaches the model
+whole. The table is sent nothing of it.
 
 **`roll_on_table` rolls on a table of the adventure**, one the party's location
 names; it refuses any other. The code rolls, and returns the row's `text`, whether
@@ -518,7 +528,7 @@ rolled and nobody is hurt. What is refused is in
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or
 arguments that do not fit the schema before any handler runs, and it compares
-the party, the encounter, the people met, the quest's state and the players' map before
+the party, the encounter, the people met, how the quests stand and the players' map before
 and after the handler. When one differs, it publishes `party_updated`,
 `encounter_updated`, `people_updated`, `quests_updated` or `sketch_updated` with the new
 state. No

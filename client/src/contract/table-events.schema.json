@@ -56,7 +56,7 @@
           "type": "string"
         },
         "from_beginning": {
-          "description": "Whether the place it starts in can be played, and no quest is offered: it would open where the quests are given without one being played.",
+          "description": "Whether the place it starts in can be played. The game then has all quests of the adventure, and the party finds them where they are given.",
           "type": "boolean"
         },
         "quests": {
@@ -515,16 +515,12 @@
           ],
           "description": "Its title, or its id when it is not there. None is the built-in fight, or a file that cannot be read."
         },
-        "quest": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The name of the quest it plays, if it plays one."
+        "quests": {
+          "description": "The name of the quest it plays, if the group chose one. In a game that plays the adventure, those the party has accepted and not completed.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "scene": {
           "anyOf": [
@@ -573,7 +569,7 @@
         "id",
         "name",
         "adventure",
-        "quest",
+        "quests",
         "scene",
         "party",
         "last_played",
@@ -975,7 +971,7 @@
             }
           ],
           "default": null,
-          "description": "A location of the adventure; none is from its beginning."
+          "description": "A location of the adventure. Without one and without a quest, the game plays the adventure from its beginning, with all its quests."
         },
         "encounter": {
           "anyOf": [

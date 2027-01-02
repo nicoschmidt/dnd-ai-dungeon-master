@@ -1,10 +1,12 @@
 """What a tool handler works with."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from ..adventure.models import Location, Quest
 from ..adventure.repository import AdventureRepository
 from ..rules.dice import RandomSource
+from ..session.holding import Holding
 from ..session.state import SessionState
 
 
@@ -20,10 +22,18 @@ class ToolContext:
     state: SessionState
     adventure: AdventureRepository
     dice: RandomSource
-    places: tuple[Location, ...] = ()
-    """The locations the game plays at (ADR-0011); none in the built-in fight."""
-    quests: tuple[Quest, ...] = ()
-    """The quests the game plays: one, or none in a game started as a scene or a fight."""
+    holds: Callable[[], Holding] = Holding
+    """What the game has right now: in one that plays the adventure, it grows (ADR-0012)."""
+
+    @property
+    def places(self) -> tuple[Location, ...]:
+        """The locations the game plays at (ADR-0011); none in the built-in fight."""
+        return self.holds().places
+
+    @property
+    def quests(self) -> tuple[Quest, ...]:
+        """The quests of the game. One that is not available yet is not among them."""
+        return self.holds().quests
 
     @property
     def location(self) -> Location | None:

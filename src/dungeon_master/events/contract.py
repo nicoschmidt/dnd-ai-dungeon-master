@@ -303,8 +303,8 @@ class AdventureChoice(_Model):
     id: str
     title: str
     from_beginning: bool = Field(
-        description="Whether the place it starts in can be played, and no quest is offered: it "
-        "would open where the quests are given without one being played."
+        description="Whether the place it starts in can be played. The game then has all quests "
+        "of the adventure, and the party finds them where they are given."
     )
     quests: list[QuestChoice] = Field(
         description="Those with something to play at every place. The ones available from the "
@@ -337,7 +337,10 @@ class GameChoice(_Model):
         description="Its title, or its id when it is not there. None is the built-in fight, "
         "or a file that cannot be read."
     )
-    quest: str | None = Field(description="The name of the quest it plays, if it plays one.")
+    quests: list[str] = Field(
+        description="The name of the quest it plays, if the group chose one. In a game that plays "
+        "the adventure, those the party has accepted and not completed."
+    )
     scene: str | None = Field(description="The name of the location the party is at.")
     party: list[str] = Field(description="The characters' names.")
     last_played: datetime
@@ -359,7 +362,9 @@ class SessionStart(_Model):
 
     adventure: str | None = Field(default=None, description="None is the built-in fight.")
     scene: str | None = Field(
-        default=None, description="A location of the adventure; none is from its beginning."
+        default=None,
+        description="A location of the adventure. Without one and without a quest, the game plays "
+        "the adventure from its beginning, with all its quests.",
     )
     encounter: str | None = Field(
         default=None, description="The path of an encounter of the scene, to begin with."

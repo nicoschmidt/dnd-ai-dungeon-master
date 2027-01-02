@@ -28,6 +28,12 @@ from ..adventure.paths import Nested, nested, with_article
 from ..adventure.repository import AdventureRepository, UnknownContent
 from ..adventure.showing import Showable, image_of, portrait_of, revealed_item, shown_images
 from ..adventure.stat_block import in_words
+from ..adventure.telling import (
+    can_be_shown,
+    describe_location,
+    describe_quest,
+    tables_to_roll_on,
+)
 from ..rules import attacks, damage, healing, saving_throws
 from ..rules.dice import (
     RandomSource,
@@ -49,6 +55,7 @@ from ..rules.encounter import (
 from ..rules.initiative import InitiativeEntry, turn_order
 from ..rules.results import Refused
 from ..rules.tables import roll_on_table as roll_among
+from ..session.holding import Holding
 from ..session.party import Character
 from ..session.state import (
     Acquaintance,
@@ -205,11 +212,14 @@ ON_THE_WAY_NOTE = (
 
 
 def update_quest(context: ToolContext, args: schemas.UpdateQuest) -> ToolResult:
-    """Record a step of a quest: accepted, then completed (ADR-0011, point 7)."""
+    """Record a step of a quest: accepted, then completed (ADR-0011, point 7).
+
+    When others are available once it is completed, the result has them (ADR-0012, point 5).
+    """
     quest = next((quest for quest in context.quests if quest.id == args.quest_id), None)
     if quest is None:
         known = ", ".join(repr(quest.id) for quest in context.quests)
-        plays = f"It plays {known}." if known else "It was started without one."
+        plays = f"It plays {known}." if known else "It has none."
         return ToolResult.refused(f"No quest {args.quest_id!r} in this game. {plays}")
     stands = context.state.quests.get(quest.id)
     if stands == args.state:
@@ -221,8 +231,45 @@ def update_quest(context: ToolContext, args: schemas.UpdateQuest) -> ToolResult:
             f"The party has not accepted {quest.name!r}. If it has taken it on in the fiction, "
             "record that first."
         )
+    before = context.holds()
     context.state.quests[quest.id] = args.state
-    return ToolResult.done(quest=quest.id, state=args.state, note=QUEST_NOTES[args.state])
+    added = _added_since(context, before)
+    note = f"{QUEST_NOTES[args.state]} {NEW_QUESTS_NOTE}" if added else QUEST_NOTES[args.state]
+    return ToolResult.done(quest=quest.id, state=args.state, note=note, **added)
+
+
+def _added_since(context: ToolContext, before: Holding) -> dict[str, list[str]]:
+    """The quests the game has now and had not before, and what comes with them.
+
+    The dungeon master reads it as it reads the system prompt, which has it only from the
+    next agent session on.
+    """
+    adventure, now = context.adventure, context.holds()
+    had = {quest.id for quest in before.quests}
+    quests = [quest for quest in now.quests if quest.id not in had]
+    if not quests:
+        return {}
+    known = {place.id for place in before.places}
+    shown = can_be_shown(adventure, before.places, before.quests)
+    tables = tables_to_roll_on(adventure, before.places)
+    added = {
+        "new_quests": [
+            f"{quest.name} (quest id {quest.id})\n{describe_quest(adventure, quest, now.places)}"
+            for quest in quests
+        ],
+        "new_places": [
+            describe_location(adventure, place, reached=True)
+            for place in now.places
+            if place.id not in known
+        ],
+        "can_be_shown_now": [
+            line for line in can_be_shown(adventure, now.places, now.quests) if line not in shown
+        ],
+        "new_tables": [
+            line for line in tables_to_roll_on(adventure, now.places) if line not in tables
+        ],
+    }
+    return {key: value for key, value in added.items() if value}
 
 
 QUEST_NOTES = {
@@ -230,6 +277,14 @@ QUEST_NOTES = {
     "completed": "The players' screen now shows the quest as completed. The game is not over: go "
     "on for as long as the group wants to.",
 }
+
+
+NEW_QUESTS_NOTE = (
+    "The party can now take on what is under new_quests, and from now on also travel to what is "
+    "under new_places, if there is any. All of it is for you alone, like your instructions, and "
+    "counts as part of them. Announce none of it: let the characters come across each quest in "
+    "the fiction, where it is given and in their own time."
+)
 
 
 def introduce_person(context: ToolContext, args: schemas.IntroducePerson) -> ToolResult:

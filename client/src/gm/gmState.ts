@@ -24,7 +24,7 @@ export interface Discovery {
   toolCall: number | null
 }
 
-// When the quest came to stand as it does, and by which tool call.
+// When a quest came to stand as it does, and by which tool call.
 export interface QuestStep extends Discovery {
   state: QuestProgress['state']
 }
@@ -50,10 +50,10 @@ export interface GameMasterState {
   credentialMode: Configuration['credential_mode'] | null
   // The scene a package plays, as far as it can be discovered; null without one.
   scene: SceneStarted | null
-  // The quest the game plays; null without one.
-  quest: QuestStarted | null
-  // What the party has done of it, in that order.
-  questSteps: QuestStep[]
+  // The quests of the game, those that became available later last; empty without one.
+  quests: QuestStarted[]
+  // What the party has done of each, in that order, by the quest's id.
+  questSteps: Record<string, QuestStep[]>
   // Every path the party has discovered.
   discovered: Record<string, Discovery>
   // How each encounter of the adventure ended that was played, by its path.
@@ -73,8 +73,8 @@ export const initialGameMasterState: GameMasterState = {
   configuration: null,
   credentialMode: null,
   scene: null,
-  quest: null,
-  questSteps: [],
+  quests: [],
+  questSteps: {},
   discovered: {},
   played: {},
   drawn: {},
@@ -96,7 +96,7 @@ export function applyRecord(state: GameMasterState, record: JournalRecord): Game
     case 'scene_started':
       return { ...state, scene: record }
     case 'quest_started':
-      return { ...state, quest: record }
+      return { ...state, quests: [...state.quests, record] }
     case 'credential_switch':
       return { ...state, credentialMode: record.credential_mode }
     case 'tool_call':
@@ -120,10 +120,14 @@ export function applyRecord(state: GameMasterState, record: JournalRecord): Game
           return { ...state, discovered: { ...state.discovered, ...added } }
         }
         case 'quests_updated': {
-          const stands = record.event.quests.find((q) => q.id === state.quest?.quest)?.state
-          if (!stands || stands === state.questSteps.at(-1)?.state) return state
-          const step = { state: stands, at: record.at, toolCall: record.tool_call }
-          return { ...state, questSteps: [...state.questSteps, step] }
+          // The event holds every accepted quest, also those that stand as before.
+          const questSteps = { ...state.questSteps }
+          for (const { id, state: stands } of record.event.quests) {
+            const steps = questSteps[id] ?? []
+            if (steps.at(-1)?.state === stands) continue
+            questSteps[id] = [...steps, { state: stands, at: record.at, toolCall: record.tool_call }]
+          }
+          return { ...state, questSteps }
         }
         case 'encounter_played': {
           const { path, outcome } = record.event

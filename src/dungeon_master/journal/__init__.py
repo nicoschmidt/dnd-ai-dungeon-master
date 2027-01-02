@@ -26,7 +26,7 @@ from .records import (
     ToolCalled,
     journal_record_adapter,
 )
-from .scene import scene_started
+from .scene import quest_started, scene_started
 
 __all__ = [
     "JOURNAL_VERSION",
@@ -50,6 +50,7 @@ __all__ = [
     "ToolCalled",
     "journal_file",
     "journal_record_adapter",
+    "quest_started",
     "scene_started",
     "utc_now",
 ]

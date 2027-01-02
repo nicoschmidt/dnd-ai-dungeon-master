@@ -313,8 +313,13 @@ location can host several quests, and one quest can lead to several locations.
   available once all of them are completed. With `at_least` (since 1.6), that many of them
   are enough: `{ "after": ["a", "b", "c"], "at_least": 2 }` is available once any two are
   completed. It is a number from 1 to the number of quests in `after`.
-  `available` in `dungeon_master.session.quests` works it out. The start screen lists
-  those that are available from the start first; nothing refuses a quest for it yet.
+  `available` in `dungeon_master.session.quests` works it out. In a game that plays the
+  adventure from its beginning, the dungeon master is not told of a quest before it is
+  available, and the party cannot take it on
+  ([ADR-0012](adr/0012-several-quests-in-one-game.md)). On the start screen, where the group
+  chooses a single quest to play, those that are available from the start come first, and every
+  other can be chosen too.
+- An `id` is not changed once the quest has been played: saved games name it.
 - A quest can be played when it has a place to begin: the location of its giver's `area`,
   or of the giving NPC's `home`. A game that plays it has that location and those of
   its `targets`, and each needs an arrival or an area

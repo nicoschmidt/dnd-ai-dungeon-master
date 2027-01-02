@@ -20,6 +20,8 @@ class ToolSpec:
     description: str
     arguments: type[schemas.Arguments]
     handler: Callable[[ToolContext, Any], ToolResult]
+    long_result: bool = False
+    """Whether its result can hold the text of whole places, which has to arrive uncut."""
 
 
 TOOLS: tuple[ToolSpec, ...] = (
@@ -163,11 +165,13 @@ TOOLS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "update_quest",
-        "Record that the party has accepted the quest of this game, or completed it. The "
+        "Record that the party has accepted a quest of this game, or completed it. The "
         "players' screen then shows the quest by its name, and how it stands. Refused for a step "
-        "back, and for completing a quest that was not accepted.",
+        "back, and for completing a quest that was not accepted. When completing one makes "
+        "others available, returns those, with the places they add to the game.",
         schemas.UpdateQuest,
         handlers.update_quest,
+        long_result=True,
     ),
     ToolSpec(
         "roll_on_table",

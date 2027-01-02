@@ -5,7 +5,14 @@ import type { JournalRecord, Opponent, Rolled } from '../contract/journal.ts'
 import { en } from '../language/en.ts'
 import { applyRecord, describeRoll, initialGameMasterState, tokens } from './gmState.ts'
 import { ogre, session } from './records.fixture.ts'
-import { questStarted, questStep, sceneStarted, trapdoorRevealed } from './scene.fixture.ts'
+import {
+  bothQuests,
+  debtStarted,
+  questStarted,
+  questStep,
+  sceneStarted,
+  trapdoorRevealed,
+} from './scene.fixture.ts'
 
 const state = session.reduce(applyRecord, initialGameMasterState)
 
@@ -48,9 +55,30 @@ describe('the game master state', () => {
       initialGameMasterState,
     )
 
-    expect(state.questSteps.map(({ state, toolCall }) => [state, toolCall])).toEqual([
+    const taken = state.questSteps['silence-the-mill']
+    expect(taken.map(({ state, toolCall }) => [state, toolCall])).toEqual([
       ['accepted', 19],
       ['completed', 29],
+    ])
+  })
+
+  it('holds the steps of several quests apart', () => {
+    const state = [
+      questStarted,
+      questStep('accepted', 20),
+      debtStarted,
+      bothQuests('accepted', 'accepted', 40),
+      bothQuests('completed', 'accepted', 50),
+    ].reduce(applyRecord, initialGameMasterState)
+
+    expect(state.quests).toEqual([questStarted, debtStarted])
+    const steps = Object.entries(state.questSteps).map(([id, taken]) => [
+      id,
+      taken.map(({ state, toolCall }) => [state, toolCall]),
+    ])
+    expect(steps).toEqual([
+      ['silence-the-mill', [['accepted', 19], ['completed', 49]]],
+      ['the-millers-debt', [['accepted', 39]]],
     ])
   })
 

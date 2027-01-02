@@ -71,7 +71,7 @@ export const de: Strings = {
     resume: 'Weiterspielen',
     playFromHere: 'Ab hier spielen',
     named: 'Ein gespeicherter Moment',
-    quest: (name) => `Quest: ${name}`,
+    quests: (names) => `${names.length > 1 ? 'Quests' : 'Quest'}: ${names.join(', ')}`,
     lastPlayed: (at) =>
       `Zuletzt gespielt: ${at.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`,
     unknownGame: 'Ein gespeichertes Spiel',
@@ -156,7 +156,7 @@ export const de: Strings = {
     turnOrder: 'Zugreihenfolge',
     opponents: 'Gegner',
     people: 'Bekannte Personen',
-    quest: 'Quest',
+    quests: (count) => (count > 1 ? 'Quests' : 'Quest'),
     largePortraits: 'Große Porträts',
     onTurn: 'am Zug',
     opponent: 'Gegner',

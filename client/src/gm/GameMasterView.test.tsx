@@ -5,6 +5,7 @@ import type { JournalRecord } from '../contract/journal.ts'
 import { GameMasterView } from './GameMasterView.tsx'
 import { ogre, session } from './records.fixture.ts'
 import {
+  debtStarted,
   questStarted,
   questStep,
   rumoursHeard,
@@ -348,6 +349,18 @@ describe('the game master view', () => {
     expect(steps.textContent).toContain('by call 19')
     expect(steps.querySelector('time')?.dateTime).toBe('2026-12-22T20:00:20Z')
     expect(quest.queryByText('not accepted yet')).toBeNull()
+  })
+
+  it('shows a quest that became available beside the others', async () => {
+    const source = await live()
+    for (const record of [questStarted, questStep('completed', 30), debtStarted]) {
+      act(() => source.deliver(record))
+    }
+
+    const debt = within(screen.getByRole('region', { name: 'Quest: The Miller’s Debt' }))
+    expect(debt.getByText('not accepted yet')).toBeTruthy()
+    const mill = within(screen.getByRole('region', { name: 'Quest: Silence the Mill' }))
+    expect(mill.queryByText('not accepted yet')).toBeNull()
   })
 
   it('has no scene section without a scene', async () => {

@@ -140,7 +140,7 @@ or, from the beginning, at the manifest's `start`. Without
 
 The dungeon master's system prompt holds the places of the game
 ([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). They follow from how the game was
-started, and are worked out from the package each time (`places_of` in
+started, and are worked out from the package each time (`holding_of` in
 `orchestration/table.py`): a game that plays a quest has the location where the quest is
 given and those of its targets, one started as a scene has that one location. Of each place
 the prompt has its overview, features, arrival, exits, what happens when the party leaves,
@@ -175,9 +175,24 @@ party is, and the tools refuse the read-aloud blocks, secrets, areas and encount
 other places. It also names the encounters of that place that were played, so that none is
 repeated without a reason ([the tools](event-contract.md#the-dungeon-masters-tools)).
 
-When the party takes the quest on, and when it is done, the dungeon master calls
+When the party takes a quest on, and when it is done, the dungeon master calls
 `update_quest`, and the table gets the quest's name and state as `quests_updated`. Every
-turn's prompt says how the quest stands.
+turn's prompt says how the quests of the game stand.
+
+**Playing the whole adventure.** From the beginning, a game has all quests of the package that
+can be played ([ADR-0012](adr/0012-several-quests-in-one-game.md)). `of_adventure` in
+`session/holding.py` works out what it has at any moment, from the package and how its quests
+stand: the quests that are available, accepted or completed, and the places where the
+adventure starts, of those quests and where the party is. The dungeon master is not told of a
+quest that is not available yet: neither the prompt nor a refusal names it, and its handout is
+missing from the list of what can be shown. It is told to let the party find the quests where
+they are given, to offer nothing the text only mentions, and not to explain why.
+
+A completed quest can open others. The result of `update_quest` then has them, with the places
+they add, in the same words as the system prompt (`adventure/telling.py`), and from that
+moment on the tools take them: the party can travel there in the same turn. The agent session
+keeps its system prompt, so the next one, when the game is continued, is the first to have
+them in it.
 
 ## Continuing a game
 
@@ -193,7 +208,7 @@ of its own ([saved games](saved-games.md#continuing-a-game)). Then, before anyth
 else happens:
 
 1. The story goes into the event log, then the party, the encounter, the people met,
-   the quest and the players' map. The page
+   the quests and the players' map. The page
    builds itself from them as after a reload.
 2. The journal names the game and restates its state, the hidden part included,
    so the game master view is right from the first moment. Its turns and tool
@@ -377,7 +392,7 @@ and errors get through.
 ### The game master view
 
 `/gm`, in the same client: the opponents' armour class, hit points and
-conditions; the quest with its objective, and when it was accepted and completed; in a
+conditions; each quest with its objective, and when it was accepted and completed; in a
 scene from a package, the place the party is at with its read-aloud blocks, secrets and
 secret ways by area, each marked undiscovered until it is revealed and then with when and by which call; the dungeon master's plan and its history, every tool call with its
 arguments, its rolls and its result or refusal, each turn's tokens and cost,

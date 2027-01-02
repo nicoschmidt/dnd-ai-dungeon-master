@@ -9,6 +9,7 @@ import json
 import logging
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from claude_agent_sdk import (
@@ -27,12 +28,17 @@ from dungeon_master.adventure.builtin import iteration_001_repository
 from dungeon_master.api.app import create_app
 from dungeon_master.events.contract import PartyUpdated
 from dungeon_master.events.story import story
-from dungeon_master.orchestration.agent_sdk import AgentSdkDungeonMaster, _sdk_tool
+from dungeon_master.orchestration.agent_sdk import (
+    LONGEST_RESULT,
+    AgentSdkDungeonMaster,
+    _sdk_tool,
+)
 from dungeon_master.orchestration.credentials import CredentialSwitch
 from dungeon_master.orchestration.prompt import fight_prompt
 from dungeon_master.saves import own_save
 from dungeon_master.settings import Settings
 from dungeon_master.tools.registry import TOOLS
+from dungeon_master.tools.result import ToolResult
 
 KEY = "sk-ant-configured-test-key"
 
@@ -378,6 +384,23 @@ async def test_a_refusal_goes_back_to_the_agent_as_a_result(tmp_path: Path) -> N
     refusal = json.loads(answer["content"][0]["text"])
     assert (refusal["ok"], refusal["data"]) == (False, {})
     assert refusal["reason"].startswith("No encounter has started.")
+
+
+async def test_a_result_with_whole_places_may_be_long(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Without the annotation, Claude Code cuts one from about 50,000 characters on (ADR-0012)."""
+    app, _ = app_with(tmp_path, ScriptedQuery([init(), result()]))
+    tools = app.state.table.session.tools
+    long = {spec.name: _sdk_tool(spec, tools).annotations for spec in TOOLS}
+
+    assert long.pop("update_quest").maxResultSizeChars == LONGEST_RESULT
+    assert set(long.values()) == {None}
+
+    (spec,) = [spec for spec in TOOLS if spec.name == "update_quest"]
+    whole = ToolResult.done(new_places=["x" * LONGEST_RESULT])
+    await _sdk_tool(spec, SimpleNamespace(call=lambda *_: whole)).handler({})
+    assert "The result of update_quest has 200" in caplog.text
 
 
 # Credentials, limits and failures.

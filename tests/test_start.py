@@ -42,7 +42,7 @@ MILL = {"adventure": "mill", "party": PARTY}
 LISTED = {
     "id": "mill",
     "title": "The Old Mill",
-    "from_beginning": False,
+    "from_beginning": True,
     "quests": [
         # Its target, the mill, says for which levels it is; the town of the other does not.
         {"id": "silence-the-mill", "name": "Silence the Mill", "levels": {"min": 1, "max": 2}},
@@ -89,7 +89,7 @@ LISTED = {
     ],
 }
 
-WITHOUT_QUESTS = LISTED | {"from_beginning": True, "quests": []}
+WITHOUT_QUESTS = LISTED | {"quests": []}
 
 
 @pytest.fixture
@@ -176,7 +176,7 @@ async def test_a_location_without_an_arrival_or_areas_is_not_offered(adventures:
     assert await listed(app_with(adventures)) == [LISTED]
 
 
-async def test_the_beginning_is_offered_only_without_a_quest(adventures: Path) -> None:
+async def test_the_beginning_is_offered_without_a_quest_too(adventures: Path) -> None:
     without_quests(adventures / "mill" / "package")
 
     assert await listed(app_with(adventures)) == [WITHOUT_QUESTS]
@@ -280,6 +280,8 @@ async def test_a_broken_package_is_listed_and_spoils_nothing_else(
                 ADVENTURE,
                 ADVENTURE.location("crow-creek"),
                 ADVENTURE.manifest().introduction,
+                others=[ADVENTURE.location("old-mill")],
+                quests=[ADVENTURE.quest("silence-the-mill")],
             ),
         ),
         (

@@ -76,7 +76,7 @@ export const en = {
     resume: 'Continue',
     playFromHere: 'Play from here',
     named: 'A saved moment',
-    quest: (name: string) => `Quest: ${name}`,
+    quests: (names: string[]) => `${names.length > 1 ? 'Quests' : 'Quest'}: ${names.join(', ')}`,
     lastPlayed: (at: Date) =>
       `Last played ${at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`,
     unknownGame: 'A saved game',
@@ -163,7 +163,7 @@ export const en = {
     turnOrder: 'Turn order',
     opponents: 'Opponents',
     people: 'People you have met',
-    quest: 'Quest',
+    quests: (count: number) => (count > 1 ? 'Quests' : 'Quest'),
     largePortraits: 'Large portraits',
     onTurn: 'on turn',
     opponent: 'opponent',
