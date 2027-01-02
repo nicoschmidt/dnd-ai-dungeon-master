@@ -110,9 +110,11 @@ build that breaks that boundary ([ADR-0005](adr/0005-concrete-web-stack.md)).
 What the dungeon master is told of the adventure is put together in one place,
 from the game and its state. For now the system prompt holds every place of the
 game: the one where its quest is given and the quest's targets, or the one scene
-([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). That is meant for a few
-places, not for a whole adventure, and the backend warns when the prompt grows too
-long.
+([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). That carries the quests an
+adventure opens with, and the backend warns when the prompt grows too long. With the
+first quest that follows them, the prompt will have the current place in full and
+the others in short, and the travel tool will return the new place, so that
+travelling stays one turn ([ADR-0012](adr/0012-several-quests-in-one-game.md)).
 
 **Session journal.** An append-only JSON Lines file per session, at a configured
 path outside the repository: every tool call with its arguments and result,
@@ -153,9 +155,12 @@ is and how far its quest is: accepted or completed. The dungeon master moves the
 party and records the quest's steps through tools, and the tools refuse what
 belongs to a place the party is not at. The table sees a quest's name and state,
 never its objective or notes
-([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). Narrative texture that
-need not survive stays in the model's context and is deliberately not modelled
-here.
+([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). A game plays one quest or,
+once #190 is built, the whole adventure. Its quests and places are worked out from
+the package each time and not saved, so a quest brought in later is there when the
+game is continued ([ADR-0012](adr/0012-several-quests-in-one-game.md)). Narrative
+texture that need not survive stays in the model's context and is deliberately
+not modelled here.
 
 **Saved games.** A saved game is a snapshot of the session state and of the story
 the table has read, in one versioned file outside the repository
@@ -251,6 +256,7 @@ question of [ADR-0007](adr/0007-model-credentials.md) again.
 | Saved games: snapshots, resumed without the transcript | [ADR-0009](adr/0009-saved-games.md) | accepted |
 | Characters' portraits: images in a directory, held by id | [ADR-0010](adr/0010-character-portraits.md) | accepted |
 | Where the party is and how its quest stands: state, changed by tools | [ADR-0011](adr/0011-places-and-quest-of-a-game.md) | accepted |
+| A game can play the whole adventure; all its places in the prompt for now, one at a time later | [ADR-0012](adr/0012-several-quests-in-one-game.md) | accepted |
 
 ## Open
 
@@ -260,8 +266,5 @@ question of [ADR-0007](adr/0007-model-credentials.md) again.
 - Whether limited resources — spell slots, rage uses, hit dice — ever cross
   into the state the system owns. They are outside it today
   ([ADR-0004](adr/0004-character-state-ownership.md)).
-- What the dungeon master is given when a game has more places than fit into one
-  prompt. The likely answer is the current place in full and the others in short
-  ([ADR-0011](adr/0011-places-and-quest-of-a-game.md)).
 - How a story that has grown too long for one prompt is summarised
   ([ADR-0009](adr/0009-saved-games.md)).
