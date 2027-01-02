@@ -4,7 +4,7 @@ Their meaning is docs/domain/combat.md's; the descriptions here are what the
 model reads, so they say what to pass rather than how the code works.
 """
 
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -89,7 +89,7 @@ class OpponentSavingThrow(Arguments):
         default=OPPONENT, description="The opponent who saves. " + OPPONENT_DESCRIPTION
     )
     ability: Ability
-    dc: int = Field(ge=1, description="The spell save DC the player named.")
+    dc: int = Field(ge=1, description="The spell save DC the player named, or the DC of the effect.")
     mode: Mode = "normal"
 
 
@@ -112,6 +112,28 @@ class ApplyDamage(Arguments):
         "Pass the full amount; the code halves it.",
     )
     critical: bool = Field(default=False, description="True when the damage came from a critical hit.")
+
+
+class EffectTarget(Arguments):
+    target: str = Field(description=TARGET_DESCRIPTION)
+    takes: Literal["all", "half", "nothing"] = Field(
+        description="What the effect does to this target, after its saving throw if there is "
+        "one: all of the damage, half of it, or nothing. The code halves."
+    )
+
+
+class EffectDamage(Arguments):
+    source: str = Field(
+        min_length=1, description="What the damage comes from, such as: falling millstone."
+    )
+    dice: str = Field(
+        description="The dice as the text gives them, in English notation: 4d8 or 2d6+3. Never "
+        "the average printed beside them."
+    )
+    damage_type: DamageType
+    targets: list[EffectTarget] = Field(
+        min_length=1, description="Everyone the effect reaches, each once. One roll for all."
+    )
 
 
 class Heal(Arguments):

@@ -229,6 +229,50 @@ describe('the game master view', () => {
     expect(screen.getByText(/"amount":4,"damage_type":"fire"/)).toBeTruthy()
   })
 
+  it('shows an effect’s one roll, what it was for, and what each target took', async () => {
+    const source = await live()
+    const at = { at: '2026-12-21T19:50:00Z', session_id: 's1', version: 1 as const }
+
+    act(() =>
+      source.deliver(
+        {
+          ...at,
+          seq: 900,
+          type: 'tool_call',
+          name: 'effect_damage',
+          arguments: { source: 'Mill gears', dice: '2d6', damage_type: 'bludgeoning' },
+          ok: true,
+          result: {
+            damage_rolled: 7,
+            targets: [
+              { takes: 'all', damage_taken: 7, target: 'brann' },
+              { takes: 'half', damage_taken: 3, target: 'mira' },
+            ],
+          },
+          reason: null,
+          events: ['party_updated'],
+          duration_ms: 0.3,
+        },
+        {
+          ...at,
+          seq: 901,
+          type: 'roll',
+          tool_call: 900,
+          purpose: 'Mill gears: bludgeoning damage',
+          expression: '2d6',
+          dice: [3, 4],
+          kept: [3, 4],
+          modifier: 0,
+          mode: 'normal',
+          total: 7,
+        },
+      ),
+    )
+
+    expect(screen.getByText(/^Mill gears: bludgeoning damage — 2d6: 3 \+ 4 = 7$/)).toBeTruthy()
+    expect(screen.getByText(/"takes":"half","damage_taken":3,"target":"mira"/)).toBeTruthy()
+  })
+
   it('shows every tool call with its arguments, its rolls, and a refusal’s reason', async () => {
     await live()
     const list = screen.getByRole('list', { name: 'Tool calls' })

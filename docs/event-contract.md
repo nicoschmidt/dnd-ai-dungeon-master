@@ -351,6 +351,7 @@ does not name.
 | `opponent_saving_throw` | `opponent_id`, `ability`, `dc`, `mode` |
 | `opponent_attack` | `opponent_id`, `attack`, `target_id`, `mode` |
 | `apply_damage` | `target`, `amount`, `damage_type`, `halved_on_save`, `critical` |
+| `effect_damage` | `source`, what the damage comes from; `dice`, such as `4d8` or `2d6+3`; `damage_type`; `targets`: each a `target` and what it `takes`: `all`, `half` or `nothing` |
 | `heal` | `character_id`, `amount` |
 | `set_temporary_hit_points` | `character_id`, `amount` |
 | `add_condition`, `remove_condition` | `target`, `condition` |
@@ -397,8 +398,8 @@ is refused. `mode` is `normal`, `advantage` or
 SRD's names, in lower case.
 
 In a fight, the results of `resolve_player_attack`, `opponent_attack`,
-`apply_damage`, `opponent_leaves` and `opponent_splits` carry a `note` that says whose turn is still
-running and that `end_turn` ends it, because nothing else in the result would.
+`apply_damage`, `effect_damage`, `opponent_leaves` and `opponent_splits` carry a `note` that says
+whose turn is still running and that `end_turn` ends it, because nothing else in the result would.
 `opponent_leaves` also returns who is `still_standing`; when nobody is, its `note`
 asks for `end_encounter`.
 
@@ -498,6 +499,13 @@ right behind the first among the `opponents` and in the `turn_order`, and `curre
 still points to whoever had the turn. The first keeps its id. The second one's id is the
 monster's with the next free number (`old-dough-2`), and so is its name. The rules, and what
 the tool refuses, are in [docs/domain/combat.md](domain/combat.md#4-an-opponents-turn).
+
+**`effect_damage` rolls once for everyone an effect reaches**, in a fight or outside one. The
+result has the `source`, the `damage_rolled` with its `damage_type`, and under `targets` for
+each of them what it `takes` and what `apply_damage` would return for it. The party's changes
+reach the table in one `party_updated`. When one target or the dice are refused, nothing is
+rolled and nobody is hurt. What is refused is in
+[docs/domain/combat.md](domain/combat.md#damage-that-comes-from-no-attack).
 
 **Every call goes through the `ToolBox`.** It refuses an unknown tool or
 arguments that do not fit the schema before any handler runs, and it compares

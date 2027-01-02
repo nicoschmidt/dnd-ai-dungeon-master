@@ -1,7 +1,7 @@
 """The dice the code rolls, and the record of every roll.
 
-The code rolls for the opponents and on the adventure's tables, never for a player
-character (docs/domain/combat.md). The random source is injected: seeded per session at
+The code rolls for the opponents, for the damage of an effect and on the adventure's tables,
+never for a player character (docs/domain/combat.md). The random source is injected: seeded per session at
 the table, a fixed sequence in tests.
 """
 
@@ -9,6 +9,8 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
+
+from .results import Refused
 
 Mode = Literal["normal", "advantage", "disadvantage"]
 
@@ -97,4 +99,29 @@ def parse_dice(expression: str) -> tuple[int, int, int]:
 def roll_expression(source: RandomSource, purpose: str, expression: str) -> RollRecord:
     """A dice expression such as `1d4+1`, rolled."""
     count, sides, modifier = parse_dice(expression)
+    return roll_dice(source, purpose, count, sides, modifier)
+
+
+DICE_ON_THE_TABLE = (4, 6, 8, 10, 12, 20, 100)
+MOST_DICE = 40
+MOST_ADDED = 100
+
+
+def roll_effect(source: RandomSource, purpose: str, expression: str) -> RollRecord | Refused:
+    """The damage dice of an effect, as the dungeon master read them in a text.
+
+    Nothing has checked them before, as the package's schema checks an attack's. So what
+    cannot be an effect's dice is refused, and nothing is rolled.
+    """
+    try:
+        count, sides, modifier = parse_dice(expression)
+    except ValueError:
+        return Refused(f"{expression!r} is not dice. Write them as 4d8 or 2d6+3.")
+    if sides not in DICE_ON_THE_TABLE:
+        known = ", ".join(f"d{die}" for die in DICE_ON_THE_TABLE)
+        return Refused(f"There is no d{sides}. Dice: {known}.")
+    if not 1 <= count <= MOST_DICE:
+        return Refused(f"An effect rolls 1 to {MOST_DICE} dice, not {count}.")
+    if abs(modifier) > MOST_ADDED:
+        return Refused(f"An effect adds at most {MOST_ADDED} to its dice, not {modifier}.")
     return roll_dice(source, purpose, count, sides, modifier)

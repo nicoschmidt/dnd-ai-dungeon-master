@@ -173,7 +173,7 @@
         }
       ],
       "gm_notes": [
-        "The gears are jammed with a crowbar. Pulling it out starts the wheel.",
+        "The gears are jammed with a crowbar. Pulling it out starts the wheel, and the gears snatch at everyone beside them: a DC 12 Dexterity saving throw, 7 (2d6) Bludgeoning damage on a failure, half as much on a success.",
         "The room is open to the rafters, so the map shows its upper half again on the loft floor, beside the loft."
       ]
     },

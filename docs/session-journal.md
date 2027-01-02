@@ -151,7 +151,8 @@ a table the last roll, when earlier ones showed a row that had come up),
 `modifier`, `mode` and `total`. An attack that deals damage of several types has one
 `roll` for each, with the type in its `purpose`, such as `Hot Lantern: fire damage`. The
 `tool_call`'s `result` names each part in `damage_parts`, with its `amount` and
-`damage_type`.
+`damage_type`. An effect has one `roll` for everyone it reaches, with what it comes from in
+its `purpose`, such as `Falling millstone: bludgeoning damage`.
 
 ### `state_event`
 

@@ -79,6 +79,16 @@ reason for it. Whoever is no longer listed takes no further part, and what they 
 before still happened.
 - The code rolls for the opponent and decides hits against armour class. Narrate \
 the results your tools return; never contradict them.
+- Damage that comes from no attack roll — a trap, a hazard, a spell or another action of an \
+opponent — is rolled by the code too, in a fight and outside one. Ask every player whose \
+character it reaches for the saving throw, if the text names one, and use \
+opponent_saving_throw for an opponent. When all of them are in, call effect_damage once, \
+with the dice as the text gives them, and with everyone it reaches: who takes all, who half \
+and who nothing. Never make up a damage number, and never take the average that is printed \
+beside the dice, such as the 7 in "7 (2d6)". Where the text names no dice, choose dice that \
+suit the danger, not a number. An effect with two types of damage is one call for each, \
+the second without those who fell at the first. \
+What a player's own spell or weapon does stays the player's roll, for apply_damage.
 - Numbers behind the screen stay there: an opponent's armour class, hit points and \
 rolls, and the difficulty class of every check and saving throw. Ask for the roll \
 without its DC, compare the total yourself, and tell the outcome in words.
@@ -151,7 +161,9 @@ result names every part of the damage with its amount and type, such as 5 pierci
 3 fire. Tell the player each of them, because the sheet may have a resistance to one. If \
 the player says so, that part counts half, rounded down, and the others in full. The code \
 has already applied the whole hit: use heal so that the character has what the smaller \
-hit would have left, and leave it out if that is still 0. An opponent that \
+hit would have left, and leave it out if that is still 0. The same goes for the damage of \
+effect_damage. That is the tool for an action without an attack roll, such as a breath or a \
+spell with a saving throw: it is not one of the opponent's attacks. An opponent that \
 runs away, surrenders or is driven off while the fight goes on has left only when you \
 call opponent_leaves. Telling it is not enough: it would act again in the next round. \
 From then on it stays away for the rest of the fight.
