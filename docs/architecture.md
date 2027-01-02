@@ -109,8 +109,10 @@ build that breaks that boundary ([ADR-0005](adr/0005-concrete-web-stack.md)).
 
 What the dungeon master is told of the adventure is put together in one place,
 from the game and its state. For now the system prompt holds every place of the
-game: the one where its quest is given and the quest's targets, or the one scene
-([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). That carries the quests an
+game: the one where its quest is given and the quest's targets, the one scene
+([ADR-0011](adr/0011-places-and-quest-of-a-game.md)), or, in a game that plays the whole
+adventure, those of every quest that is open so far. A completed quest that opens others
+returns them with their places, so they are played in the same session. That carries the quests an
 adventure opens with, and the backend warns when the prompt grows too long. With the
 first quest that follows them, the prompt will have the current place in full and
 the others in short, and the travel tool will return the new place, so that
@@ -151,12 +153,12 @@ iterations as responsibility moves out of the model
 
 **Session state.** What must survive a restart: party state, adventure
 progress, what the players have learned. Adventure progress is where the party
-is and how far its quest is: accepted or completed. The dungeon master moves the
-party and records the quest's steps through tools, and the tools refuse what
+is and how far its quests are: accepted or completed. The dungeon master moves the
+party and records the quests' steps through tools, and the tools refuse what
 belongs to a place the party is not at. The table sees a quest's name and state,
 never its objective or notes
-([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). A game plays one quest or,
-once #190 is built, the whole adventure. Its quests and places are worked out from
+([ADR-0011](adr/0011-places-and-quest-of-a-game.md)). A game plays one quest or
+the whole adventure. Its quests and places are worked out from
 the package each time and not saved, so a quest brought in later is there when the
 game is continued ([ADR-0012](adr/0012-several-quests-in-one-game.md)). Narrative
 texture that need not survive stays in the model's context and is deliberately

@@ -41,9 +41,9 @@ redaction as the journal before it is written.
 | Field | Meaning |
 | --- | --- |
 | `version` | The format's version, `SAVE_VERSION`, currently 1. |
-| `game` | Which game it is, the same in every session that continues it: its `id`, when it was `started`, the `adventure` and the `location` it began at by id (both `null` in the built-in fight), whether it is played `from_beginning`, the path of the `encounter` it began with, and the id of the `quest` it plays, if the group chose one. A game saved before a quest could be played has none. |
+| `game` | Which game it is, the same in every session that continues it: its `id`, when it was `started`, the `adventure` and the `location` it began at by id (both `null` in the built-in fight), whether it is played `from_beginning`, the path of the `encounter` it began with, and the id of the `quest` it plays, if the group chose one. A game saved before a quest could be played has none. Also whether it plays the `whole_adventure`, with all its quests and without a single one; `false` in a game saved before that could be played, which goes on as it was. |
 | `last_played` | When it was saved last, in UTC. |
-| `state` | The session's state: the `party`, the `encounter`, the `opponents`, the reported `initiative`, the `plan`, the `revealed` paths, and the `people` the party has met, each by id with what it calls them until it learns their name; none in a game saved before anyone could be introduced. Also the `location` the party is at, by id; in a game saved before the party could travel, it is the one the game began at. The paths of the areas `entered`, and the `area` the party is in; none in a game saved before they were recorded. How the `quests` stand, `accepted` or `completed`, by the quest's id; empty until it is accepted. And the rows `drawn` from tables whose rows come up only once, each by the `table`'s id and the first `result` it covers; none in a game saved before tables were rolled on. How the adventure's encounters that were `played` ended, by path, and the path of the one that is running as `fight`; none in a game saved before they were recorded, and a fight that was running then leaves nothing when it ends. |
+| `state` | The session's state: the `party`, the `encounter`, the `opponents`, the reported `initiative`, the `plan`, the `revealed` paths, and the `people` the party has met, each by id with what it calls them until it learns their name; none in a game saved before anyone could be introduced. Also the `location` the party is at, by id; in a game saved before the party could travel, it is the one the game began at. The paths of the areas `entered`, and the `area` the party is in; none in a game saved before they were recorded. How the `quests` stand, `accepted` or `completed`, each by its id; only those the party has accepted, so empty at first. And the rows `drawn` from tables whose rows come up only once, each by the `table`'s id and the first `result` it covers; none in a game saved before tables were rolled on. How the adventure's encounters that were `played` ended, by path, and the path of the one that is running as `fight`; none in a game saved before they were recorded, and a fight that was running then leaves nothing when it ends. |
 | `story` | The finished turns as the table read them: `turn_started`, `narration_delta`, `read_aloud`, `shown`, `error` and `turn_finished` events ([the event contract](event-contract.md#events)), with the pieces of narration between two other events joined into one. In a game saved before `turn_started` had a `speaker`, the name is taken from the party when the game is continued. |
 
 Content of the adventure is named by id and not copied: an opponent has its
@@ -53,6 +53,12 @@ Content of the adventure is named by id and not copied: an opponent has its
 one, none has; in one saved before there were disguises, nobody is in one; and in one
 saved before an opponent could split, each has the size of its stat block. A corrected
 package therefore reaches a game that is already running.
+
+Nor are the quests and places of a game saved. They are worked out from the package each
+time: for a game that plays the adventure, every quest that is available by how the saved ones
+stand, and their places ([ADR-0012](adr/0012-several-quests-in-one-game.md)). So a quest the
+package gets later is there when the game is continued. A quest's id must not change while a
+game names it: under a new one, a quest the party has completed would be there to take on again.
 
 It holds no settings. Model, language and credential mode are those of the
 evening the game is continued.
@@ -73,14 +79,15 @@ terminal has the details:
 | `newer_version` | It was saved by a newer version of the application. |
 | `adventure_missing` | Its adventure is not in `DM_ADVENTURES_DIR`. |
 | `adventure_refused` | Its adventure's package does not validate. |
-| `scene_missing` | The package no longer has a place of the game, or nothing to play there. |
-| `quest_missing` | The package no longer has the quest the game plays. |
+| `scene_missing` | The package no longer has a place of the game, or nothing to play there. In a game that plays the adventure, only the place the party is at counts. |
+| `quest_missing` | The package no longer has the quest the group chose to play. |
 | `monster_missing` | The package no longer has a monster of the running fight. |
 
-Six things may be missing without stopping the game, and are dropped with a
+Seven things may be missing without stopping the game, and are dropped with a
 warning in the terminal: a revealed path, whose text the story still has, a
 person the party has met, an area it has been in, an encounter it has played, a row that has
-come up on a table, and an opponent of a fight that is over.
+come up on a table, an opponent of a fight that is over, and, in a game that plays the
+adventure, a quest the party has accepted or completed.
 
 A character's portrait is saved as its id
 ([ADR-0010](adr/0010-character-portraits.md)). Where the image is missing, the page

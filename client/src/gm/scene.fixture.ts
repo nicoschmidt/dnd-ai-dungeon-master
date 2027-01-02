@@ -4,6 +4,7 @@
 import type { EncounterPlayed, JournalRecord } from '../contract/journal.ts'
 
 type Outcome = EncounterPlayed['outcome']
+type State = 'accepted' | 'completed'
 
 function header(seq: number) {
   const at = `2026-12-22T20:00:${String(seq).padStart(2, '0')}Z`
@@ -150,8 +151,35 @@ export const questStarted: JournalRecord = {
   gm_notes: ['The mayor pays for the lights stopping, not for the truth.'],
 }
 
+// One that became available during the session.
+export const debtStarted: JournalRecord = {
+  ...header(31),
+  type: 'quest_started',
+  quest: 'the-millers-debt',
+  name: 'The Miller’s Debt',
+  objective: ['Settle the debt with the mayor.'],
+  reward: [],
+  gm_notes: [],
+}
+
+export function bothQuests(mill: State, debt: State, seq: number): JournalRecord {
+  return {
+    ...header(seq),
+    type: 'state_event',
+    stream: 'table',
+    event: {
+      type: 'quests_updated',
+      quests: [
+        { id: 'silence-the-mill', name: 'Silence the Mill', state: mill },
+        { id: 'the-millers-debt', name: 'The Miller’s Debt', state: debt },
+      ],
+    },
+    tool_call: seq - 1,
+  }
+}
+
 // The quest as it stands after the tool call before the record.
-export function questStep(state: 'accepted' | 'completed', seq: number): JournalRecord {
+export function questStep(state: State, seq: number): JournalRecord {
   return {
     ...header(seq),
     type: 'state_event',

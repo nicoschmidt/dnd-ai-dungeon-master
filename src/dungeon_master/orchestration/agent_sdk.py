@@ -12,6 +12,7 @@ maintainer's Claude Code settings or CLAUDE.md: only the tool surface of
 """
 
 import asyncio
+import logging
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import aclosing
 from pathlib import Path
@@ -25,6 +26,7 @@ from claude_agent_sdk import (
     ResultMessage,
     StreamEvent,
     SystemMessage,
+    ToolAnnotations,
     create_sdk_mcp_server,
     tool,
 )
@@ -39,9 +41,18 @@ from .agent import DungeonMasterError, TurnRecord
 from .credentials import CredentialSwitch
 from .prompt import recap, turn_prompt
 
+logger = logging.getLogger(__name__)
+
 SERVER = "dm"
 MAX_AGENT_TURNS_PER_ACTION = 30
 """A bound on model round trips while answering one declared action."""
+
+LONGEST_RESULT = 200_000
+"""The characters up to which a long result reaches the model whole (ADR-0012).
+
+Without the annotation that says so, Claude Code replaces one from about 50,000 characters on
+by its beginning. 150,000 were measured to arrive.
+"""
 
 
 class AgentSdkDungeonMaster:
@@ -162,10 +173,20 @@ class AgentSdkDungeonMaster:
 def _sdk_tool(spec: ToolSpec, tools: ToolBox):
     """One of our tools, as the agent sees it. A refusal is a result, not an error."""
 
-    @tool(spec.name, spec.description, spec.arguments.model_json_schema())
+    longest = ToolAnnotations(maxResultSizeChars=LONGEST_RESULT) if spec.long_result else None
+
+    @tool(spec.name, spec.description, spec.arguments.model_json_schema(), annotations=longest)
     async def run(args: dict[str, Any]) -> dict[str, Any]:
-        result = tools.call(spec.name, args)
-        return {"content": [{"type": "text", "text": result.model_dump_json()}]}
+        text = tools.call(spec.name, args).model_dump_json()
+        if len(text) > LONGEST_RESULT:
+            logger.warning(
+                "The result of %s has %d characters, more than %d: the dungeon master is given "
+                "only its beginning.",
+                spec.name,
+                len(text),
+                LONGEST_RESULT,
+            )
+        return {"content": [{"type": "text", "text": text}]}
 
     return run
 

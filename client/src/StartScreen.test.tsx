@@ -90,7 +90,7 @@ const game: GameChoice = {
   id: 'g1',
   name: null,
   adventure: 'The Old Mill',
-  quest: null,
+  quests: [],
   scene: 'The mill',
   party: ['Brann', 'Mira'],
   last_played: '2026-01-02T19:30:00Z',
@@ -111,10 +111,16 @@ describe('the saved games', () => {
     ])
   })
 
-  it('name the quest a game plays', async () => {
-    await open({ ...offers, games: [{ ...game, quest: 'Silence the Mill' }] })
+  it('name the quest a game plays, or every one the party has accepted', async () => {
+    const both = ['Silence the Mill', 'The Lost Owl']
+    const later = { ...game, id: 'g2', adventure: 'Half an Adventure', quests: both }
+    await open({ ...offers, games: [{ ...game, quests: ['Silence the Mill'] }, later] })
 
-    expect(offer('The Old Mill', 'Continue a game').getByText('Quest: Silence the Mill')).toBeTruthy()
+    const listed = (title: string) => offer(title, 'Continue a game')
+    expect(listed('The Old Mill').getByText('Quest: Silence the Mill')).toBeTruthy()
+    expect(
+      listed('Half an Adventure').getByText('Quests: Silence the Mill, The Lost Owl'),
+    ).toBeTruthy()
   })
 
   it('tell a moment saved under a name apart from a game’s own save', async () => {
@@ -214,6 +220,20 @@ describe('the start screen', () => {
     ])
     click('Hide the quests', half)
     expect(screen.queryByText(/Silence the Mill/)).toBeNull()
+  })
+
+  it('starts an adventure with quests from its beginning, without one of them', async () => {
+    const [mill, half] = offers.adventures
+    const started = await open({ ...offers, adventures: [mill, { ...half, from_beginning: true }] })
+
+    click('From the beginning', offer('Half an Adventure'))
+    click('Begin the game')
+
+    await waitFor(() =>
+      expect(started()).toEqual([
+        { adventure: 'half', scene: null, encounter: null, quest: null, party },
+      ]),
+    )
   })
 
   it('starts a quest, without a scene', async () => {

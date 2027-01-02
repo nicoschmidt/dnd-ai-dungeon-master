@@ -64,6 +64,12 @@ class Game(BaseModel):
         description="The id of the quest it plays, if the group chose one. None in a game saved "
         "before a quest could be played.",
     )
+    whole_adventure: bool = Field(
+        default=False,
+        description="Whether it plays the adventure, with every quest of the package that can be "
+        "played (ADR-0012). It then has no single quest. False in a game saved before that could "
+        "be played: it plays its quest, its scene or its fight.",
+    )
 
 
 class SavedOpponent(BaseModel):
@@ -124,8 +130,8 @@ class SavedState(BaseModel):
     area: str | None = None
     quests: dict[str, QuestState] = Field(
         default_factory=dict,
-        description="How the game's quest stands, by its id. Empty until it is accepted, and in "
-        "a game without one.",
+        description="How each quest stands that the party has accepted, by its id. Empty until "
+        "it has, and in a game without one.",
     )
     drawn: list[SavedRow] = Field(
         default_factory=list, description="None in a game saved before tables were rolled on."

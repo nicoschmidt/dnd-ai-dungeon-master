@@ -84,15 +84,16 @@ session, and so a journal, for each: `game` ties them together.
 
 A session that continues a game restates its state before the first turn, so
 that the journal can be read on its own: the party, the encounter, the people
-met, the quest once it is accepted, the players' map, the opponents, what has been revealed, which encounters were played and what has come up on
+met, the quests the party has accepted, the players' map, the opponents, what has been revealed, which encounters were played and what has come up on
 tables as `state_event` records, and the plan as a `plan_update`. None of them has a `tool_call`. The story so far is not repeated;
 it is in the journals before.
 
 ### `quest_started`
 
-The quest the game plays, with what the table is not sent of it. Written once, right after
-`session_started` and before the scene, whether or not the party has accepted it. A game
-without a quest has none.
+A quest of the game, with what the table is not sent of it. Written for each, right after
+`session_started` and before the scene, whether or not the party has accepted it. A quest that
+becomes available during the session has its record after the `tool_call` that completed
+another. A game without a quest has none.
 
 | Field | Meaning |
 | --- | --- |

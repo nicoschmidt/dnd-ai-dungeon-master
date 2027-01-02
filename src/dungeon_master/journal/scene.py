@@ -1,8 +1,8 @@
-"""The `scene_started` record's fields, from the location the party is at."""
+"""The fields of the `scene_started` and `quest_started` records, from the adventure."""
 
 from typing import Any
 
-from ..adventure.models import Area, Encounter, Location, ReadAloud, Secret
+from ..adventure.models import Area, Encounter, Location, Quest, ReadAloud, Secret
 from ..adventure.paths import secret_path
 
 
@@ -17,6 +17,16 @@ def scene_started(location: Location) -> dict[str, Any]:
             location.id, location.travel.encounters if location.travel else ()
         ),
         "leaving": _encounters(location.id, location.leaving_encounters),
+    }
+
+
+def quest_started(quest: Quest) -> dict[str, Any]:
+    return {
+        "quest": quest.id,
+        "name": quest.name,
+        "objective": list(quest.objective),
+        "reward": list(quest.reward),
+        "gm_notes": list(quest.gm_notes),
     }
 
 

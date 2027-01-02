@@ -394,6 +394,24 @@ describe('StatusPanel', () => {
     expect(shown()).toBe('Silence the Millcompleted')
   })
 
+  it('shows every quest the party has accepted, each as it stands', () => {
+    renderPanel(
+      stateFrom({
+        type: 'quests_updated',
+        quests: [
+          { id: 'silence-the-mill', name: 'Silence the Mill', state: 'completed' },
+          { id: 'the-lost-owl', name: 'The Lost Owl', state: 'accepted' },
+        ],
+      }),
+    )
+
+    const shown = within(screen.getByRole('list', { name: 'Quests' })).getAllByRole('listitem')
+    expect(shown.map((item) => item.textContent)).toEqual([
+      'Silence the Millcompleted',
+      'The Lost Owlaccepted',
+    ])
+  })
+
   it('says nothing of a quest without one', () => {
     renderPanel(initialTableState)
 

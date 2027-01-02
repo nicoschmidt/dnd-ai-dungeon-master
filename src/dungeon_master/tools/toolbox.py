@@ -31,16 +31,19 @@ from ..journal import (
     Opponent,
     OpponentUpdated,
     PlanUpdated,
+    QuestStarted,
     Revealed,
     Rolled,
     RowsDrawn,
     SceneStarted,
     StateEvent,
     ToolCalled,
+    quest_started,
     scene_started,
 )
 from ..rules.dice import RandomSource
 from ..rules.encounter import Outcome
+from ..session.holding import Holding, of_adventure
 from ..session.party import Character
 from ..session.sketch import NO_SKETCH, Sketch, draw
 from ..session.state import Acquaintance, DrawnRow, Encounter, QuestState, SessionState
@@ -71,8 +74,12 @@ class ToolBox:
     Their changes go to the journal only, which the game master's stream carries.
 
     Every call is journaled (ADR-0006), refusals included: the call itself,
-    then each roll it made, then the scene the party has come to, then each
-    state event it caused, then the plan it wrote.
+    then each roll it made, then the scene the party has come to, then each quest that
+    has become available, then each state event it caused, then the plan it wrote.
+
+    `places` and `quests` are what the game has. A game that plays the adventure has
+    `begins_at` in their place, where it began: what it has then follows from how its
+    quests stand, and grows while it is played (ADR-0012).
     """
 
     def __init__(
@@ -85,10 +92,18 @@ class ToolBox:
         journal: Journal,
         places: Sequence[Location] = (),
         quests: Sequence[Quest] = (),
+        begins_at: str | None = None,
         tools: Iterable[ToolSpec] = TOOLS,
     ) -> None:
         self._state = state
-        self._context = ToolContext(state, adventure, dice, tuple(places), tuple(quests))
+        fixed = Holding(tuple(places), tuple(quests))
+
+        def holds() -> Holding:
+            if begins_at is None:
+                return fixed
+            return of_adventure(adventure, begins_at, state.location, state.quests)
+
+        self._context = ToolContext(state, adventure, dice, holds)
         self._publish = publish
         self._journal = journal
         self._tools = {tool.name: tool for tool in tools}
@@ -135,6 +150,7 @@ class ToolBox:
     def call(self, name: str, arguments: Mapping[str, Any]) -> ToolResult:
         started = time.perf_counter()
         before = self._snapshot()
+        had = [quest.id for quest in self._context.quests]
         result = self._run(name, arguments)
         # Compared whatever the result, so the table never sees stale state
         # even if a handler changed something and then refused.
@@ -157,6 +173,9 @@ class ToolBox:
         location = self._context.location
         if location is not None and after.location != before.location:
             self._journal.write(SceneStarted, **scene_started(location))
+        for quest in self._context.quests:
+            if quest.id not in had:
+                self._journal.write(QuestStarted, **quest_started(quest))
         self._record(table, hidden, before, after, call.seq)
         return result
 

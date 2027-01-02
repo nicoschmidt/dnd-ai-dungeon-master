@@ -37,8 +37,7 @@ class Offer:
     id: str
     title: str
     from_beginning: bool
-    """Whether the location the adventure starts in is one of the scenes, and no quest is
-    offered: that location would open without the quests that are given there."""
+    """Whether the location the adventure starts in is one of the scenes."""
     quests: tuple[QuestOffer, ...]
     """Those available from the start come first."""
     scenes: tuple[Location, ...]
@@ -113,7 +112,7 @@ def offer(id: str, opened: AdventureRepository | PackageRefused) -> Offer:
     return Offer(
         id,
         title(id, opened),
-        from_beginning=not quests and any(scene.id == start for scene in scenes),
+        from_beginning=any(scene.id == start for scene in scenes),
         quests=quests,
         scenes=scenes,
     )

@@ -319,10 +319,11 @@ class SceneStarted(Record):
 
 
 class QuestStarted(Record):
-    """The quest the game plays, with what the table is not sent of it.
+    """A quest of the game, with what the table is not sent of it.
 
-    Written at the start of the session, before the scene, whether or not the party has
-    accepted the quest: how it stands is in the `quests_updated` events.
+    Written at the start of the session for each, before the scene, whether or not the party
+    has accepted it: how it stands is in the `quests_updated` events. Written during the
+    session for one that has become available, after the call that completed another.
     """
 
     type: Literal["quest_started"] = "quest_started"

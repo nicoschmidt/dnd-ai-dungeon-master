@@ -1737,6 +1737,9 @@ button.avatar {
 
 .gm-entry > .gm-code {
   color: var(--text-secondary);
+  /* A completed quest's result can hold the text of whole places. */
+  max-height: 20rem;
+  overflow-y: auto;
 }
 
 .gm-rolls {

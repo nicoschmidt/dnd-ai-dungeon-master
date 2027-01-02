@@ -27,10 +27,12 @@ from ..saves import (
     Game,
     SavedGame,
     SavedGames,
+    SavedState,
     name_of,
     own_save,
     restore,
 )
+from ..session.holding import Holding, of_adventure
 from ..session.party import Character, PartyEntry
 from ..settings import CredentialMode, Settings
 from .agent import DungeonMaster
@@ -66,27 +68,36 @@ def scene_to_play(
     return location
 
 
-def places_of(game: Game, adventure: AdventureRepository) -> tuple[Location, ...]:
-    """The locations the game plays at, first the one it began at (ADR-0011, point 1).
+def holding_of(
+    game: Game, adventure: AdventureRepository, state: SavedState | None = None
+) -> Holding:
+    """The places the game plays at, first the one it began at, and its quests.
 
-    They follow from how it was started, and are worked out from the package each time: a
-    quest has where it is given and its targets, a scene has one, the built-in fight none.
-    Raises `UnknownContent` for one that is not there, or holds nothing to play.
+    They follow from how it was started, and are worked out from the package each time
+    (ADR-0011, point 1): a quest has where it is given and its targets, a scene has one place,
+    the built-in fight none. A game that plays the adventure has what its `state` has opened so
+    far (ADR-0012); there is none yet in a new game.
+    Raises `UnknownContent` for a place that is not there, or holds nothing to play. What the
+    adventure no longer has of a game that plays all of it is left out instead.
     """
-    if game.quest is not None:
-        return quest_places(adventure, adventure.quest(game.quest))
     if game.location is None:
-        return ()
-    return (scene_to_play(adventure, game.location),)
+        return Holding()
+    if game.whole_adventure:
+        stands = state.quests if state else {}
+        return of_adventure(adventure, game.location, state.location if state else None, stands)
+    if game.quest is not None:
+        quest = adventure.quest(game.quest)
+        return Holding(quest_places(adventure, quest), (quest,))
+    return Holding((scene_to_play(adventure, game.location),))
 
 
 @dataclass(frozen=True)
 class Continuable:
-    """A saved game with what it needs: its adventure and its places."""
+    """A saved game with what it needs: its adventure, its places and its quests."""
 
     saved: SavedGame
     adventure: AdventureRepository
-    places: tuple[Location, ...]
+    holding: Holding
     location: Location | None
     """The one of the places the party is at; none in the built-in fight."""
 
@@ -107,22 +118,30 @@ def continuable(
         except UnknownContent as error:
             raise CannotContinue("quest_missing", str(error)) from None
     try:
-        places = places_of(saved.game, adventure)
+        holding = holding_of(saved.game, adventure, saved.state)
     except UnknownContent as error:
         raise CannotContinue("scene_missing", str(error)) from None
     at = saved.state.location or saved.game.location
-    location = next((place for place in places if place.id == at), None)
+    location = next((place for place in holding.places if place.id == at), None)
     if at is not None and location is None:
         raise CannotContinue("scene_missing", f"Location {at!r} is not a place of this game.")
+    if saved.game.whole_adventure and saved.game.location not in [p.id for p in holding.places]:
+        logger.warning("Dropped the place the game began at: %r", saved.game.location)
     restore(saved.state, adventure)
-    return Continuable(saved, adventure, places, location)
+    return Continuable(saved, adventure, holding, location)
 
 
-def _quest_name(id: str | None, found: AdventureRepository | PackageRefused | None) -> str | None:
-    """None for a game without a quest, and when its adventure does not have the quest."""
-    if id is None or found is None or isinstance(found, PackageRefused):
-        return None
-    return next((quest.name for quest in found.quests() if quest.id == id), None)
+def _quest_names(saved: SavedGame, found: AdventureRepository | PackageRefused | None) -> list[str]:
+    """The quest the group chose, or else those the party has accepted and not completed.
+
+    Only those the adventure still has.
+    """
+    if found is None or isinstance(found, PackageRefused):
+        return []
+    accepted = [id for id, state in saved.state.quests.items() if state == "accepted"]
+    ids = [saved.game.quest] if saved.game.quest else accepted
+    names = {quest.id: quest.name for quest in found.quests()}
+    return [names[id] for id in ids if id in names]
 
 
 class Table:
@@ -178,7 +197,7 @@ class Table:
                 id=id,
                 name=name_of(id),
                 adventure=None,
-                quest=None,
+                quests=[],
                 scene=None,
                 party=[],
                 last_played=self.saves.written(id),
@@ -196,7 +215,7 @@ class Table:
             id=id,
             name=name_of(id),
             adventure=title(adventure, found) if adventure and found else adventure,
-            quest=_quest_name(saved.game.quest, found),
+            quests=_quest_names(saved, found),
             scene=location.name if location else None,
             party=[character.name for character in saved.state.party],
             last_played=saved.last_played,
@@ -216,6 +235,9 @@ class Table:
         quest: str | None = None,
     ) -> TableSession:
         """A new game with nobody in it yet.
+
+        An adventure without a scene and without a quest is played from its beginning, with all
+        its quests.
 
         Raises `UnknownContent` for an adventure, a scene, an encounter or a quest that is
         not there to play, and `PackageRefused` for a package that does not validate.
@@ -240,8 +262,9 @@ class Table:
             from_beginning=from_beginning,
             encounter=encounter,
             quest=quest,
+            whole_adventure=adventure_id is not None and scene is None and quest is None,
         )
-        return self._open(own_save(game.id), game, adventure, places_of(game, adventure))
+        return self._open(own_save(game.id), game, adventure, holding_of(game, adventure))
 
     async def resume(self, id: str) -> None:
         """Open a saved game in a new session, in the place of the running one, if any.
@@ -260,7 +283,7 @@ class Table:
         left = self.session
         if left is not None and left.turns.busy:
             raise TurnInProgress()
-        session = self._open(id, saved.game, ready.adventure, ready.places, saved)
+        session = self._open(id, saved.game, ready.adventure, ready.holding, saved)
         # A game saved before its opening was over still has it to come.
         session.open_unless_begun()
         if left is not None:
@@ -278,12 +301,12 @@ class Table:
         file: str,
         game: Game,
         adventure: AdventureRepository,
-        places: tuple[Location, ...],
+        holding: Holding,
         resumed: SavedGame | None = None,
     ) -> TableSession:
         """The session of `game`, which saves itself as `file`. Takes the running one's place."""
         language = self._settings.language
-        prompt = system_prompt(language, adventure, game, places)
+        prompt = system_prompt(language, adventure, game, holding)
         if len(prompt) > LONG_PROMPT:
             logger.warning(
                 "The system prompt has %d characters, more than %d: the places of this game are "
@@ -294,7 +317,7 @@ class Table:
         self.session = TableSession(
             self._dungeon_master(prompt),
             adventure=adventure,
-            places=places,
+            places=holding.places,
             redact=self.credentials.redact,
             journal_dir=self._journal_dir,
             configuration=Configuration(

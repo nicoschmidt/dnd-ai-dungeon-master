@@ -23,6 +23,7 @@ from ..journal import (
     SessionStarted,
     StateEvent,
     journal_file,
+    quest_started,
     scene_started,
     utc_now,
 )
@@ -61,8 +62,9 @@ class TableSession:
     thing the journal records. `adventure` is where opponents come from:
     iteration 001's built-in fight unless another is given. `places` are the
     locations of a package the game plays at, first the one it began at; there
-    are none for the built-in fight. The journal records next the quest of the
-    game, if it plays one, and the place the party is at.
+    are none for the built-in fight. A game that plays the adventure works them out
+    as it goes, like its quests (ADR-0012). The journal records next the quests of the
+    game, if it has any, and the place the party is at.
 
     The journal goes to a file of its own in `journal_dir`, or, without one,
     stays in memory, as in tests. `configuration` is what the session runs
@@ -118,7 +120,6 @@ class TableSession:
             game=self.game.id,
             resumed=resumed is not None,
         )
-        quests = [adventure.quest(self.game.quest)] if self.game.quest else []
         self.tools = ToolBox(
             self.state,
             self.events.publish,
@@ -126,17 +127,11 @@ class TableSession:
             dice=random.Random(self.seed),
             journal=self.journal,
             places=places,
-            quests=quests,
+            quests=[adventure.quest(self.game.quest)] if self.game.quest else [],
+            begins_at=self.game.location if self.game.whole_adventure else None,
         )
-        for quest in quests:
-            self.journal.write(
-                QuestStarted,
-                quest=quest.id,
-                name=quest.name,
-                objective=list(quest.objective),
-                reward=list(quest.reward),
-                gm_notes=list(quest.gm_notes),
-            )
+        for quest, _ in self.tools.quests():
+            self.journal.write(QuestStarted, **quest_started(quest))
         if (location := self.location) is not None:
             self.journal.write(SceneStarted, **scene_started(location))
         self.turns = TurnRunner(

@@ -78,7 +78,13 @@ function LiveView() {
         <CredentialPanel mode={state.credentialMode} configuration={state.configuration} />
       </div>
       <div className="gm-log">
-        {state.quest && <QuestPanel quest={state.quest} steps={state.questSteps} />}
+        {state.quests.map((quest) => (
+          <QuestPanel
+            key={quest.quest}
+            quest={quest}
+            steps={state.questSteps[quest.quest] ?? []}
+          />
+        ))}
         {state.scene && (
           <ScenePanel scene={state.scene} discovered={state.discovered} played={state.played} />
         )}
@@ -145,7 +151,7 @@ function OpponentPanel({ opponents }: { opponents: Opponent[] }) {
   )
 }
 
-// The quest with what the table is not sent of it, and when it came to stand as it does.
+// A quest with what the table is not sent of it, and when it came to stand as it does.
 function QuestPanel({ quest, steps }: { quest: QuestStarted; steps: QuestStep[] }) {
   const t = useStrings()
   const parts: [string, string[]][] = [
@@ -153,9 +159,10 @@ function QuestPanel({ quest, steps }: { quest: QuestStarted; steps: QuestStep[] 
     [t.gm.reward, quest.reward],
     [t.gm.notes, quest.gm_notes],
   ]
+  const heading = `gm-quest-${quest.quest}`
   return (
-    <section className="gm-panel" aria-labelledby="gm-quest">
-      <h2 id="gm-quest" className="eyebrow">
+    <section className="gm-panel" aria-labelledby={heading}>
+      <h2 id={heading} className="eyebrow">
         {t.gm.quest(quest.name)}
       </h2>
       {steps.length === 0 ? (

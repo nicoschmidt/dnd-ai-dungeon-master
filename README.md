@@ -97,12 +97,17 @@ adventures/
 └── another-adventure/package/adventure.json …
 ```
 
-An adventure is played by its quests: choose one, and the game begins where it is given
-and goes on to its reward. The page lists every quest that can be played with the levels it
-is meant for, first those that are available from the start. An adventure without
-such a quest is played from its beginning instead. Either can also be played as a scene at
-one of its locations, or as a single fight: the page lists each location's encounters by
-their place and opponents, and the scene goes on there once the fight is over.
+**From the beginning** plays the whole adventure, over as many evenings as it takes. The
+game opens where the adventure does, and the party finds the quests in the story, where
+they are given. It can take on several at once, and a completed one can open others. A quest
+that is brought into the package later is there when the game is continued.
+
+For a single evening, choose one quest instead: the game begins where it is given and goes on
+to its reward, and has the places of that quest only. The page lists every quest that can be
+played with the levels it is meant for, first those that are available from the start. An
+adventure can also be played as a scene at one of its locations, or as a single fight: the
+page lists each location's encounters by their place and opponents, and the scene goes on
+there once the fight is over.
 These names can give the story away, so the page shows them only when asked. A
 package that does not validate is listed as not playable, and the backend's
 terminal names every finding; correct it and reload the page.
@@ -118,10 +123,10 @@ areas the party has been in, never the dungeon master's own map.
 A game saves itself after every turn and whenever the party changes, into a file
 of its own in `DM_SAVES_DIR` (default `~/.dungeon-master/saves`), outside this
 repository like the adventures. The start screen lists the saved games, the last
-played first, and **Continue** plays on where the group stopped, also in the
-middle of a fight. A game that cannot be continued is listed with the reason.
-**Start screen** in the header leaves a running game between two turns; the next
-one needs no restart.
+played first, with where the party is and the quests it has accepted, and
+**Continue** plays on where the group stopped, also in the middle of a fight. A
+game that cannot be continued is listed with the reason. **Start screen** in the
+header leaves a running game between two turns; the next one needs no restart.
 
 **Save as…** in the header keeps a moment under a name, at any time: before the
 risky door, for example. The dialog lists the names in use, to replace one after
