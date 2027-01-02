@@ -30,7 +30,7 @@ from ..rules.damage import DamageType, Defences
 from ..rules.encounter import Size
 from ..rules.saving_throws import Ability
 
-SCHEMA_VERSION = "1.5"
+SCHEMA_VERSION = "1.6"
 
 ID_PATTERN = r"^[a-z0-9][a-z0-9-]*$"
 REFERENCE_PATTERN = r"^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$"
@@ -413,7 +413,14 @@ class InitiallyAvailable(_Content):
 
 
 class AvailableAfter(_Content):
-    after: tuple[Id, ...] = Field(min_length=1, description="Available once all are completed.")
+    after: tuple[Id, ...] = Field(
+        min_length=1, description="Available once all are completed, or `at_least` of them."
+    )
+    at_least: int | None = Field(
+        default=None,
+        description="How many of the quests in `after` have to be completed, from 1 to all of "
+        "them (since 1.6). Without it, all.",
+    )
 
 
 class Quest(_Content):

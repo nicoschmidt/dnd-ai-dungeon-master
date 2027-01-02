@@ -47,7 +47,7 @@ def findings(package: Path) -> list[str]:
 
 def test_the_example_package_is_valid(capsys) -> None:
     assert main([str(EXAMPLE)]) == 0
-    assert "a valid adventure package (schema 1.5)" in capsys.readouterr().out
+    assert "a valid adventure package (schema 1.6)" in capsys.readouterr().out
 
 
 def test_the_example_package_holds_every_kind_of_entity() -> None:
@@ -154,7 +154,7 @@ def test_only_read_aloud_and_handout_text_may_reach_the_table() -> None:
     [
         ("2.0", "schema_version 2.0 has major version 2; this loader reads 1.x only"),
         ("0.9", "schema_version 0.9 has major version 0; this loader reads 1.x only"),
-        ("1.6", "schema_version 1.6 is newer than this loader's 1.5; update the engine"),
+        ("1.7", "schema_version 1.7 is newer than this loader's 1.6; update the engine"),
         ("one", "schema_version is missing or not MAJOR.MINOR"),
     ],
 )
@@ -865,3 +865,72 @@ def test_a_further_part_needs_its_dice_and_its_type(package: Path, missing: str)
         f.startswith(f"monsters/rat-keeper.json: actions[1].attack.further_damage[0].{missing}")
         for f in findings(package)
     )
+
+
+# A quest after some of several others (schema 1.6, #189).
+
+
+def after(at_least: int, *others: str) -> Callable[[dict], None]:
+    return lambda d: d.update(availability={"after": list(others), "at_least": at_least})
+
+
+def test_a_quest_may_come_after_some_of_several_others(package: Path) -> None:
+    third = {"id": "the-bakers-dozen", "name": "A Dozen", "availability": {"initial": True}}
+    (package / "quests" / "the-bakers-dozen.json").write_text(json.dumps(third))
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.6"))
+    edit(
+        package,
+        "quests/the-millers-debt.json",
+        after(1, "silence-the-mill", "the-bakers-dozen"),
+    )
+
+    assert findings(package) == []
+
+
+def test_a_1_5_package_loads_and_validates_unchanged(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.5"))
+
+    assert findings(package) == []
+
+
+def test_some_of_several_quests_in_a_1_5_package_is_a_finding(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.5"))
+    edit(package, "quests/the-millers-debt.json", after(1, "silence-the-mill"))
+
+    assert findings(package) == [
+        "quests/the-millers-debt.json: availability.at_least: "
+        "some of several quests need schema_version 1.6"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("at_least", "others"),
+    [
+        (0, ["silence-the-mill"]),
+        (-1, ["silence-the-mill"]),
+        (2, ["silence-the-mill"]),
+        (2, ["silence-the-mill", "silence-the-mill"]),
+    ],
+    ids=["none", "negative", "more than there are", "one named twice"],
+)
+def test_at_least_has_to_fit_the_list(package: Path, at_least: int, others: list[str]) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.6"))
+    edit(package, "quests/the-millers-debt.json", after(at_least, *others))
+
+    assert findings(package) == [
+        f"quests/the-millers-debt.json: availability.at_least: {at_least} is not between 1 and "
+        "the number of quests in after, 1"
+    ]
+
+
+def test_at_least_does_not_get_around_a_circle(package: Path) -> None:
+    edit(package, "adventure.json", lambda d: d.update(schema_version="1.6"))
+    edit(
+        package,
+        "quests/the-millers-debt.json",
+        after(1, "silence-the-mill", "the-millers-debt"),
+    )
+
+    assert findings(package) == [
+        "quests/the-millers-debt.json: availability never comes: the-millers-debt → the-millers-debt"
+    ]

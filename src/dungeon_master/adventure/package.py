@@ -517,9 +517,25 @@ class _Checker:
         if isinstance(quest.availability, AvailableAfter):
             for i, ref in enumerate(quest.availability.after):
                 self._ref(entry, ref, "quest", f"availability.after[{i}]")
+            self._at_least(entry, quest.availability)
         for i, ref in enumerate(quest.targets):
             self._ref_place(entry, ref, f"targets[{i}]")
         self._ref(entry, quest.handout, "handout", "handout")
+
+    def _at_least(self, entry: Entry[Quest], availability: AvailableAfter) -> None:
+        at_least, others = availability.at_least, len(set(availability.after))
+        if at_least is None:
+            return
+        if not 1 <= at_least <= others:
+            self.add(
+                entry.file,
+                f"availability.at_least: {at_least} is not between 1 and the number of quests in "
+                f"after, {others}",
+            )
+        if self._declares_before("1.6"):
+            self.add(
+                entry.file, "availability.at_least: some of several quests need schema_version 1.6"
+            )
 
     def _quest_cycles(self) -> None:
         quests = self.ids.get("quest", {})
