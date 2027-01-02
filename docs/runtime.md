@@ -172,7 +172,8 @@ gets [the players' map](event-contract.md#the-players-map) as `sketch_updated`.
 When the party sets out for another place of the game, the dungeon master calls `travel`.
 Leaving, the way and the arrival are told in one turn. Every turn's prompt says where the
 party is, and the tools refuse the read-aloud blocks, secrets, areas and encounters of the
-other places ([the tools](event-contract.md#the-dungeon-masters-tools)).
+other places. It also names the encounters of that place that were played, so that none is
+repeated without a reason ([the tools](event-contract.md#the-dungeon-masters-tools)).
 
 When the party takes the quest on, and when it is done, the dungeon master calls
 `update_quest`, and the table gets the quest's name and state as `quests_updated`. Every

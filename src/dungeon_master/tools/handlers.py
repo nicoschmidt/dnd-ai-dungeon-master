@@ -185,6 +185,7 @@ def travel(context: ToolContext, args: schemas.Travel) -> ToolResult:
         ],
         "already_revealed": [path for path in state.revealed if path.startswith(inside)],
         "areas_known": [path for path in state.entered if path.startswith(inside)],
+        "encounters_played": {p: how for p, how in state.played.items() if p.startswith(inside)},
     }
     return ToolResult.done(
         location=there.id,
@@ -196,8 +197,9 @@ def travel(context: ToolContext, args: schemas.Travel) -> ToolResult:
 ON_THE_WAY_NOTE = (
     "The party has set out, and counts as being at {name}. Tell the way there first, in this same "
     "answer: how long it is and what it is like is under the_way, if the adventure says so. "
-    "If a fight on the way starts, start it before the party arrives. Then open the "
-    "place: reveal its arrival's block, or, when the party knows the place, say in your own "
+    "If a fight on the way starts, start it before the party arrives, but none that is under "
+    "encounters_played only because the party passes by again. Then open the place: reveal its "
+    "arrival's block, or, when the party knows the place, say in your own "
     "words how it finds it now. The party is in none of its areas yet."
 )
 
@@ -552,6 +554,7 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
         return ToolResult.refused(f"An encounter against {names} is already running.")
     rolls: list[RollRecord] = []
     here: list[Npc] = []
+    path: str | None = None
     if args.encounter is not None:
         try:
             found = context.adventure.resolve(args.encounter)
@@ -564,6 +567,9 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
             )
         if elsewhere := _elsewhere(context, found):
             return elsewhere
+        path = found.path
+        if state.played.get(path) == "opponent_defeated":
+            return ToolResult.refused(ALREADY_DEFEATED.format(path=path))
         counts = _counted(context, found.item, len(state.party), rolls)
         here = [context.adventure.npc(id) for id in found.area.npcs] if found.area else []
     else:
@@ -613,6 +619,7 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
     state.opponents = opponents
     state.initiative = {}
     state.encounter = Encounter(opponents=_public(context))
+    state.fight = path
     disguises = any(o.seen_as for o in opponents)
     return ToolResult.done(
         opponents=[
@@ -631,6 +638,12 @@ def start_encounter(context: ToolContext, args: schemas.StartEncounter) -> ToolR
         rolls=_rolls(*rolls),
         note=f"{FIGHT_BEGINS_NOTE} {IN_DISGUISE_NOTE}" if disguises else FIGHT_BEGINS_NOTE,
     )
+
+
+ALREADY_DEFEATED = (
+    "The encounter {path!r} was played, and its opponents were defeated. It does not come again. "
+    "If others turn on the party here, or one that got away, start that fight with monster ids."
+)
 
 
 @dataclass(frozen=True)
@@ -917,6 +930,9 @@ def end_encounter(context: ToolContext, args: schemas.EndEncounter) -> ToolResul
     if refused:
         return ToolResult.refused(refused.reason)
     encounter.outcome = args.outcome
+    if state.fight is not None:
+        state.played[state.fight] = args.outcome
+        state.fight = None
     return ToolResult.done(outcome=args.outcome)
 
 

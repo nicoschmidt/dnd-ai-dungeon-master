@@ -139,6 +139,14 @@ export interface SceneStarted {
    * In the package's order.
    */
   areas: SceneArea[]
+  /**
+   * The encounters on the way there. Not in a journal written before played encounters were recorded.
+   */
+  on_the_way: SceneEncounter[]
+  /**
+   * The encounters when leaving. Not in a journal written before played encounters were recorded.
+   */
+  leaving: SceneEncounter[]
 }
 /**
  * A read-aloud block, with its text.
@@ -171,6 +179,10 @@ export interface SceneArea {
    * Only the ways a secret hides: the others the party knows from the start.
    */
   connections: SceneConnection[]
+  /**
+   * Not in a journal written before played encounters were recorded.
+   */
+  encounters: SceneEncounter[]
 }
 /**
  * This interface was referenced by `JournalContract`'s JSON-Schema
@@ -211,6 +223,19 @@ export interface SceneConnection {
    * The full path of the secret that hides it.
    */
   secret: string
+}
+/**
+ * An encounter of the location. Whether it was played is in `encounter_played`.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "SceneEncounter".
+ */
+export interface SceneEncounter {
+  path: string
+  /**
+   * When it starts, as the adventure says.
+   */
+  trigger: string[]
 }
 /**
  * One call of one tool, whatever came of it.
@@ -288,8 +313,9 @@ export interface Rolled {
  * A change of state, on whichever stream carries it.
  *
  * `table` events are the ones the table's stream sent. `game_master` events
- * carry hidden state, such as the opponents', what the party discovered or
- * which rows of a table have come up, which only the game master view shows.
+ * carry hidden state, such as the opponents', what the party discovered, which
+ * encounters were played or which rows of a table have come up, which only the
+ * game master view shows.
  *
  * This interface was referenced by `JournalContract`'s JSON-Schema
  * via the `definition` "StateEvent".
@@ -321,6 +347,7 @@ export interface StateEvent {
     | OpponentUpdated
     | Revealed
     | RowsDrawn
+    | EncounterPlayed
   /**
    * The `seq` of the tool call that caused it; None for the players' own, and for the state a resumed game starts with.
    */
@@ -807,6 +834,19 @@ export interface DrawnTableRow {
    * Whether a rumour is true, where the adventure says so.
    */
   true: boolean | null
+}
+/**
+ * An encounter of the adventure has ended. Hidden: the table does not get its path.
+ *
+ * Written again when it is played again and ends in another way.
+ *
+ * This interface was referenced by `JournalContract`'s JSON-Schema
+ * via the `definition` "EncounterPlayed".
+ */
+export interface EncounterPlayed {
+  type: 'encounter_played'
+  path: string
+  outcome: 'opponent_defeated' | 'opponent_fled' | 'party_fled' | 'party_defeated' | 'parley'
 }
 /**
  * The dungeon master's plan, as it wrote it through a tool.

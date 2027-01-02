@@ -8,6 +8,7 @@ import {
   questStarted,
   questStep,
   rumoursHeard,
+  encounterPlayed,
   sceneStarted,
   trapdoorRevealed,
 } from './scene.fixture.ts'
@@ -364,8 +365,10 @@ describe('the game master view', () => {
 
     // The arrival first, then the areas with something to discover, in order.
     expect(scene.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'On the way there',
       'Arrival',
       'A3 Grain store',
+      'When leaving',
     ])
     expect(trapdoor().className).toContain('undiscovered')
     expect(within(trapdoor()).getByText('undiscovered')).toBeTruthy()
@@ -382,6 +385,26 @@ describe('the game master view', () => {
     expect(within(way()).getByText(/revealed by call 3/)).toBeTruthy()
     const enter = scene.getByRole('listitem', { name: 'Read-aloud old-mill/a3/enter' })
     expect(enter.className).toContain('undiscovered')
+  })
+
+  it('marks the encounters that were played, with how they ended', async () => {
+    const source = await live()
+    act(() => source.deliver(sceneStarted))
+    const entry = (path: string) => screen.getByRole('listitem', { name: `Encounter ${path}` })
+    const path = 'old-mill/rats-on-the-path'
+
+    expect(entry(path).className).toContain('undiscovered')
+    expect(within(entry(path)).getByText('not played')).toBeTruthy()
+    expect(within(entry(path)).getByText(/Only if the party travels after dark/)).toBeTruthy()
+
+    act(() => source.deliver(encounterPlayed(path, 'opponent_fled', 11)))
+    expect(entry(path).className).not.toContain('undiscovered')
+    expect(within(entry(path)).getByText(/played: opponents fled/)).toBeTruthy()
+
+    act(() => source.deliver(encounterPlayed(path, 'opponent_defeated', 21)))
+    expect(within(entry(path)).getByText(/played: opponents defeated/)).toBeTruthy()
+    expect(within(entry('old-mill/a3/rats')).getByText('not played')).toBeTruthy()
+    expect(within(entry('old-mill/angry-villagers')).getByText('not played')).toBeTruthy()
   })
 
   it('lists what has come up on a table, and how much is left', async () => {

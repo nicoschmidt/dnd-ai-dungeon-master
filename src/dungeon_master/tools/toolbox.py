@@ -26,6 +26,7 @@ from ..events.contract import (
 )
 from ..journal import (
     DrawnTableRow,
+    EncounterPlayed,
     Journal,
     Opponent,
     OpponentUpdated,
@@ -39,6 +40,7 @@ from ..journal import (
     scene_started,
 )
 from ..rules.dice import RandomSource
+from ..rules.encounter import Outcome
 from ..session.party import Character
 from ..session.sketch import NO_SKETCH, Sketch, draw
 from ..session.state import Acquaintance, DrawnRow, Encounter, QuestState, SessionState
@@ -49,7 +51,7 @@ from .result import ToolResult
 
 PublicEvent = PartyUpdated | EncounterUpdated | PeopleUpdated | QuestsUpdated | SketchUpdated
 RevealEvent = ReadAloudRevealed | Shown
-HiddenEvent = OpponentUpdated | Revealed | RowsDrawn
+HiddenEvent = OpponentUpdated | Revealed | EncounterPlayed | RowsDrawn
 
 
 class ToolBox:
@@ -64,9 +66,9 @@ class ToolBox:
     `read_aloud`, and a handout or an image as `shown`, so nothing of the
     adventure reaches the table unrevealed.
 
-    The opponents' state, the revealed paths, the rows drawn from tables and the
-    plan are compared too, but never published: they are hidden. Their changes go
-    to the journal only, which the game master's stream carries.
+    The opponents' state, the revealed paths, the encounters played, the rows drawn
+    from tables and the plan are compared too, but never published: they are hidden.
+    Their changes go to the journal only, which the game master's stream carries.
 
     Every call is journaled (ADR-0006), refusals included: the call itself,
     then each roll it made, then the scene the party has come to, then each
@@ -219,6 +221,7 @@ class ToolBox:
             area=self._state.area,
             quests=tuple(self._state.quests.items()),
             drawn=tuple(self._state.drawn),
+            played=dict(self._state.played),
         )
 
     def _public_events(self, before: "_Snapshot", after: "_Snapshot") -> list[PublicEvent]:
@@ -297,6 +300,7 @@ class _Snapshot:
     area: str | None
     quests: tuple[tuple[str, QuestState], ...]
     drawn: tuple[DrawnRow, ...]
+    played: dict[str, Outcome]
 
 
 _NOTHING = _Snapshot(
@@ -311,6 +315,7 @@ _NOTHING = _Snapshot(
     area=None,
     quests=(),
     drawn=(),
+    played={},
 )
 
 
@@ -322,6 +327,11 @@ def _hidden_events(before: _Snapshot, after: _Snapshot) -> list[HiddenEvent]:
     ]
     if discovered := after.revealed[len(before.revealed) :]:
         events.append(Revealed(paths=list(discovered)))
+    events += [
+        EncounterPlayed(path=path, outcome=outcome)
+        for path, outcome in after.played.items()
+        if before.played.get(path) != outcome
+    ]
     changed = {d.table.id: d.table for d in after.drawn[len(before.drawn) :]}
     for id, table in changed.items():
         rows = [d.row for d in after.drawn if d.table.id == id]

@@ -2,17 +2,21 @@
 
 from typing import Any
 
-from ..adventure.models import Area, Location, ReadAloud, Secret
+from ..adventure.models import Area, Encounter, Location, ReadAloud, Secret
 from ..adventure.paths import secret_path
 
 
 def scene_started(location: Location) -> dict[str, Any]:
-    """Every read-aloud block, secret and secret connection of the location, and no other's."""
+    """Every block, secret, secret connection and encounter of the location, and no other's."""
     return {
         "location": location.id,
         "name": location.name,
         "arrival": _blocks(location.id, location.arrival.read_aloud if location.arrival else ()),
         "areas": [_area(location.id, area) for area in location.areas],
+        "on_the_way": _encounters(
+            location.id, location.travel.encounters if location.travel else ()
+        ),
+        "leaving": _encounters(location.id, location.leaving_encounters),
     }
 
 
@@ -34,7 +38,12 @@ def _area(base: str, area: Area) -> dict[str, Any]:
             for connection in area.connections
             if connection.secret is not None
         ],
+        "encounters": _encounters(path, area.encounters),
     }
+
+
+def _encounters(prefix: str, encounters: tuple[Encounter, ...]) -> list[dict[str, Any]]:
+    return [{"path": f"{prefix}/{e.id}", "trigger": list(e.trigger)} for e in encounters]
 
 
 def _secret(path: str, secret: Secret) -> dict[str, Any]:

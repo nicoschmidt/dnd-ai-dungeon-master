@@ -84,7 +84,7 @@ session, and so a journal, for each: `game` ties them together.
 
 A session that continues a game restates its state before the first turn, so
 that the journal can be read on its own: the party, the encounter, the people
-met, the quest once it is accepted, the players' map, the opponents, what has been revealed and what has come up on
+met, the quest once it is accepted, the players' map, the opponents, what has been revealed, which encounters were played and what has come up on
 tables as `state_event` records, and the plan as a `plan_update`. None of them has a `tool_call`. The story so far is not repeated;
 it is in the journals before.
 
@@ -115,14 +115,16 @@ the party is. The built-in fight has none.
 | --- | --- |
 | `location`, `name` | The location's id and name. |
 | `arrival` | The arrival's read-aloud blocks. |
-| `areas` | Each area in the package's order: its `path`, `label` and `name`, its read-aloud blocks, its secrets, and its `connections` that a secret hides. |
+| `areas` | Each area in the package's order: its `path`, `label` and `name`, its read-aloud blocks, its secrets, its `connections` that a secret hides, and its `encounters`. |
+| `on_the_way`, `leaving` | The encounters on the way there, and when the party leaves. |
 
 A read-aloud block has its `path`, its `when` and its `text`. A secret has its
 `path`, its `gm_notes`, its `check` (`ability`, `skill`, `save`, `dc`, or
 `null`) and its `on_discovery` blocks. A connection has the full path of the
 area it leads `to`, its `via` and `direction`, and the full path of the
 `secret` that hides it; the connections no secret hides are known from the
-start and are not listed. Everything is the location's own: no other
+start and are not listed. An encounter has its `path` and its `trigger`. A journal written
+before played encounters were recorded has none. Everything is the location's own: no other
 location's content.
 
 ### `tool_call`
@@ -181,13 +183,16 @@ The hidden events:
   path appears once in a session. The table receives only the blocks' text, as
   `read_aloud`, and what it was shown, as `shown`. The journal never holds an image.
 
+- `encounter_played`, when a fight ends that was started by the path of one of the adventure's
+  encounters: its `path` and the `outcome`. Played again, it has another event if it ends in
+  another way, and the last one counts.
 - `rows_drawn`, one per roll on a table whose rows come up only once: the `table`'s
   id and `name`, all `rows` that have come up so far in that order, each with the
   `first` and `last` result it covers, its `text` and whether it is `true`, and how
   many are `left`. The table's stream has nothing of it.
 
 Together with `scene_started`, `revealed` tells the game master view what the
-party has not discovered yet.
+party has not discovered yet, and `encounter_played` which encounters are still to come.
 
 ### `plan_update`
 

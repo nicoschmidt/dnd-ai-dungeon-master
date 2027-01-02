@@ -6,7 +6,8 @@ held here, except the party, which the players enter and may change between figh
 
 Some of it is public — the party, the `Encounter` and how a quest stands — and
 reaches the table as events. The rest is hidden: the opponents' state, the initiative behind the
-turn order, the rows that have come up on a table and the dungeon master's plan.
+turn order, the encounters that were played, the rows that have come up on a table and the
+dungeon master's plan.
 Nothing sends that to the table's stream; the game master view shows it, from
 the journal.
 """
@@ -135,6 +136,12 @@ class SessionState:
 
     party: list[Character] = field(default_factory=list)
     encounter: Encounter | None = None
+    fight: str | None = None
+    """The path of the adventure's encounter that is running. None for a fight put together from
+    monster ids, and when none is running. Hidden."""
+    played: dict[str, Outcome] = field(default_factory=dict)
+    """How each of the adventure's encounters ended, by its path, in the order they were first
+    played. Of one played twice, the last outcome. Hidden."""
     opponents: list[OpponentState] = field(default_factory=list)
     """The current or last encounter's opponents, in the order they were listed."""
     initiative: dict[str, InitiativeEntry] = field(default_factory=dict)
