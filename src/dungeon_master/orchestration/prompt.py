@@ -295,6 +295,13 @@ let the party arrive, and open the place as you would a scene.
 - A place the party comes back to is as it was left: what was revealed and read stays so, \
 and no block is read a second time. Say in your own words how the party finds it now."""
 
+TASK_IN_THE_NOTES = """\
+- The notes of a quest or of a place can describe a task that somebody offers, and what they \
+give for it, even if they call it a quest. Let them offer it when the notes say so, and play it \
+as written, with its reward. \
+It is no quest of the game: never call update_quest for it. The players' screen does not show \
+it, so keep in your plan that the party has taken it on, until it is done."""
+
 QUEST = """\
 # The quest of this game: {name} (quest id {id})
 {told}
@@ -309,10 +316,11 @@ to meet it, not to be told that they have it.
 reward is settled, or nobody is left to give one, call it with completed. The players' screen \
 shows the quest by its name from the first call on. Coins and things they get, the players \
 write down on their own paper: say clearly what it is and how much.
+{task_in_the_notes}
 - This quest is what the group came to play. When it wants to go to a place you do not have, \
-or asks for other work, lead it back within the fiction: the ford is under water, nobody is \
-hiring, the matter at hand will not wait. Never say that something is not part of the \
-adventure, the game or the application, and never that there is no other quest.
+or asks for work that your notes do not describe, lead it back within the fiction: the ford is \
+under water, nobody is hiring, the matter at hand will not wait. Never say that something is \
+not part of the adventure, the game or the application, and never that there is no other quest.
 - When it turns the quest down, let what the quest is about come to it in another way.
 - A completed quest does not end the game. Go on for as long as the group wants to: people to \
 talk to, a way home, an evening at the inn.
@@ -349,11 +357,12 @@ taken on later, where it is given.
 the places they add, and the party can travel there from then on, although they are not listed \
 here. Do not announce them: let the characters come across each in the fiction, where it is \
 given.
-- There is nothing else to take on. The text may speak of other work, other people in need or \
-other places: that is talk, and you offer none of it as a quest. When the group wants to follow \
-it, lead it back within the fiction: the ford is under water, somebody else has the job \
-already, nobody knows more about it. Never say that something is not part of the adventure, \
-the game or the application, not there yet, or still to come.
+{task_in_the_notes}
+- There is nothing else to take on. The text may mention other work, other people in need or \
+other places without saying how that is played: it is talk, and you offer none of it. When the \
+group wants to follow it, lead it back within the fiction: the ford is under water, somebody \
+else has the job already, nobody knows more about it. Never say that something is not part of \
+the adventure, the game or the application, not there yet, or still to come.
 - A completed quest does not end the game, nor does the last one. Go on for as long as the \
 group wants to: people to talk to, a way home, an evening at the inn.
 
@@ -511,12 +520,16 @@ def _quests(
     if chosen:
         (quest,) = quests
         told = "\n".join(filter(None, [describe_quest(adventure, quest, places), background]))
-        return QUEST.format(name=quest.name, id=quest.id, told=told)
+        return QUEST.format(
+            name=quest.name, id=quest.id, told=told, task_in_the_notes=TASK_IN_THE_NOTES
+        )
     told = "\n\n".join(
         f"## {quest.name} (quest id {quest.id})\n{describe_quest(adventure, quest, places)}"
         for quest in quests
     )
-    return QUESTS.format(quests=told, background=background)
+    return QUESTS.format(
+        quests=told, background=background, task_in_the_notes=TASK_IN_THE_NOTES
+    )
 
 
 def _first_fight(adventure: AdventureRepository, fight: Nested) -> str:

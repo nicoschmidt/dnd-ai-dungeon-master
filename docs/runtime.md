@@ -186,7 +186,10 @@ stand: the quests that are available, accepted or completed, and the places wher
 adventure starts, of those quests and where the party is. The dungeon master is not told of a
 quest that is not available yet: neither the prompt nor a refusal names it, and its handout is
 missing from the list of what can be shown. It is told to let the party find the quests where
-they are given, to offer nothing the text only mentions, and not to explain why.
+they are given, to offer nothing the text only mentions, and not to explain why. A task that
+the notes of a quest or a place describe is different, here and in a game with a single quest:
+it is offered and played as the notes say, but it is no quest of the game, so `update_quest` is
+not called for it and the page does not show it.
 
 A completed quest can open others. The result of `update_quest` then has them, with the places
 they add, in the same words as the system prompt (`adventure/telling.py`), and from that
