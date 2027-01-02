@@ -139,6 +139,21 @@ async def test_the_game_begins_with_the_adventure_and_its_open_quests(package: P
         assert hidden not in prompt + now(evening), hidden
 
 
+@pytest.mark.parametrize("plays", [{"quest": QUEST}, {"quests": [QUEST]}], ids=["one", "all"])
+def test_a_task_in_the_notes_is_offered_and_one_only_mentioned_is_not(plays: dict) -> None:
+    prompt = scene_prompt("en", ADVENTURE, ADVENTURE.location("crow-creek"), **plays)
+
+    assert "can describe a task that somebody offers" in prompt
+    assert "Let them offer it when the notes say so" in prompt
+    assert "never call update_quest for it" in prompt
+    # What the notes do not describe is still led back from.
+    only_mentioned = {
+        "quest": "asks for work that your notes do not describe, lead it back",
+        "quests": "without saying how that is played: it is talk, and you offer none of it.",
+    }
+    assert only_mentioned[next(iter(plays))] in prompt
+
+
 async def test_the_handout_of_a_quest_that_is_not_available_is_not_told_of(package: Path) -> None:
     with_wasps(package)
 
