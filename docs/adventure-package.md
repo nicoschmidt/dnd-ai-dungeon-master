@@ -135,7 +135,7 @@ what changed.
 }
 ```
 
-`schema_version` is `MAJOR.MINOR`, currently `1.5`. The loader refuses another
+`schema_version` is `MAJOR.MINOR`, currently `1.6`. The loader refuses another
 major and accepts any minor up to its own. A minor version only adds: optional
 fields, or a new shape of a field that files of an earlier minor version cannot
 contain. Either way a file of an earlier minor keeps its meaning. A package
@@ -150,6 +150,7 @@ that.
 | 1.3 | a connection's `direction` |
 | 1.4 | a location's `tables`; a table's `each_row_once`; an opponent's `seen_as` |
 | 1.5 | an attack's `further_damage` |
+| 1.6 | a quest's `at_least` |
 
 ### Location — `locations/<id>.json`
 
@@ -309,8 +310,11 @@ location can host several quests, and one quest can lead to several locations.
 - `giver` is `{ "npc": <id> }`, or `{ "area": "<location>/<area>" }` for a
   notice board.
 - `availability` is `{ "initial": true }`, or `{ "after": [<quest ids>] }`:
-  available once all of them are completed. The start screen lists those that are available
-  from the start first; nothing refuses a quest for it yet.
+  available once all of them are completed. With `at_least` (since 1.6), that many of them
+  are enough: `{ "after": ["a", "b", "c"], "at_least": 2 }` is available once any two are
+  completed. It is a number from 1 to the number of quests in `after`.
+  `available` in `dungeon_master.session.quests` works it out. The start screen lists
+  those that are available from the start first; nothing refuses a quest for it yet.
 - A quest can be played when it has a place to begin: the location of its giver's `area`,
   or of the giving NPC's `home`. A game that plays it has that location and those of
   its `targets`, and each needs an arrival or an area
@@ -518,11 +522,13 @@ content repository calls in its own CI:
    name equals its id; every reference resolves; every asset entry's file
    exists; a table's rows cover every result of its die exactly once; a dice
    count of opponents cannot roll below 1; quest
-   `after` lists have no cycle; `schema_version` has a major the loader reads,
+   `after` lists have no cycle, not even one that `at_least` would get around, and `at_least`
+   fits the list; `schema_version` has a major the loader reads,
    and is not older than the additions the package uses (a count per character
    needs 1.1, several regions for an area or encounters when leaving 1.2, a
    connection's direction 1.3, a location's tables, rows that come up once
-   or an opponent in disguise 1.4, damage of a second type 1.5).
+   or an opponent in disguise 1.4, damage of a second type 1.5, some of
+   several quests 1.6).
 
 `schema_version` is checked first. A package of a version the loader does not
 read gets that one finding and nothing else, because the rest would be noise.

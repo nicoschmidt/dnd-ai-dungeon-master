@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Adventure package 1.5, quests/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
+  "$comment": "Adventure package 1.6, quests/<id>.json. Generated from dungeon_master.adventure.models by `python -m dungeon_master.adventure.schema`; do not edit by hand. Specified in docs/adventure-package.md.",
   "description": "A goal with a giver and a reward. It may point at several locations.",
   "$defs": {
     "AreaGiver": {
@@ -23,7 +23,7 @@
       "additionalProperties": false,
       "properties": {
         "after": {
-          "description": "Available once all are completed.",
+          "description": "Available once all are completed, or `at_least` of them.",
           "items": {
             "pattern": "^[a-z0-9][a-z0-9-]*$",
             "type": "string"
@@ -31,6 +31,19 @@
           "minItems": 1,
           "title": "After",
           "type": "array"
+        },
+        "at_least": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How many of the quests in `after` have to be completed, from 1 to all of them (since 1.6). Without it, all.",
+          "title": "At Least"
         }
       },
       "required": [

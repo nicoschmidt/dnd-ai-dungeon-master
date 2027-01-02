@@ -52,7 +52,9 @@ as the format describes them:
    `encounters` with `opponents` (a fight when the party leaves a location
    in its `leaving_encounters`), a number of opponents "per character" a
    per-character `count`, a table of numbers for party sizes `scaling`,
-   treasure `treasure`, and a bold creature name a reference to its monster.
+   treasure `treasure`, a quest that comes after others the `after` of its
+   `availability`, with `at_least` where some of them are enough ("when two of these
+   are done"), and a bold creature name a reference to its monster.
 4. **Everything else stays prose.** Write it in `gm_notes` in the book's
    language and wording. Do not squeeze it into a field that means something
    else, and do not invent a field. List it in your report.
